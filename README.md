@@ -18,7 +18,8 @@ To preview the site on your computer first, double-click `index.html`.
 - **Phone numbers** are shared between co-riders when both opt in (needs database update 3).
 - **Alerts** ("Get notified") show in the app when a matching pool is posted (needs database update 5).
 - **Pickup and drop-off can be any address**, searched with free OpenStreetMap services, with a map to drag the pin (needs database update 7). No key, account or payment needed.
-- **Not switched on yet:** emailing those alerts.
+- **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
+- **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
 - **The example pool on the home page** is still an example.
 
 If the app can't reach the database, it shows a yellow strip saying so and an empty board.
@@ -81,6 +82,26 @@ Also keep these as they are:
 To review reports, open **Table Editor**, then **all_reports**. New reports are at the top. To mark one as handled, open the **reports** table and change its **status** to `reviewed` or `resolved`; you can add a note in **admin_note**.
 
 To check the nightly clean-up is scheduled, open **Integrations** (or **Database**), then **Cron**, and look for `travel-saathi-cleanup`. If it's missing, turn on **pg_cron** under **Database**, **Extensions**, and run the file again.
+
+## Update 8: alert emails and trip reminders
+
+What it does:
+- When a new pool matches someone's "Get notified" alert, they also get an email.
+- About 2 hours before a pool leaves, everyone in it gets a reminder email with the pickup point, time and co-riders. A host whose pool is still empty is told to share it.
+- Students can switch each one off in **Profile**, **Preferences and safety**.
+
+Set it up once (about 10 minutes):
+
+1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-8.sql`, **Run**. At the bottom it should say "Email timer is on." If it says the timer was not switched on, open **Database**, **Extensions**, turn on **pg_net** and **pg_cron**, and run the file again.
+2. **Create the email function.** Supabase, **Edge Functions**, **Deploy a new function**, **Via Editor**. Name it exactly `send-emails`. Delete the example code, paste all of `send-emails.ts`, click **Deploy function**.
+3. **Turn off "Verify JWT"** for it: open the function, **Details** (or **Settings**), switch off **Enforce JWT verification** / **Verify JWT**, **Save**. (The database timer proves itself with its own secret instead.)
+4. **Check the secret.** **Edge Functions**, **Secrets**: `RESEND_API_KEY` should be there (you added it before). Nothing else is needed. Emails come from `alerts@travelsaathi.site`.
+5. **Test it.** With a second test account, set an alert ("Get notified") for a route, then post a pool on that route from your account. Within about a minute the test account should get an email. In Supabase, **Edge Functions**, `send-emails`, **Logs** shows lines like "sent 1 alert email(s)".
+
+Good to know:
+- Resend's free plan allows **100 emails a day** (3,000 a month), and sign-in codes count too. If you get close, upgrade Resend, or pause the emails (see below).
+- To change when reminders go out, edit `reminderHours` in `app_settings()` at the top of update 8 and run it again.
+- To pause all emails: **Integrations** (or **Database**), **Cron**, and turn off the `travel-saathi-emails` job.
 
 ## Address search and maps (free, nothing to set up)
 

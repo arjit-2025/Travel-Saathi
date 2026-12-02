@@ -568,6 +568,13 @@ h1,h2,.page-title,.sec-title,.impact-title,.brand{font-variation-settings:"opsz"
 .btn-danger{background:var(--surface)}
 .btn-cobalt{background:var(--cobalt);color:#FFFFFF}
 .btn-cobalt:hover{background:var(--cobalt-deep);box-shadow:4px 4px 0 var(--hard)}
+.btn-wa{background:#0E8A43;color:#FFFFFF}
+.btn-wa:hover{background:#0B7438;box-shadow:4px 4px 0 var(--hard)}
+.btn-wa svg{flex:none}
+.share-preview{background:var(--bg-2);border-radius:14px;padding:12px 14px;margin:12px 0 14px;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+.share-btns{display:flex;flex-wrap:wrap;gap:10px}
+.share-btns .btn-wa{flex:1 1 100%}
+.shared-pool .pcard{animation:none;margin:4px 0 0}
 .btn-clay:hover{box-shadow:4px 4px 0 var(--hard)}
 .btn[disabled],.btn.is-disabled{transform:none;box-shadow:none}
 .on-panel .btn{border-color:#0A1033;box-shadow:3px 3px 0 #0A1033}
@@ -1323,6 +1330,8 @@ function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed
 function featureOn(name){ return !LIVE.features || LIVE.features[name] !== false; }
 /* Features that only exist from database update 5 on: used only when the database confirms them. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
+/* Alert emails and trip reminders need database update 8 and the send-emails function. */
+function emailsReady(){ return !LIVE.on || featureKnown("emails"); }
 /* Asks the database what is installed. featuresState: "unknown" (not asked yet), "known" (it answered), "failed" (couldn't ask). */
 async function loadFeatures(){
   try {
@@ -1340,7 +1349,7 @@ async function hasFeature(name){
   return LIVE.featuresState === "known" ? "no" : "unsure";
 }
 /* Every time limit comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardingMinutes:45, boardDays:4, cancelNoticeDays:1, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, alertDays:30, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardingMinutes:45, boardDays:4, cancelNoticeDays:1, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, alertDays:30, maxAlerts:10, matchKm:3, reminderHours:2};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }
@@ -1497,7 +1506,11 @@ $("#womenBtn").addEventListener("click", function(){
 /* ---------- Router ---------- */
 const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact"];
 function go(v){ if (location.hash === "#"+v) show(v); else location.hash = v; }
-function route(){ const v = location.hash.slice(1); show(VIEWS.indexOf(v)>=0 ? v : "explore"); }
+function route(){
+  const v = location.hash.slice(1), m = /^pool=([A-Za-z0-9_-]{1,64})$/.exec(v);
+  if (m){ sharedPool = m[1]; show("explore"); openSharedPool(); return; }
+  show(VIEWS.indexOf(v)>=0 ? v : "explore");
+}
 function show(v){
   const changed = state.view !== v;
   state.view = v;
@@ -2068,12 +2081,53 @@ function leavePool(p){
       renderTop(); renderView();
     }));
 }
+const WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
+/* The link always points at the live site, even from a preview copy. */
+function poolLink(p){
+  const live = /^https?:$/.test(location.protocol) && !/(^|\.)(claude\.ai|claudeusercontent\.com|anthropic\.com)$/.test(location.hostname);
+  return (live ? location.origin + location.pathname : "https://travelsaathi.site/app.html") + "#pool=" + encodeURIComponent(p.id);
+}
+function shareText(p){
+  const f = free(p), day = p.time.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+  return "🚕 Cab pool on Travel Saathi\n" + routeText(p) + "\n" + day + ", " + fmt12(p.time) + (p.women ? " · Women only" : "") + "\n" +
+    f + (f===1 ? " seat" : " seats") + " left" + (p.fare ? ", est. total " + rupees(p.fare) + " split between us" : "") + ".\nJoin here: ";
+}
 function sharePool(p){
-  const f = free(p);
-  const text = "Cab pool: "+routeText(p)+", "+fmtDay(p.time)+" "+fmt12(p.time)+". "+f+(f===1?" seat":" seats")+" left. Join on Travel Saathi.";
-  if (navigator.share){ navigator.share({title:"Travel Saathi cab pool", text:text}).catch(()=>{}); return; }
-  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(()=>toast("Pool details copied. Paste them in your hostel or batch group."), ()=>toast(text)); }
-  else toast(text);
+  const link = poolLink(p), full = shareText(p) + link;
+  const wa = "https://wa.me/?text=" + encodeURIComponent(full);
+  openDialog("Share this pool",
+    '<p class="hint" style="margin-top:0">Post it in your hostel, batch or club group. Anyone with the link sees this pool and can join after signing in.</p>'+
+    '<div class="share-preview">'+esc(full).replace(/\n/g, "<br>")+'</div>'+
+    '<div class="share-btns"><a class="btn btn-wa" href="'+esc(wa)+'" target="_blank" rel="noopener" id="shWa">'+WA_ICON+'Share on WhatsApp</a>'+
+    '<button class="btn btn-ghost" type="button" id="shCopy">'+ic("external",16)+'Copy link</button>'+
+    (navigator.share ? '<button class="btn btn-ghost" type="button" id="shMore">'+ic("share",16)+'More apps</button>' : '')+'</div>',
+    body => {
+      $("#shWa", body).addEventListener("click", () => setTimeout(closeDialog, 300));
+      $("#shCopy", body).addEventListener("click", () => {
+        const ok = () => toast("Copied. Paste it in any group.");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(ok, () => toast(link));
+        else toast(link);
+      });
+      const more = $("#shMore", body);
+      if (more) more.addEventListener("click", () => { navigator.share({title:"Travel Saathi cab pool", text:shareText(p), url:link}).catch(()=>{}); });
+    });
+}
+
+/* ---------- Shared pool links (app.html#pool=ID) ---------- */
+let sharedPool = null, sharedReady = false;
+function openSharedPool(){
+  if (!sharedPool) return;
+  const p = findPool(sharedPool);
+  if (!p){
+    if (sharedReady){ sharedPool = null; history.replaceState(null, "", location.pathname + location.search + "#explore"); toast("That pool isn’t on the board any more. Here are the open pools."); }
+    return;
+  }
+  sharedPool = null;
+  history.replaceState(null, "", location.pathname + location.search + "#explore");
+  if (p.cancelled){ toast("That pool was cancelled. Here are the open pools."); return; }
+  if (isDeparted(p)){ toast("That pool has already left. Here are the open pools."); return; }
+  openDialog(isMember(p) ? "Your pool" : "A pool shared with you", '<div class="shared-pool">'+poolCard(p)+'</div>',
+    body => $$("[data-board]", body).forEach(el => el.addEventListener("click", closeDialog)));
 }
 
 /* ---------- Return trip ---------- */
@@ -2437,10 +2491,15 @@ function renderProfile(){
   } else {
     tab.innerHTML =
       '<div class="toggle-card"><div><b>Share my number by default</b><small>New pools start with sharing on. Co-riders still need to opt in too.</small></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
-      '<div class="toggle-card"><div><b>Also email me about matching pools</b><small>Coming soon. Alerts you set with “Get notified” already show in the app.</small></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
+      (emailsReady() ?
+        '<div class="toggle-card"><div><b>Email me about matching pools</b><small>When a new pool matches an alert you set with “Get notified”, we also email '+esc(me.email || "you")+'.</small></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
+        '<div class="toggle-card"><div><b>Email me a reminder before my trips</b><small>About '+timing("reminderHours")+' hours before a pool you’re in leaves: pickup point, time and co-riders.</small></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'
+      : '<div class="toggle-card"><div><b>Also email me about matching pools</b><small>Coming soon. Alerts you set with “Get notified” already show in the app.</small></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>')+
       '<h3>'+ic("ban",17)+'Blocked students</h3>'+(state.blocked.length ? state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '<p class="hint" style="margin:0">You haven’t blocked anyone.</p>');
     $("#prShare").addEventListener("change", e => { const v = e.target.checked; me.shareDefault = v; if (LIVE.on) liveSavePrefs({share_default:v}, "Saved.", () => { me.shareDefault = !v; }); else toast("Saved."); });
     $("#prAlerts").addEventListener("change", e => { const v = e.target.checked; me.alerts = v; if (LIVE.on) liveSavePrefs({email_alerts:v}, "Saved.", () => { me.alerts = !v; }); else toast("Saved."); });
+    const rm = $("#prRemind");
+    if (rm) rm.addEventListener("change", e => { const v = e.target.checked; me.reminders = v; if (LIVE.on) liveSavePrefs({email_reminders:v}, v ? "Saved. We’ll email you before your trips." : "Saved. No trip reminders.", () => { me.reminders = !v; }); else toast("Saved."); });
     $$("[data-unblock]", tab).forEach(b => b.addEventListener("click", () => { if (LIVE.on){ liveUnblock(b.dataset.unblock); return; } state.blocked = state.blocked.filter(x=>x!==b.dataset.unblock); renderProfile(); toast("Unblocked."); }));
   }
   if (state.editingProfile){
@@ -2665,7 +2724,7 @@ $("#themeBtn").addEventListener("click", () => {
 paintThemeBtn();
 
 /* ---------- Live data (Supabase) ---------- */
-const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, adult:false};
+const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, adult:false};
 
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in". */
 function authState(){ return me ? "in" : (LIVE.on && LIVE.uid) ? "needsProfile" : "out"; }
@@ -2776,11 +2835,12 @@ async function liveFetchProfile(){
   if (a.error) throw a.error;
   if (!a.data) return null;
   const basic = "email,gender,phone";
-  let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? basic + ",emergency_name,emergency_phone,share_default,email_alerts" : basic).eq("id", LIVE.uid).maybeSingle();
+  const prefs = basic + ",emergency_name,emergency_phone,share_default,email_alerts" + (featureKnown("emails") ? ",email_reminders" : "");
+  let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? prefs : basic).eq("id", LIVE.uid).maybeSingle();
   if (b.error && !LIVE.features) b = await LIVE.sb.from("profile_private").select(basic).eq("id", LIVE.uid).maybeSingle();
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "", adult:true,
-    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false};
+    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false};
 }
 async function liveCreateProfile(name, campus, gender){
   const form = $("#siProfileForm"), er = $("#siNameErr");
@@ -3198,6 +3258,7 @@ async function initLive(){
   }
   clearTimeout(guard); done();
   renderTop(); renderView(); if (boardReady) renderDeparture(false);
+  sharedReady = true; openSharedPool();
   if (LIVE.on && LIVE.uid && !me) requireSignIn(null);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state};
 }
