@@ -483,6 +483,84 @@ textarea.inp{min-height:4.6em;resize:vertical}
 dialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.55)}
 dialog[open]{animation:pop .22s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+/* Going-home rush board (v33) */
+.rush{margin:6px 0 30px;display:grid;gap:14px}
+.rush[hidden]{display:none}
+.rush-card{background:var(--panel);color:#F2E6D6;border:2.5px solid var(--edge);box-shadow:6px 6px 0 #D4FF2A;border-radius:24px;padding:18px 20px;display:grid;gap:10px}
+.rush-card.back{background:var(--clay);color:#0A1033}
+.rush-kick{font-family:var(--f-board);font-size:.78rem;font-weight:700;letter-spacing:.05em;color:#D4FF2A}
+.rush-card.back .rush-kick{color:#0A1033}
+.rush-title{font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;line-height:1.08;margin:0}
+.rush-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.rush-day{font-size:clamp(1.6rem,4.4vw,2.2rem);font-weight:800;color:#D4FF2A;line-height:1}
+.rush-card.back .rush-day{color:#0A1033}
+.rush-count{font-family:var(--f-board);font-size:1.3rem;font-weight:700;line-height:1;text-align:right}
+.rush-small{font-size:.86rem;opacity:.92}
+.rush-tabs{display:flex;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;max-width:420px}
+.rush-tabs button{flex:1;font:inherit;font-weight:700;font-size:.92rem;border:0;border-radius:999px;padding:9px;background:transparent;color:var(--ink-2);cursor:pointer;min-height:40px}
+.rush-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.rush-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rush-dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
+.rush-dayhead b{font-family:var(--f-board);font-size:.8rem;color:var(--signal-ink)}
+.rush-dayhead small{color:var(--ink-2);font-size:.8rem}
+.rush-row{width:100%;font:inherit;color:var(--ink);text-align:left;display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;min-height:52px;cursor:pointer}
+.rush-row:hover{border-color:var(--ink-2)}
+.rush-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.rush-row .t{flex:1;display:grid;gap:2px;min-width:0}
+.rush-row b{font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rush-row small{font-size:.8rem;color:var(--ink-2)}
+.rush-foot{display:flex;gap:10px;flex-wrap:wrap}
+/* ARIS (v33) */
+.empty-aris{width:170px;max-width:60%;height:auto;display:block;margin:0 auto 8px}
+.si-aris{display:flex;align-items:flex-end;gap:12px;margin:0 0 14px}
+.si-aris img{width:64px;height:auto;flex:none}
+.si-aris p{margin:0 0 18px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:.95rem;font-weight:600;line-height:1.35}
+.aris-pop{position:fixed;inset:0;z-index:290;background:rgba(4,7,22,.78);display:grid;place-items:center;padding:16px}
+.aris-pop[hidden]{display:none}
+.aris-pop-card{position:relative;width:min(380px,100%);background:#1F4BFF;color:#F2E6D6;border:2.5px solid #F2E6D6;box-shadow:7px 7px 0 #D4FF2A;border-radius:28px;padding:22px 22px 24px;display:grid;justify-items:center;gap:10px;text-align:center;box-sizing:border-box}
+.aris-pop-card img{height:min(300px,38vh);width:auto}
+.aris-pop-card h2{margin:0;font-size:2.4rem;font-weight:800;color:#D4FF2A;line-height:1}
+.aris-pop-card p{margin:0;font-size:1rem;line-height:1.45}
+.aris-pop-card .btn{width:100%}
+.aris-pop-x,.wrap-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#F2E6D6;display:grid;place-items:center;cursor:pointer}
+/* Saathi Wrapped (v33) */
+.wrap-entry{width:100%;font:inherit;color:#F2E6D6;text-align:left;display:flex;align-items:center;gap:14px;background:var(--panel);border:2.5px solid var(--edge);box-shadow:5px 5px 0 #D4FF2A;border-radius:22px;padding:8px 16px 0 12px;margin:0 0 18px;cursor:pointer;overflow:hidden}
+.wrap-entry img{width:54px;height:auto;align-self:flex-end;flex:none}
+.wrap-entry .t{flex:1;display:grid;gap:2px;padding:10px 0 14px}
+.wrap-entry small{font-family:var(--f-board);font-size:.75rem;font-weight:700;color:#D4FF2A;letter-spacing:.04em}
+.wrap-entry b{font-size:1.15rem}
+.wrap-entry em{font-style:normal;font-size:.86rem;opacity:.92}
+.wrap-view{position:fixed;inset:0;z-index:300;background:rgba(4,7,22,.94);display:grid;place-items:center;padding:12px}
+.wrap-card{position:relative;width:min(420px,100%);height:min(780px,calc(100dvh - 24px));border-radius:32px;border:2px solid rgba(242,230,214,.25);overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:18px 22px 22px;box-sizing:border-box;color:#F2E6D6;cursor:pointer}
+.wrap-card.w0{background:#1F4BFF}.wrap-card.w1,.wrap-card.w2{background:#0A1033}.wrap-card.w3{background:#070B24;cursor:default}
+.wrap-bars{display:flex;gap:6px;margin-right:44px}
+.wrap-bars span{flex:1;height:4px;border-radius:4px;background:rgba(242,230,214,.35)}
+.wrap-bars span.on{background:#F2E6D6}
+.wrap-kick{margin-top:30px;font-family:var(--f-board);font-size:.85rem;font-weight:700;color:#D4FF2A;letter-spacing:.05em}
+.wrap-big{margin:0;font-size:clamp(2.2rem,9vw,3rem);font-weight:800;line-height:1.02}
+.wrap-p{margin:0;font-size:1.05rem;line-height:1.45;max-width:16em;opacity:.92}
+.wrap-aris{position:absolute;right:8px;bottom:56px;height:min(46%,380px);width:auto}
+.wrap-hint{margin-top:auto;font-family:var(--f-board);font-size:.8rem;font-weight:700;position:relative}
+.wrap-aris2{position:absolute;right:-4px;bottom:40px;width:min(64%,250px);height:auto;pointer-events:none}
+.wrap-aris3{position:absolute;right:14px;bottom:40px;height:min(30%,230px);width:auto;pointer-events:none}
+.wrap-lead{margin:10px 0 0;font-size:1.1rem;color:#B4BCE0}
+.wrap-num{margin:0;font-size:clamp(3rem,13vw,4rem);font-weight:800;line-height:.95;color:#D4FF2A}
+.wrap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wrap-grid div{background:#141E4A;border:1.5px solid rgba(242,230,214,.12);border-radius:18px;padding:12px;display:grid;gap:4px}
+.wrap-grid b{font-size:1.4rem;font-weight:800}.wrap-grid b.lime{color:#D4FF2A}.wrap-grid b.gold{color:#F4B13B}.wrap-grid b.pink{color:#FF4FA3}
+.wrap-grid small{font-size:.8rem;color:#B4BCE0}
+.wrap-route{margin-top:14px;background:#F4B13B;color:#0A1033;border-radius:20px;padding:14px 16px;display:grid;gap:4px}
+.wrap-route small{font-family:var(--f-board);font-size:.75rem;font-weight:700}
+.wrap-route b{font-size:1.3rem;line-height:1.15}
+.wrap-badges{display:grid;gap:10px}
+.wrap-badges div{background:#141E4A;border:1.5px solid rgba(242,230,214,.12);border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px}
+.wrap-badges svg{color:#FF4FA3;flex:none}
+.wrap-badges span{display:grid}.wrap-badges b{font-size:.98rem}.wrap-badges small{font-size:.8rem;color:#B4BCE0}
+.wrap-shot{flex:1;min-height:0;border-radius:20px;background:#10183F;display:grid;place-items:center;overflow:hidden}
+.wrap-shot img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
+.wrap-shot span{color:#B4BCE0;font-size:.9rem}
+.wrap-btns{display:flex;gap:10px}.wrap-btns .btn{flex:1;white-space:normal}
+@media (prefers-reduced-motion:no-preference){.wrap-card,.aris-pop-card{animation:pop .28s ease-out}}
 dialog::backdrop{background:rgba(5,10,40,.6);backdrop-filter:blur(3px)}
 .dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px 6px}
@@ -928,6 +1006,8 @@ html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset
 
       <div class="ticker" aria-label="Recent activity"><div class="ticker-track" id="ticker"></div></div>
 
+      <section class="rush" id="rush" hidden aria-label="Busiest days ahead"></section>
+
       <div class="sec-head">
         <div><h2 class="sec-title">Popular campus routes</h2><p class="sec-sub">Tap a route to see its pools.</p></div>
       </div>
@@ -1106,6 +1186,7 @@ html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset
   <div class="dlg-body">
     <div class="steps-dots" aria-hidden="true"><i id="sd1" class="on"></i><i id="sd2"></i><i id="sd3"></i></div>
     <form id="siEmailForm" novalidate>
+      <div class="si-aris"><img src="aris-laptop.webp" alt="ARIS with a laptop" width="64" height="123"><p>Hi, I’m ARIS! Sign in with your UPES email and I’ll find you a ride.</p></div>
       <div class="field"><label class="flabel" for="siEmail">UPES student email</label><input class="inp" id="siEmail" type="email" autocomplete="email" placeholder="yourname@stu.upes.ac.in"></div>
       <p class="error" id="siEmailErr" hidden></p>
       <div class="dlg-foot" style="justify-content:space-between;align-items:center"><button class="link-btn" type="button" id="siDemo" data-demo>Use a demo account</button><button class="btn btn-primary" type="submit">Send code</button></div>
@@ -1168,6 +1249,8 @@ const ICONS = {
   bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  plane:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   swap:'<path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/>',
   pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -1579,7 +1662,7 @@ function poolCard(p, opts){
     '<div class="pc-actions">'+actions+shareBtn+'</div></article>';
 }
 function emptyState(icon, title, text, buttons){
-  return '<div class="empty-state"><div class="empty-ic">'+ic(icon,24)+'</div><h3>'+title+'</h3><p>'+text+'</p><div class="cta-row">'+(buttons||"")+'</div></div>';
+  return '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async"><h3>'+title+'</h3><p>'+text+'</p><div class="cta-row">'+(buttons||"")+'</div></div>';
 }
 
 /* ---------- Explore ---------- */
@@ -1587,6 +1670,7 @@ function greeting(){ const h = new Date().getHours(); const part = h<5?"Up late"
 let routeGroups = [];
 function renderExplore(){
   $("#greet").textContent = greeting();
+  renderRush();
   const open = openPools();
   if (boardReady) renderDeparture(false);
   $("#liveCount").innerHTML = '<b>'+open.length+'</b> '+(LIVE.on?"open ":"sample ")+(open.length===1?"pool":"pools")+(LIVE.on?" right now":" open in this demo");
@@ -2097,7 +2181,7 @@ function doJoin(p){
   if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); notify("Your pool to "+ends(p)[1].name+" is full. Book the cab together.", "board", p.id); }
   state.boardPool = p.id;
   go("board");
-  if (full) setTimeout(burstCenter, 250);
+  if (full) setTimeout(() => celebrateFull(p), 250);
   toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
   offerReturn(p);
   const host = p.host;
@@ -2455,6 +2539,281 @@ function renderPushBits(){
   if (hint && pushState() !== "off") hint.remove();
 }
 
+/* ---------- Going-home rush board (v33) ---------- */
+/* Built only from real upcoming pools: the busiest days in the next 3 weeks and where students are heading.
+   rushDir: "out" (leaving campus) or "back" (coming to campus). */
+let rushDir = "out", rushShown = [];
+function nearCampus(pl){ return !!pl && pl.lat != null && (near(pl, placeFromKey("bidholi")) || near(pl, placeFromKey("kandholi"))); }
+function rushDays(dir){
+  const now = Date.now(), until = now + 21 * 86400000, days = {};
+  openPools().forEach(p => {
+    const t = p.time.getTime(); if (t <= now || t > until || !p.from || !p.to) return;
+    const out = nearCampus(p.from) && !nearCampus(p.to), back = nearCampus(p.to) && !nearCampus(p.from);
+    if (dir === "out" ? !out : !back) return;
+    const k = dayKey(p.time), place = dir === "out" ? p.to : p.from;
+    const d = days[k] || (days[k] = {date:new Date(p.time.getFullYear(), p.time.getMonth(), p.time.getDate()), going:0, open:0, places:[]});
+    let g = d.places.find(x => near(x.place, place));
+    if (!g){ g = {place:Object.assign({}, place), going:0, open:0}; d.places.push(g); }
+    const n = p.members.length, f = Math.max(0, free(p));
+    g.going += n; g.open += f; d.going += n; d.open += f;
+  });
+  const list = Object.values(days);
+  list.forEach(d => d.places.sort((a, b) => b.going - a.going || b.open - a.open));
+  return list;
+}
+function daysUntil(d){ const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); }
+function renderRush(){
+  const box = $("#rush"); if (!box) return;
+  const all = rushDays(rushDir), other = rushDays(rushDir === "out" ? "back" : "out");
+  if (!all.length && !other.length){ box.hidden = true; box.innerHTML = ""; rushShown = []; return; }
+  box.hidden = false;
+  const winter = [11, 0].indexOf(new Date().getMonth()) >= 0, out = rushDir === "out";
+  const ranked = all.slice().sort((a, b) => b.going - a.going || a.date - b.date);
+  const busiest = ranked[0], shown = ranked.slice(0, 3).sort((a, b) => a.date - b.date);
+  rushShown = shown;
+  const dayName = d => d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+  const n = busiest ? daysUntil(busiest.date) : 0;
+  const title = out ? (winter ? "Going home for winter break?" : "Busiest days ahead") : (winter ? "Coming back after the break?" : "Coming back to campus");
+  const kick = out ? (winter ? "GOING HOME RUSH" : "BUSIEST DAYS") : "BACK TO CAMPUS";
+  const verb = out ? "going" : "arriving", dots = ["#F4B13B", "#FF4FA3", "#D4FF2A"];
+  const seats = k => k === 0 ? "full" : k + (k === 1 ? " seat" : " seats") + " open";
+  box.innerHTML =
+    '<div class="rush-card'+(out ? "" : " back")+'"><span class="rush-kick">'+kick+'</span><h2 class="rush-title">'+title+'</h2>'+
+      (busiest
+        ? '<div class="rush-top"><div><div class="rush-small">Busiest day</div><div class="rush-day">'+esc(dayName(busiest.date))+'</div></div>'+
+          '<div><div class="rush-count">'+(n <= 0 ? "Today" : n === 1 ? "Tomorrow" : n+" days")+'</div><div class="rush-small" style="text-align:right">'+busiest.going+(busiest.going === 1 ? " student " : " students ")+(out ? "leaving" : "arriving")+'</div></div></div>'
+        : '<p class="rush-small" style="margin:0">No pools '+(out ? "leaving campus" : "coming back")+' in the next 3 weeks yet. Be the first to post one.</p>')+'</div>'+
+    '<div class="rush-tabs" role="group" aria-label="Direction"><button type="button" data-rush-dir="out" aria-pressed="'+out+'">Going home</button><button type="button" data-rush-dir="back" aria-pressed="'+(!out)+'">Coming back</button></div>'+
+    (shown.length ? '<div class="rush-days">'+shown.map((d, di) =>
+      '<div><div class="rush-dayhead"><b>'+esc(dayName(d.date).toUpperCase())+'</b><small>'+d.going+' '+verb+' · '+seats(d.open)+'</small></div>'+
+      d.places.slice(0, 3).map((g, gi) => '<button class="rush-row" type="button" data-rush="'+di+':'+gi+'"><span class="rush-dot" style="background:'+dots[gi % dots.length]+'"></span><span class="t"><b>'+esc(out ? g.place.name : g.place.name+" → campus")+'</b><small>'+g.going+' '+verb+' · '+seats(g.open)+'</small></span>'+ic("arrow",18)+'</button>').join("")+'</div>').join("")+'</div>' : '')+
+    '<div class="rush-foot"><button class="btn btn-primary" type="button" data-rush-start>'+(out ? "Start a pool for your date" : "Post your return trip")+'</button></div>';
+}
+document.addEventListener("click", e => {
+  const dir = e.target.closest("[data-rush-dir]"); if (dir){ rushDir = dir.dataset.rushDir; renderRush(); return; }
+  const row = e.target.closest("[data-rush]");
+  if (row){
+    const ij = row.dataset.rush.split(":").map(Number), d = rushShown[ij[0]], g = d && d.places[ij[1]]; if (!g) return;
+    const F = state.find;
+    F.from = rushDir === "out" ? null : Object.assign({}, g.place);
+    F.to = rushDir === "out" ? Object.assign({}, g.place) : null;
+    F.date = isoDate(d.date); F.code = "";
+    syncPickers(); go("find"); return;
+  }
+  if (e.target.closest("[data-rush-start]")){
+    const d = rushShown.slice().sort((a, b) => b.going - a.going)[0], g = d && d.places[0];
+    const campus = placeFromKey(me && me.campus ? me.campus : "bidholi");
+    if (rushDir === "out"){ startForm.from = campus; startForm.to = g ? Object.assign({}, g.place) : null; }
+    else { startForm.from = g ? Object.assign({}, g.place) : null; startForm.to = campus; }
+    startForm.stops = []; syncPickers(); go("start"); setTimeout(() => startMap(true), 80);
+    toast("Places filled in. Pick your date and time.");
+  }
+});
+
+/* ---------- Saathi Wrapped (v33) ---------- */
+/* Each student's year in shared rides: from my_rides (database update 12) on the live site, sample rides in the demo. */
+let wrapState = null, ridesCache = {uid:null, at:0, list:null};
+function wrapYear(){ const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function demoRides(){
+  const y = wrapYear(), mk = (m, d, h, f, t, cab, n, fare, host) => ({time:new Date(y, m, d, h, 30), from:placeFromKey(f), to:placeFromKey(t), cab:cab, riders:n, fare:fare, host:host});
+  return [mk(8, 19, 17, "bidholi", "isbt", "sedan", 4, 600, true), mk(9, 4, 18, "bidholi", "isbt", "sedan", 3, null, false), mk(9, 24, 1, "bidholi", "airport", "suv", 5, 1500, false),
+          mk(10, 7, 17, "bidholi", "isbt", "sedan", 4, 600, false), mk(10, 14, 6, "kandholi", "rail", "auto", 3, null, true), mk(10, 21, 2, "airport", "bidholi", "sedan", 4, 1200, false)];
+}
+async function loadMyRides(){
+  if (!LIVE.on) return demoRides();
+  if (!LIVE.uid || !featureKnown("rides")) return null;
+  if (ridesCache.uid === LIVE.uid && ridesCache.list && Date.now() - ridesCache.at < 300000) return ridesCache.list;
+  const r = await LIVE.sb.rpc("my_rides");
+  if (r.error || !Array.isArray(r.data)) return null;
+  const pl = (name, lat, lng) => ({name:name || "?", lat:lat, lng:lng});
+  const list = r.data.map(x => ({time:new Date(x.departs), from:pl(x.from_name, x.from_lat, x.from_lng), to:pl(x.to_name, x.to_lat, x.to_lng), cab:x.cab, riders:x.riders || 1, fare:x.fare, host:!!x.host}));
+  ridesCache = {uid:LIVE.uid, at:Date.now(), list:list};
+  return list;
+}
+function wrapStats(rides){
+  const y = wrapYear(), list = (rides || []).filter(r => r.time.getFullYear() === y && r.riders >= 2);
+  if (!list.length) return null;
+  const airportPl = placeFromKey("airport"), routes = {};
+  let km = 0, co2 = 0, money = 0, fares = 0, coriders = 0, night = 0, airport = 0, hosted = 0;
+  list.forEach(r => {
+    const k = (r.from && r.to && r.from.lat != null && r.to.lat != null) ? roadKm(r.from, r.to) : 0, share = 1 - 1 / r.riders;
+    km += k; co2 += k * (EF[r.cab] || EF.sedan) * share;
+    if (r.fare){ money += r.fare * share; fares++; }
+    coriders += r.riders - 1;
+    if (r.time.getHours() < 5) night++;
+    if ((r.to && r.to.lat != null && near(r.to, airportPl)) || (r.from && r.from.lat != null && near(r.from, airportPl))) airport++;
+    if (r.host) hosted++;
+    const key = (r.from && r.from.name || "?") + " → " + (r.to && r.to.name || "?");
+    routes[key] = (routes[key] || 0) + 1;
+  });
+  const top = Object.entries(routes).sort((a, b) => b[1] - a[1])[0], badges = [];
+  if (night) badges.push({icon:"moon", name:"Night owl", sub:night + (night === 1 ? " ride" : " rides") + " after midnight"});
+  if (airport >= 2) badges.push({icon:"plane", name:"Airport regular", sub:airport + " airport rides"});
+  if (hosted >= 2) badges.push({icon:"users", name:"Host with the most", sub:"hosted " + hosted + " pools"});
+  if (list.length >= 5) badges.push({icon:"leaf", name:"Road Saathi", sub:list.length + " shared rides"});
+  return {year:y, rides:list.length, km:Math.round(km), co2:co2, money:Math.round(money), fares:fares, coriders:coriders,
+          top:top ? {route:top[0], times:top[1]} : null, badges:badges.slice(0, 3)};
+}
+async function renderWrapEntry(){
+  const box = $("#wrapEntry"); if (!box) return;
+  const s = wrapStats(await loadMyRides());
+  if (!document.body.contains(box)) return;
+  if (!s){ box.innerHTML = ""; return; }
+  const winter = [11, 0].indexOf(new Date().getMonth()) >= 0;
+  box.innerHTML = '<button class="wrap-entry" type="button" data-wrap-open><img src="aris-peace.webp" alt="" width="54" height="114"><span class="t"><small>'+(winter ? "SAATHI WRAPPED " + s.year : "YOUR " + s.year + " SO FAR")+'</small><b>Your year in shared rides</b><em>'+s.rides+(s.rides === 1 ? " ride" : " rides")+' · '+kg(s.co2)+' CO₂ saved</em></span>'+ic("arrow",20)+'</button>';
+  $("[data-wrap-open]", box).addEventListener("click", () => openWrap(s));
+}
+function openWrap(s){
+  closeWrap();
+  wrapState = {s:s, i:0, blob:null, url:null};
+  const el = document.createElement("div");
+  el.id = "wrapView"; el.className = "wrap-view"; el.tabIndex = -1;
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Saathi Wrapped " + s.year);
+  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  el.addEventListener("click", e => {
+    if (e.target.closest("[data-wrap-close]")){ closeWrap(); return; }
+    if (e.target.closest("[data-wrap-story]")){ wrapShare(true); return; }
+    if (e.target.closest("[data-wrap-save]")){ wrapShare(false); return; }
+    if (e.target === el || e.target.closest("button, a")) return;
+    const card = e.target.closest(".wrap-card"); if (!card) return;
+    const r = card.getBoundingClientRect(); wrapGo(e.clientX < r.left + r.width / 3 ? -1 : 1);
+  });
+  el.addEventListener("keydown", e => { if (e.key === "Escape") closeWrap(); else if (e.key === "ArrowRight") wrapGo(1); else if (e.key === "ArrowLeft") wrapGo(-1); });
+  renderWrap(); el.focus();
+  makeWrapImage(s).then(b => {
+    if (!wrapState || wrapState.s !== s) return;
+    if (!b){ wrapState.failed = true; if (wrapState.i === 3) renderWrap(); return; }
+    wrapState.blob = b; wrapState.url = URL.createObjectURL(b); if (wrapState.i === 3) renderWrap();
+  }, () => { if (wrapState && wrapState.s === s){ wrapState.failed = true; if (wrapState.i === 3) renderWrap(); } });
+}
+function closeWrap(){
+  const el = $("#wrapView"); if (el) el.remove();
+  if (wrapState && wrapState.url) URL.revokeObjectURL(wrapState.url);
+  wrapState = null; document.body.style.overflow = "";
+}
+function wrapGo(d){ if (!wrapState) return; const n = Math.max(0, Math.min(3, wrapState.i + d)); if (n !== wrapState.i){ wrapState.i = n; renderWrap(); } }
+function renderWrap(){
+  const el = $("#wrapView"); if (!el || !wrapState) return;
+  const s = wrapState.s, i = wrapState.i, first = me && me.name ? esc(me.name.split(" ")[0]) : "You";
+  const bars = '<div class="wrap-bars">'+[0, 1, 2, 3].map(k => '<span class="'+(k <= i ? "on" : "")+'"></span>').join("")+'</div>';
+  const x = '<button class="wrap-x" type="button" data-wrap-close aria-label="Close">'+ic("x",22)+'</button>';
+  let card;
+  if (i === 0) card = '<div class="wrap-card w0">'+bars+x+'<span class="wrap-kick">SAATHI WRAPPED '+s.year+'</span><h2 class="wrap-big">'+first+', your year on the road.</h2><p class="wrap-p">Every shared cab, every co-rider, every rupee you didn’t spend alone.</p><img class="wrap-aris" src="aris-peace.webp" alt="ARIS showing a peace sign"><span class="wrap-hint">TAP TO START →</span></div>';
+  else if (i === 1) card = '<div class="wrap-card w1">'+bars+x+'<p class="wrap-lead">This year you rode</p><h2 class="wrap-num">'+s.rides+(s.rides === 1 ? " time" : " times")+'</h2><div class="wrap-grid">'+
+      '<div><b>'+s.km.toLocaleString("en-IN")+' km</b><small>shared with others</small></div>'+
+      '<div><b class="lime">'+kg(s.co2)+'</b><small>CO₂ saved</small></div>'+
+      (s.fares ? '<div><b class="gold">≈ '+rupees(s.money)+'</b><small>saved on fares</small></div>' : '')+
+      '<div><b class="pink">'+s.coriders+'</b><small>co-riders shared with</small></div></div><img class="wrap-aris2" src="aris-pointing.webp" alt=""><span class="wrap-hint">TAP FOR MORE →</span></div>';
+  else if (i === 2) card = '<div class="wrap-card w2">'+bars+x+(s.top ? '<div class="wrap-route"><small>YOUR TOP ROUTE</small><b>'+esc(s.top.route)+'</b><span>'+s.top.times+(s.top.times === 1 ? " time" : " times")+'</span></div>' : '')+
+      (s.badges.length ? '<p class="wrap-lead">Badges you earned</p><div class="wrap-badges">'+s.badges.map(b => '<div>'+ic(b.icon,24)+'<span><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></span></div>').join("")+'</div>'
+                       : '<p class="wrap-lead">Ride more to earn badges like Night owl and Airport regular.</p>')+
+      '<img class="wrap-aris3" src="aris-laptop.webp" alt=""><span class="wrap-hint">TAP TO SHARE →</span></div>';
+  else card = '<div class="wrap-card w3">'+bars+x+'<p class="wrap-lead">Share your year</p><div class="wrap-shot">'+
+      (wrapState.url ? '<img src="'+wrapState.url+'" alt="Your Saathi Wrapped story image">' : '<span>'+(wrapState.failed ? "Couldn’t make the image on this phone." : "Making your story…")+'</span>')+'</div>'+
+      '<div class="wrap-btns"><button class="btn btn-ig" type="button" data-wrap-story'+(wrapState.blob ? "" : " disabled")+'>'+IG_ICON+'Share to story</button><button class="btn btn-ghost" type="button" data-wrap-save'+(wrapState.blob ? "" : " disabled")+'>Save image</button></div></div>';
+  el.innerHTML = card;
+}
+function wrapShare(toStory){
+  if (!wrapState || !wrapState.blob) return;
+  const blob = wrapState.blob, name = "saathi-wrapped-" + wrapState.s.year + ".png";
+  const saved = () => toast(isPhone() ? "Saved. Open Instagram, add to your story and pick it from your gallery." : "Saved. Send it to your phone and post it as your story.");
+  if (toStory && isPhone()){
+    const file = new File([blob], name, {type:"image/png"}); let ok = false;
+    try { ok = !!(navigator.canShare && navigator.canShare({files:[file]})); } catch(e){}
+    if (ok){ navigator.share({files:[file], title:"My Saathi Wrapped"}).catch(err => { if (!err || err.name !== "AbortError"){ saveBlob(blob, name); saved(); } }); return; }
+  }
+  saveBlob(blob, name); saved();
+}
+async function makeWrapImage(s){
+  const SANS = '"Bricolage Grotesque",system-ui,sans-serif', MONO = '"B612 Mono",ui-monospace,monospace';
+  try { await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('700 30px "B612 Mono"'), document.fonts.load('400 30px "B612 Mono"')]); } catch(e){}
+  const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), C = {cobalt:"#1F4BFF", deep:"#1238E0", ink:"#0A1033", sand:"#F2E6D6", gold:"#F4B13B", lime:"#D4FF2A"};
+  x.fillStyle = C.cobalt; x.fillRect(0, 0, W, H);
+  x.fillStyle = C.deep; x.beginPath(); x.arc(W + 40, 300, 430, 0, 7); x.fill(); x.beginPath(); x.arc(-140, 1560, 420, 0, 7); x.fill();
+  x.fillStyle = "rgba(242,230,214,.12)";
+  for (let yy = 24; yy < H; yy += 48) for (let xx = 24; xx < W; xx += 48){ x.beginPath(); x.arc(xx, yy, 3.5, 0, 7); x.fill(); }
+  const pillT = "TRAVEL SAATHI · WRAPPED " + s.year;
+  x.font = "700 30px " + MONO; const pw = x.measureText(pillT).width + 64;
+  x.fillStyle = C.ink; rrect(x, 78, 188, pw, 70, 35); x.fill();
+  x.fillStyle = C.lime; rrect(x, 70, 180, pw, 70, 35); x.fill(); x.lineWidth = 5; x.strokeStyle = C.ink; x.stroke();
+  x.fillStyle = C.ink; x.fillText(pillT, 102, 226);
+  x.font = "800 118px " + SANS; x.fillStyle = C.sand; x.fillText("my year of", 66, 400);
+  x.fillStyle = C.lime; x.fillText("shared rides", 66, 520);
+  const rows = [[String(s.rides), s.rides === 1 ? "shared ride" : "shared rides"], [s.km.toLocaleString("en-IN") + " km", "together"], [kg(s.co2), "CO₂ saved"]];
+  if (s.fares) rows.push(["≈ " + rupees(s.money), "saved"]);
+  rows.push([String(s.coriders), "co-riders"]);
+  const bx = 70, by = 590, bw = 700, rowH = 92, bh = 44 + rows.length * rowH;
+  x.fillStyle = C.gold; rrect(x, bx + 14, by + 14, bw, bh, 36); x.fill();
+  x.fillStyle = C.ink; rrect(x, bx, by, bw, bh, 36); x.fill();
+  rows.forEach((r, i) => {
+    const yy = by + 86 + i * rowH;
+    x.font = "800 64px " + SANS; x.fillStyle = C.lime; x.fillText(r[0], bx + 40, yy);
+    const w = x.measureText(r[0]).width; x.font = "400 32px " + MONO; x.fillStyle = C.sand; x.fillText(r[1], bx + 40 + w + 22, yy);
+  });
+  let ty = by + bh + 92;
+  if (s.top){
+    x.font = "700 28px " + MONO; x.fillStyle = C.lime; x.fillText("TOP ROUTE · " + s.top.times + (s.top.times === 1 ? " TIME" : " TIMES"), 70, ty);
+    x.fillStyle = C.sand; x.fillText(fitText(x, s.top.route, 900, 56, 34, "800 #px " + SANS), 70, ty + 66);
+    ty += 110;
+  }
+  const qs = 400, qx = 70, qy = Math.max(ty + 90, 1390);
+  x.fillStyle = C.ink; rrect(x, qx + 14, qy + 14, qs, qs, 40); x.fill();
+  x.fillStyle = "#FFFFFF"; rrect(x, qx, qy, qs, qs, 40); x.fill(); x.lineWidth = 6; x.strokeStyle = C.ink; x.stroke();
+  let qrOk = false;
+  if (qr){
+    try {
+      const q = qr(0, "M"); q.addData("https://travelsaathi.site"); q.make();
+      const n = q.getModuleCount(), cell = Math.floor((qs - 90) / n), size = cell * n, ox = qx + (qs - size) / 2, oy = qy + (qs - size) / 2;
+      x.fillStyle = C.ink;
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
+      qrOk = true;
+    } catch(err){}
+  }
+  if (!qrOk){ x.fillStyle = C.ink; x.font = "800 40px " + SANS; x.fillText("travelsaathi.site", qx + 30, qy + qs / 2); }
+  x.save(); x.translate(qx + 30, qy - 58); x.rotate(-0.05);
+  x.font = "800 38px " + SANS; const st = "ride with me ↓", stw = x.measureText(st).width + 52;
+  x.fillStyle = C.ink; rrect(x, 6, 6, stw, 64, 32); x.fill();
+  x.fillStyle = C.gold; rrect(x, 0, 0, stw, 64, 32); x.fill(); x.lineWidth = 4; x.strokeStyle = C.ink; x.stroke();
+  x.fillStyle = C.ink; x.fillText(st, 26, 45); x.restore();
+  if (aris){ const ah = 600, aw = aris.width * ah / aris.height; x.drawImage(aris, W - 40 - aw, 1880 - ah, aw, ah); }
+  x.font = "700 34px " + MONO; x.fillStyle = C.sand; x.fillText("travelsaathi.site", 70, 1858);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+
+/* ---------- ARIS celebrates a full pool (v33) ---------- */
+let arisPopPool = null, fullSeen = null;
+function celebrateFull(p){
+  if (!p) return;
+  let el = $("#arisPop");
+  if (!el){
+    el = document.createElement("div"); el.id = "arisPop"; el.className = "aris-pop"; el.hidden = true;
+    el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "arisPopTitle");
+    el.innerHTML = '<div class="aris-pop-card"><button class="aris-pop-x" type="button" data-aris-close aria-label="Close">'+ic("x",20)+'</button><img src="aris-peace.webp" alt="ARIS showing a peace sign" width="140" height="297"><h2 id="arisPopTitle">Pool full!</h2><p id="arisPopText"></p><button class="btn btn-primary" type="button" data-aris-go>Agree on the fare</button></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", e => {
+      if (e.target === el || e.target.closest("[data-aris-close]")){ closeArisPop(); return; }
+      if (e.target.closest("[data-aris-go]")){ const id = arisPopPool; closeArisPop(); if (id){ state.boardPool = id; state.boardTab = "split"; go("board"); } }
+    });
+    el.addEventListener("keydown", e => { if (e.key === "Escape") closeArisPop(); });
+  }
+  arisPopPool = p.id;
+  const c = cap(p);
+  $("#arisPopText").textContent = c + " of " + c + " seats taken. Time to book the cab together.";
+  el.hidden = false; setTimeout(() => { const b = $("[data-aris-go]", el); if (b) b.focus(); }, 60);
+  burstCenter();
+}
+function closeArisPop(){ const el = $("#arisPop"); if (el) el.hidden = true; arisPopPool = null; }
+/* Live site: a pool you're in fills up while the app is open (the first look only remembers what's full). */
+function checkNewlyFull(){
+  const full = myPools().filter(p => !isDeparted(p) && free(p) === 0).map(p => p.id);
+  if (fullSeen === null){ fullSeen = new Set(full); return; }
+  const fresh = full.filter(id => !fullSeen.has(id));
+  full.forEach(id => fullSeen.add(id));
+  if (fresh.length && !arisPopPool) celebrateFull(findPool(fresh[0]));
+}
+
 /* ---------- Shared pool links (app.html#pool=ID) ---------- */
 let sharedPool = null, sharedReady = false;
 function openSharedPool(){
@@ -2518,7 +2877,8 @@ function simulateJoin(p){
     const full = free(p)===0;
     if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); }
     notify(nm(who)+" joined your pool to "+ends(p)[1].name+".", "board", p.id);
-    if (state.view==="board" && state.boardPool===p.id){ renderBoardView(); if (full) burstCenter(); } else { p.unread++; renderTop(); if (state.view!=="board") renderView(); }
+    if (state.view==="board" && state.boardPool===p.id){ renderBoardView(); } else { p.unread++; renderTop(); if (state.view!=="board") renderView(); }
+    if (full) setTimeout(() => celebrateFull(p), 300);
     toast(nm(who)+" joined your pool.", {label:"Open chat", fn:()=>{ state.boardPool = p.id; go("board"); }});
     replyLater(p, who, "Hi! Joined. Which gate are we meeting at?", 1500);
   }, 7000);
@@ -2820,12 +3180,14 @@ function renderProfile(){
           '<div class="stat c-cobalt"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
           '<div class="stat c-clay"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
           '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
+        '<div id="wrapEntry"></div>'+
         '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
         '<div class="panel" id="pfTab"></div>'+
       '</div>'+
     '</div>';
   $$("[data-count]", body).forEach(el => countUp(el, +el.dataset.count));
   $$("[data-kg]", body).forEach(el => countUpKg(el, +el.dataset.kg));
+  renderWrapEntry();
   const tab = $("#pfTab");
   if (state.profileTab==="history"){
     tab.innerHTML = mine.length ? mine.slice().sort((a,b)=>b.time-a.time).map(p => '<div class="history-item"><div><b>'+esc(routeText(p))+'</b><small>'+fmtDay(p.time)+', '+fmt12(p.time)+', '+(p.host==="me"?"hosted":"joined")+'</small></div><button class="btn btn-ghost btn-sm" type="button" data-act="board" data-id="'+p.id+'">Open</button></div>').join("") :
@@ -2998,7 +3360,7 @@ function docHTML(kind, asPage){
       '<tr><td>Gender (optional)</td><td>Used only for women-only pools.</td></tr>'+
       '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
       '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Pools are visible to everyone who opens Travel Saathi, so pick a public meeting point, not your room.</td></tr>'+
-      '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr>'+
+      '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Only you can see it.</td></tr>'+
       '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
       '<tr><td>Emergency contact (optional)</td><td>So you can call them quickly during a ride. Only you can see it.</td></tr>'+
       '<tr><td>Alerts you set, which pool messages you’ve read, and your notifications</td><td>To tell you about matching pools and keep your unread count the same on every device.</td></tr>'+
@@ -3006,7 +3368,7 @@ function docHTML(kind, asPage){
     '</tbody></table></div>'+
     '<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
     '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see your name, host count and the pools you post.</li><li><b>Co-riders on your pool</b> see your pool chat messages, and your phone number only if you both opt in.</li><li><b>Our safety team</b> sees reports, only to review them.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
-    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
+    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
     '<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
     '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
     '<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. We use a hosting provider for the database and sign-in, an email provider to send sign-in codes, and Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service, and the map comes from OpenStreetMap; we don’t send them your name or email. We plan to keep all data in India; if that changes, we’ll update this policy first.</p>'+
@@ -3249,6 +3611,7 @@ function askPhone(){
     });
 }
 async function liveSignOut(){
+  fullSeen = null; ridesCache = {uid:null, at:0, list:null};
   if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
   try { await LIVE.sb.auth.signOut(); } catch(e){}
   LIVE.uid = null; LIVE.email = "";
@@ -3393,7 +3756,7 @@ let liveLoading = null, liveAgain = false;
 function liveRefresh(){
   if (liveLoading){ liveAgain = true; return liveLoading; }
   liveLoading = (async () => {
-    try { await liveLoad(); LIVE.fails = 0; if (LIVE.mode === "stale"){ setMode("live"); toast("Back online."); } }
+    try { await liveLoad(); checkNewlyFull(); LIVE.fails = 0; if (LIVE.mode === "stale"){ setMode("live"); toast("Back online."); } }
     catch(e){ LIVE.fails += 1; if (LIVE.fails >= 2 && LIVE.mode === "live") setMode("stale"); }
     liveLoading = null;
     liveRender();
@@ -3567,7 +3930,7 @@ async function liveJoin(p){
   await liveRefresh();
   go("board");
   const q = findPool(p.id), full = !!q && free(q) === 0;
-  if (full) setTimeout(burstCenter, 250);
+  if (full && arisPopPool !== q.id) setTimeout(() => celebrateFull(q), 250);
   toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
   if (q) offerReturn(q);
 }

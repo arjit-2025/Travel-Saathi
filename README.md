@@ -147,6 +147,15 @@ Set it up (about 5 minutes):
 
 Run step 1 before step 2. Until both are done, everything keeps working as before. In the **Logs** you'll now see lines like "1 failed and will be tried again" when Resend or a push service has a problem.
 
+## Update 12: ride history for Saathi Wrapped
+
+Saathi Wrapped (in Profile) shows each student their year in shared rides. Pools are deleted 30 days after the trip, so this update keeps a short history for each student: date, places, cab, how many rode and the fare if one was set. No chat and no co-riders' names. Only the student can see it, and it's deleted 400 days after each trip. The privacy policy says this too.
+
+1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-12.sql`, **Run**. It shows one number: how many past rides it saved.
+2. Run it **before 15 December 2026**, so rides since launch are still in the database to be saved.
+
+Until you run it, Wrapped stays hidden on the live site; everything else in this version works.
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.
