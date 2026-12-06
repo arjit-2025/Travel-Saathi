@@ -21,6 +21,7 @@ To preview the site on your computer first, double-click `index.html`.
 - **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
 - **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
 - **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
+- **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below).
 - **The example pool on the home page** is still an example.
 
 If the app can't reach the database, it shows a yellow strip saying so and an empty board.
@@ -117,6 +118,23 @@ Set it up (about 5 minutes):
 3. **Test it.** Post a pool from your account, then join it from a second test account. Within about a minute your main account should get "... joined your pool to ...". **Edge Functions**, `send-emails`, **Logs** shows "sent 1 join email(s)".
 
 Join emails start from when you run update 9, so nobody gets emails about old joins. They count toward Resend's 100 emails a day.
+
+## Update 10: phone notifications
+
+Students can get a pop-up on their phone (or laptop) for everything that appears under the bell: someone joined or left their pool, a pool was cancelled, a new fare plan, a pool matching their alert. They turn it on in **Profile**, **Preferences and safety**, **Phone notifications**, and hosts are offered it right after posting a pool.
+
+- **Android:** works in Chrome straight away.
+- **iPhone:** works after **Share**, **Add to Home Screen**, then opening Travel Saathi from the Home Screen (iOS 16.4 or newer).
+- It's free. Notifications are encrypted, so Google, Apple and Mozilla, who deliver them, can't read them.
+
+Set it up (about 5 minutes):
+
+1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-10.sql`, **Run**. Supabase may warn about "destructive operations": that's only `drop trigger if exists`, which replaces an old version of the notification trigger. No data is deleted.
+2. **Create the push function.** Supabase, **Edge Functions**, **Deploy a new function**, **Via Editor**. Name it exactly `send-push`, paste all of `send-push.ts`, click **Deploy**. Then open it and turn off **Verify JWT**.
+3. **Upload the website files** (or let Claude push them): `sw.js`, `manifest.webmanifest` and the icon files must sit next to `app.html`.
+4. **Test it.** On your phone, open travelsaathi.site/app.html, sign in, go to **Profile**, **Preferences and safety**, tap **Turn on** under Phone notifications, tap **Allow**, then **Send a test**. A pop-up should appear within a few seconds. **Edge Functions**, `send-push`, **Logs** shows "sent 1 push notification(s)".
+
+You don't add any keys: the function makes its signing keys the first time it runs and keeps them in the database.
 
 ## Address search and maps (free, nothing to set up)
 

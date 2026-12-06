@@ -14,6 +14,11 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1F4BFF">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Travel Saathi">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4BFF'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -318,6 +323,10 @@ textarea.inp{min-height:4.6em;resize:vertical}
 .toggle-card{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--bg-2);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .toggle-card b{display:block}
 .toggle-card small{color:var(--ink-2)}
+.push-card{align-items:flex-start}
+.push-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.push-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg-2);border-radius:14px;padding:10px 12px;margin-top:14px;font-size:.9rem}
+.push-hint span{flex:1 1 160px}
 
 /* Start */
 .start-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:22px;align-items:start}
@@ -2251,8 +2260,10 @@ function sharePool(p, opts){
       '<a class="btn btn-wa" href="'+esc(wa)+'" target="_blank" rel="noopener" id="shWa">'+WA_ICON+'Send on WhatsApp</a>'+
       '<button class="btn btn-ghost" type="button" id="shSave" disabled>'+ic("check",16)+'Save image</button>'+
       '<button class="btn btn-ghost" type="button" id="shCopy">'+ic("external",16)+'Copy link</button>'+
-    '</div></div>',
+    '</div></div>'+
+    (opts.fresh && pushState() === "off" ? '<div class="push-hint" id="shPushHint">'+ic("bell",16)+'<span>Get a pop-up on your phone when someone joins.</span><button class="btn btn-soft btn-sm" type="button" id="shPush">Turn on</button></div>' : ''),
     body => {
+      const shp = $("#shPush", body); if (shp) shp.addEventListener("click", pushTurnOn);
       const thumb = $("#shThumb", body), story = $("#shStory", body), save = $("#shSave", body);
       const fileName = "travel-saathi-pool-" + fmtDay(p.time).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png";
       const saved = () => toast(isPhone() ? "Story image saved. Open Instagram, add to your story and pick it from your gallery." : "Story image saved. Send it to your phone and post it as your story.");
@@ -2281,6 +2292,117 @@ function sharePool(p, opts){
       });
       $("#dlg").addEventListener("close", () => { if (thumbUrl) setTimeout(() => URL.revokeObjectURL(thumbUrl), 1000); }, {once:true});
     });
+}
+
+/* ---------- Phone notifications (Web Push, database update 10) ---------- */
+/* pushState(): "na" (demo, preview or database not updated), "unsupported", "ios-install",
+   "blocked", "off" or "on" for this device. PUSH.busy is true while turning on or off. */
+const PUSH = {reg:null, sub:null, busy:false};
+function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+function pushState(){
+  if (!LIVE.on || !featureKnown("push")) return "na";
+  if (!pushSupported()) return isIOS() && !isStandalone() ? "ios-install" : "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  return PUSH.sub ? "on" : "off";
+}
+function b64uBytes(s){ const c = s.replace(/-/g, "+").replace(/_/g, "/"); const b = atob(c + "===".slice((c.length + 3) % 4)); const o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+function sameServerKey(sub, key){
+  try { const x = new Uint8Array(sub.options.applicationServerKey), y = b64uBytes(key); return x.length === y.length && x.every((v, i) => v === y[i]); } catch(e){ return false; }
+}
+/* On start-up and after sign-in: find this device's subscription and keep it linked to whoever is signed in. */
+async function pushInit(){
+  if (!LIVE.on || !featureKnown("push") || !pushSupported()) return;
+  try {
+    PUSH.reg = await navigator.serviceWorker.register("/sw.js");
+    PUSH.sub = await PUSH.reg.pushManager.getSubscription();
+    if (PUSH.sub && LIVE.uid && me) await pushSave(PUSH.sub);
+  } catch(e){}
+  renderPushBits();
+}
+async function pushKey(){
+  if (LIVE.features && LIVE.features.pushKey) return LIVE.features.pushKey;
+  const res = await fetch(SUPABASE_URL + "/functions/v1/send-push", {method:"GET"});
+  const j = res.ok ? await res.json() : null;
+  if (!j || !j.publicKey) throw new Error("push-not-ready");
+  if (LIVE.features) LIVE.features.pushKey = j.publicKey;
+  return j.publicKey;
+}
+async function pushSave(sub){
+  const j = sub.toJSON();
+  const r = await LIVE.sb.rpc("save_push_subscription", {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth});
+  if (r.error) throw r.error;
+}
+function pushErr(e){
+  const m = (e && e.message) || "";
+  if (m === "push-not-ready") return "Phone notifications aren’t set up on the server yet. Try again later.";
+  if ((e && e.name === "NotAllowedError") || /permission denied/i.test(m)) return "Notifications are blocked for this site. Allow them in your browser settings, then try again.";
+  if (e && /^(AbortError|NotSupportedError|InvalidStateError)$/.test(e.name || "")) return "This browser couldn’t turn on notifications. Try Chrome, or on iPhone open Travel Saathi from your Home Screen.";
+  return liveErr(e);
+}
+async function pushTurnOn(){
+  if (PUSH.busy || !pushSupported()) return;
+  PUSH.busy = true; renderPushBits();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted"){ toast(perm === "denied" ? "Notifications are blocked. Allow them for travelsaathi.site in your browser settings." : "Notifications weren’t turned on."); return; }
+    const key = await pushKey();
+    if (!PUSH.reg) PUSH.reg = await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !sameServerKey(sub, key)){ try { await sub.unsubscribe(); } catch(e){} sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(key)});
+    await pushSave(sub);
+    PUSH.sub = sub;
+    toast("Phone notifications are on. Tap “Send a test” to check.");
+  } catch(e){ toast(pushErr(e)); }
+  finally { PUSH.busy = false; renderPushBits(); }
+}
+async function pushTurnOff(quiet){
+  if (PUSH.busy) return;
+  PUSH.busy = true; renderPushBits();
+  try {
+    const sub = PUSH.sub || (PUSH.reg ? await PUSH.reg.pushManager.getSubscription() : null);
+    if (sub){
+      if (LIVE.sb && LIVE.uid){ try { await LIVE.sb.rpc("remove_push_subscription", {p_endpoint:sub.endpoint}); } catch(e){} }
+      try { await sub.unsubscribe(); } catch(e){}
+    }
+    PUSH.sub = null;
+    if (!quiet) toast("Phone notifications are off on this device.");
+  } catch(e){}
+  finally { PUSH.busy = false; renderPushBits(); }
+}
+async function pushTest(){
+  const r = await LIVE.sb.rpc("send_test_notification");
+  toast(r.error ? liveErr(r.error) : "Test sent. It should pop up in a few seconds.");
+}
+function pushCardHtml(){
+  const s = pushState();
+  if (s === "na") return LIVE.on ? "" : '<div class="toggle-card"><div><b>Phone notifications</b><small>On travelsaathi.site you can get a pop-up on your phone when someone joins your pool.</small></div></div>';
+  const msg = {
+    "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
+    "ios-install": "On iPhone: tap the Share button, then “Add to Home Screen”. Open Travel Saathi from your Home Screen and turn this on there.",
+    "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.",
+    "off": "Get a pop-up on this phone when someone joins or leaves your pool, a pool is cancelled, or there’s a new fare plan.",
+    "on": "On for this device. Everything that appears under the bell also pops up here."
+  }[s];
+  let btns = "";
+  if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
+  if (s === "on") btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button><button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>';
+  return '<div class="toggle-card push-card"><div><b>Phone notifications</b><small>'+msg+'</small>'+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>';
+}
+function bindPushCard(root){
+  const on = $("#pushOn", root), off = $("#pushOff", root), test = $("#pushTest", root);
+  if (on) on.addEventListener("click", pushTurnOn);
+  if (off) off.addEventListener("click", () => pushTurnOff(false));
+  if (test) test.addEventListener("click", pushTest);
+}
+function renderPushBits(){
+  const box = $("#pushBox");
+  if (box){ box.innerHTML = pushCardHtml(); bindPushCard(box); }
+  const hint = $("#shPushHint");
+  if (hint && pushState() !== "off") hint.remove();
 }
 
 /* ---------- Shared pool links (app.html#pool=ID) ---------- */
@@ -2661,6 +2783,7 @@ function renderProfile(){
   } else {
     tab.innerHTML =
       '<div class="toggle-card"><div><b>Share my number by default</b><small>New pools start with sharing on. Co-riders still need to opt in too.</small></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
+      '<div id="pushBox">'+pushCardHtml()+'</div>'+
       (joinEmailsReady() ?
         '<div class="toggle-card"><div><b>Email me when someone joins my pool</b><small>When a student joins a pool you host, we email you so you can say hi in the pool chat.</small></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>' : '')+
       (emailsReady() ?
@@ -2670,6 +2793,7 @@ function renderProfile(){
       '<h3>'+ic("ban",17)+'Blocked students</h3>'+(state.blocked.length ? state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '<p class="hint" style="margin:0">You haven’t blocked anyone.</p>');
     $("#prShare").addEventListener("change", e => { const v = e.target.checked; me.shareDefault = v; if (LIVE.on) liveSavePrefs({share_default:v}, "Saved.", () => { me.shareDefault = !v; }); else toast("Saved."); });
     $("#prAlerts").addEventListener("change", e => { const v = e.target.checked; me.alerts = v; if (LIVE.on) liveSavePrefs({email_alerts:v}, "Saved.", () => { me.alerts = !v; }); else toast("Saved."); });
+    bindPushCard(tab);
     const jn = $("#prJoins");
     if (jn) jn.addEventListener("change", e => { const v = e.target.checked; me.joins = v; if (LIVE.on) liveSavePrefs({email_joins:v}, v ? "Saved. We’ll email you when someone joins your pool." : "Saved. No join emails.", () => { me.joins = !v; }); else toast("Saved."); });
     const rm = $("#prRemind");
@@ -2998,7 +3122,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); return; }
+  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
@@ -3026,6 +3150,7 @@ async function liveCreateProfile(name, campus, gender){
   await liveRefresh();
 }
 async function liveSignOut(){
+  if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
   try { await LIVE.sb.auth.signOut(); } catch(e){}
   LIVE.uid = null; LIVE.email = "";
   me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
@@ -3433,6 +3558,7 @@ async function initLive(){
   clearTimeout(guard); done();
   renderTop(); renderView(); if (boardReady) renderDeparture(false);
   sharedReady = true; openSharedPool();
+  pushInit();
   if (LIVE.on && LIVE.uid && !me) requireSignIn(null);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state};
 }
