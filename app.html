@@ -1121,6 +1121,8 @@ html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset
     <form id="siProfileForm" novalidate hidden>
       <p class="hint" id="siWho" style="margin:0 0 12px"></p>
       <div class="field"><label class="flabel" for="siName">Your name, as co-riders will see it</label><input class="inp" id="siName" maxlength="30" placeholder="e.g. Priya S."></div>
+      <div class="field"><label class="flabel" for="siPhone">Phone number (WhatsApp)</label><input class="inp" id="siPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210"></div>
+      <p class="hint" style="margin:-6px 0 12px">So co-riders can reach you at the pickup point. It’s shown only to people in your pools, and only when you both turn on number sharing.</p>
       <div class="row2">
         <div class="field"><label class="flabel" for="siCampus">Campus</label><select class="inp" id="siCampus"><option value="bidholi">Bidholi</option><option value="kandholi">Kandoli</option></select></div>
         <div class="field"><label class="flabel" for="siGender">Gender</label><select class="inp" id="siGender"><option value="woman">Woman</option><option value="man">Man</option><option value="other" selected>Prefer not to say</option></select></div>
@@ -2832,7 +2834,9 @@ function renderProfile(){
   if (state.editingProfile){
     $("#pfCancel").addEventListener("click", () => { state.editingProfile = false; renderProfile(); });
     $("#pfForm").addEventListener("submit", e => { e.preventDefault(); const n = $("#pfName").value.trim(); if (!n){ toast("Add your name."); return; }
-      const vals = {name:n, phone:$("#pfPhone").value.trim(), campus:$("#pfCampus").value, gender:$("#pfGender").value};
+      const rawPh = $("#pfPhone").value.trim(), ph = rawPh ? cleanPhone(rawPh) : "";
+      if (rawPh && !ph){ toast("That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries."); return; }
+      const vals = {name:n, phone:ph, campus:$("#pfCampus").value, gender:$("#pfGender").value};
       if (LIVE.on){ liveSaveProfile(vals); return; }
       Object.assign(me, vals); if (me.gender!=="woman") state.womenMode = false;
       state.editingProfile = false; renderTop(); renderProfile(); toast("Profile saved."); });
@@ -2910,9 +2914,11 @@ $("#siProfileForm").addEventListener("submit", e => {
   e.preventDefault(); const n = $("#siName").value.trim();
   if (!n){ const er = $("#siNameErr"); er.textContent = "Add the name co-riders will see."; er.hidden = false; return; }
   const er2 = $("#siNameErr");
+  const ph = cleanPhone($("#siPhone").value);
+  if (!ph){ er2.textContent = $("#siPhone").value.trim() ? "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries." : "Add your mobile number, so co-riders can reach you at the pickup point."; er2.hidden = false; $("#siPhone").focus(); return; }
   if (!$("#siAgree").checked){ er2.textContent = "Confirm you’re 18 or older and agree to the Terms to continue."; er2.hidden = false; return; }
-  if (LIVE.on){ liveCreateProfile(n, $("#siCampus").value, $("#siGender").value); return; }
-  finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, adult:true, agreedAt:new Date()});
+  if (LIVE.on){ liveCreateProfile(n, $("#siCampus").value, $("#siGender").value, ph); return; }
+  finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph, adult:true, agreedAt:new Date()});
 });
 $("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000", adult:true, agreedAt:new Date()}));
 function signOut(){
@@ -2971,7 +2977,7 @@ function docHTML(kind, asPage){
       '<tr><td>University email, name, campus</td><td>To confirm you’re a student and show co-riders who you are.</td></tr>'+
       '<tr><td>That you’re 18 or older</td><td>Travel Saathi is for adults only. You confirm this when you sign up.</td></tr>'+
       '<tr><td>Gender (optional)</td><td>Used only for women-only pools.</td></tr>'+
-      '<tr><td>Phone number (optional)</td><td>Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
+      '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
       '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Pools are visible to everyone who opens Travel Saathi, so pick a public meeting point, not your room.</td></tr>'+
       '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr>'+
       '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
@@ -3109,6 +3115,16 @@ function scheduleDeparture(){
     scheduleDeparture();
   }, next - now + 500);
 }
+/* Phone numbers: Indian mobiles (10 digits starting 6-9, with or without +91 or 0) become "+91 98765 43210";
+   other countries need a full number starting with + (8 to 15 digits). Anything else gives "". */
+function cleanPhone(v){
+  const raw = String(v || "").trim();
+  let d = raw.replace(/\D/g, "");
+  if (raw.startsWith("+") && !raw.startsWith("+91")) return d.length >= 8 && d.length <= 15 ? "+" + d : "";
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? "+91 " + d.slice(0, 5) + " " + d.slice(5) : "";
+}
 function liveErr(e){
   const m = (e && e.message) || "";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Can’t reach the server. Check your connection and try again.";
@@ -3151,7 +3167,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); pushInit(); return; }
+  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); if (!prof.phone && !$("#dlg").open) askPhone(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
@@ -3169,15 +3185,40 @@ async function liveFetchProfile(){
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "", adult:true,
     emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
 }
-async function liveCreateProfile(name, campus, gender){
+async function liveCreateProfile(name, campus, gender, phone){
   const form = $("#siProfileForm"), er = $("#siNameErr");
   liveBusy(form, true, "Saving...");
   const res = await LIVE.sb.rpc("create_profile", {p_name:name, p_campus:campus, p_gender:gender, p_adult:true});
   liveBusy(form, false);
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
-  finishSignIn({name:name, email:LIVE.email || "", campus:campus, gender:gender, adult:true});
+  const ps = phone ? await LIVE.sb.from("profile_private").update({phone:phone}).eq("id", LIVE.uid) : {error:null};
+  finishSignIn({name:name, email:LIVE.email || "", campus:campus, gender:gender, phone:(phone && !ps.error) ? phone : "", adult:true});
+  if (ps.error) setTimeout(() => toast("You’re signed up, but your number wasn’t saved. Add it in Profile."), 1600);
   await liveRefresh();
   pushInit();
+}
+/* Asked at sign-in when a student has no number on file. "Later" asks again at the next sign-in. */
+function askPhone(){
+  openDialog(ic("phone",22)+" Add your phone number",
+    '<p style="margin:0 0 10px">Co-riders use it to find you at the pickup point. It’s shown only to people in your pools, and only when you both turn on number sharing.</p>'+
+    '<form id="apForm" novalidate><div class="field"><label class="flabel" for="apPhone">Phone number (WhatsApp)</label><input class="inp" id="apPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210"></div>'+
+    '<p class="error" id="apErr" hidden></p>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Later</button><button class="btn btn-primary" type="submit">Save number</button></div></form>',
+    body => {
+      setTimeout(() => { const i = $("#apPhone", body); if (i) i.focus(); }, 60);
+      $("#apForm", body).addEventListener("submit", async e => {
+        e.preventDefault();
+        const inp = $("#apPhone", body), er = $("#apErr", body), btn = $('#apForm button[type="submit"]', body);
+        const ph = cleanPhone(inp.value);
+        if (!ph){ er.textContent = inp.value.trim() ? "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries." : "Enter your mobile number, or tap Later."; er.hidden = false; inp.focus(); return; }
+        btn.disabled = true; btn.textContent = "Saving...";
+        const r = await LIVE.sb.from("profile_private").update({phone:ph}).eq("id", LIVE.uid);
+        if (r.error){ btn.disabled = false; btn.textContent = "Save number"; er.textContent = liveErr(r.error); er.hidden = false; return; }
+        if (me) me.phone = ph;
+        closeDialog(); toast("Number saved.");
+        if (state.view === "profile") renderProfile();
+      });
+    });
 }
 async function liveSignOut(){
   if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
