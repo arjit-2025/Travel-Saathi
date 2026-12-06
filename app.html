@@ -1343,6 +1343,8 @@ function featureOn(name){ return !LIVE.features || LIVE.features[name] !== false
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
 /* Alert emails and trip reminders need database update 8 and the send-emails function. */
 function emailsReady(){ return !LIVE.on || featureKnown("emails"); }
+/* "Someone joined your pool" emails need database update 9. */
+function joinEmailsReady(){ return !LIVE.on || featureKnown("joinEmails"); }
 /* Asks the database what is installed. featuresState: "unknown" (not asked yet), "known" (it answered), "failed" (couldn't ask). */
 async function loadFeatures(){
   try {
@@ -2659,6 +2661,8 @@ function renderProfile(){
   } else {
     tab.innerHTML =
       '<div class="toggle-card"><div><b>Share my number by default</b><small>New pools start with sharing on. Co-riders still need to opt in too.</small></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
+      (joinEmailsReady() ?
+        '<div class="toggle-card"><div><b>Email me when someone joins my pool</b><small>When a student joins a pool you host, we email you so you can say hi in the pool chat.</small></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>' : '')+
       (emailsReady() ?
         '<div class="toggle-card"><div><b>Email me about matching pools</b><small>When a new pool matches an alert you set with “Get notified”, we also email '+esc(me.email || "you")+'.</small></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
         '<div class="toggle-card"><div><b>Email me a reminder before my trips</b><small>About '+timing("reminderHours")+' hours before a pool you’re in leaves: pickup point, time and co-riders.</small></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'
@@ -2666,6 +2670,8 @@ function renderProfile(){
       '<h3>'+ic("ban",17)+'Blocked students</h3>'+(state.blocked.length ? state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '<p class="hint" style="margin:0">You haven’t blocked anyone.</p>');
     $("#prShare").addEventListener("change", e => { const v = e.target.checked; me.shareDefault = v; if (LIVE.on) liveSavePrefs({share_default:v}, "Saved.", () => { me.shareDefault = !v; }); else toast("Saved."); });
     $("#prAlerts").addEventListener("change", e => { const v = e.target.checked; me.alerts = v; if (LIVE.on) liveSavePrefs({email_alerts:v}, "Saved.", () => { me.alerts = !v; }); else toast("Saved."); });
+    const jn = $("#prJoins");
+    if (jn) jn.addEventListener("change", e => { const v = e.target.checked; me.joins = v; if (LIVE.on) liveSavePrefs({email_joins:v}, v ? "Saved. We’ll email you when someone joins your pool." : "Saved. No join emails.", () => { me.joins = !v; }); else toast("Saved."); });
     const rm = $("#prRemind");
     if (rm) rm.addEventListener("change", e => { const v = e.target.checked; me.reminders = v; if (LIVE.on) liveSavePrefs({email_reminders:v}, v ? "Saved. We’ll email you before your trips." : "Saved. No trip reminders.", () => { me.reminders = !v; }); else toast("Saved."); });
     $$("[data-unblock]", tab).forEach(b => b.addEventListener("click", () => { if (LIVE.on){ liveUnblock(b.dataset.unblock); return; } state.blocked = state.blocked.filter(x=>x!==b.dataset.unblock); renderProfile(); toast("Unblocked."); }));
@@ -2892,7 +2898,7 @@ $("#themeBtn").addEventListener("click", () => {
 paintThemeBtn();
 
 /* ---------- Live data (Supabase) ---------- */
-const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, adult:false};
+const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true, adult:false};
 
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in". */
 function authState(){ return me ? "in" : (LIVE.on && LIVE.uid) ? "needsProfile" : "out"; }
@@ -3003,12 +3009,12 @@ async function liveFetchProfile(){
   if (a.error) throw a.error;
   if (!a.data) return null;
   const basic = "email,gender,phone";
-  const prefs = basic + ",emergency_name,emergency_phone,share_default,email_alerts" + (featureKnown("emails") ? ",email_reminders" : "");
+  const prefs = basic + ",emergency_name,emergency_phone,share_default,email_alerts" + (featureKnown("emails") ? ",email_reminders" : "") + (featureKnown("joinEmails") ? ",email_joins" : "");
   let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? prefs : basic).eq("id", LIVE.uid).maybeSingle();
   if (b.error && !LIVE.features) b = await LIVE.sb.from("profile_private").select(basic).eq("id", LIVE.uid).maybeSingle();
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "", adult:true,
-    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false};
+    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
 }
 async function liveCreateProfile(name, campus, gender){
   const form = $("#siProfileForm"), er = $("#siNameErr");

@@ -20,6 +20,7 @@ To preview the site on your computer first, double-click `index.html`.
 - **Pickup and drop-off can be any address**, searched with free OpenStreetMap services, with a map to drag the pin (needs database update 7). No key, account or payment needed.
 - **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
 - **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
+- **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
 - **The example pool on the home page** is still an example.
 
 If the app can't reach the database, it shows a yellow strip saying so and an empty board.
@@ -102,6 +103,20 @@ Good to know:
 - Resend's free plan allows **100 emails a day** (3,000 a month), and sign-in codes count too. If you get close, upgrade Resend, or pause the emails (see below).
 - To change when reminders go out, edit `reminderHours` in `app_settings()` at the top of update 8 and run it again.
 - To pause all emails: **Integrations** (or **Database**), **Cron**, and turn off the `travel-saathi-emails` job.
+
+## Update 9: "someone joined your pool" emails
+
+When a student joins a pool, the host gets an email within about a minute: who joined, how many seats are left (or that the pool is full) and a button to open the pool chat. Hosts can switch it off in **Profile**, **Preferences and safety**, "Email me when someone joins my pool".
+
+No email is sent if the host already opened that notice on the site, or if the pool has left or was cancelled.
+
+Set it up (about 5 minutes):
+
+1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-9.sql`, **Run**. "Success. No rows returned" is right.
+2. **Update the email function.** Supabase, **Edge Functions**, open `send-emails`, open its **Code** tab, delete everything, paste all of the new `send-emails.ts`, click **Deploy**. (If you haven't created the function yet, create it with this new file as in Update 8, and turn off "Verify JWT".)
+3. **Test it.** Post a pool from your account, then join it from a second test account. Within about a minute your main account should get "... joined your pool to ...". **Edge Functions**, `send-emails`, **Logs** shows "sent 1 join email(s)".
+
+Join emails start from when you run update 9, so nobody gets emails about old joins. They count toward Resend's 100 emails a day.
 
 ## Address search and maps (free, nothing to set up)
 
