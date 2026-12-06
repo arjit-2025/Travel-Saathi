@@ -2311,15 +2311,49 @@ function b64uBytes(s){ const c = s.replace(/-/g, "+").replace(/_/g, "/"); const 
 function sameServerKey(sub, key){
   try { const x = new Uint8Array(sub.options.applicationServerKey), y = b64uBytes(key); return x.length === y.length && x.every((v, i) => v === y[i]); } catch(e){ return false; }
 }
-/* On start-up and after sign-in: find this device's subscription and keep it linked to whoever is signed in. */
+function pushPrefGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function pushPrefSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} }
+/* Subscribes this device (permission must already be granted) and links it to the signed-in student. */
+async function pushSubscribeNow(){
+  const key = await pushKey();
+  if (!PUSH.reg) PUSH.reg = await navigator.serviceWorker.register("/sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameServerKey(sub, key)){ try { await sub.unsubscribe(); } catch(e){} sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(key)});
+  await pushSave(sub);
+  PUSH.sub = sub;
+}
+/* On start-up, sign-in and sign-up. Notifications are on by default as far as browsers allow:
+   if this browser already allows them, they switch on by themselves (unless the student turned
+   them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
   if (!LIVE.on || !featureKnown("push") || !pushSupported()) return;
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
-    if (PUSH.sub && LIVE.uid && me) await pushSave(PUSH.sub);
+    if (LIVE.uid && me){
+      if (PUSH.sub) await pushSave(PUSH.sub);
+      else if (Notification.permission === "granted" && pushPrefGet("ts-push-off") !== "1") await pushSubscribeNow();
+    }
   } catch(e){}
   renderPushBits();
+  if (LIVE.uid && me) pushMaybeAsk();
+}
+/* The one-time invitation. "Not now" waits a week; it never opens over another dialog. */
+function pushMaybeAsk(){
+  if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet("ts-push-off") === "1") return;
+  if (Date.now() - (+(pushPrefGet("ts-push-ask") || 0)) < 7 * 86400000) return;
+  setTimeout(() => {
+    const si = $("#dlgSignin");
+    if ($("#dlg").open || (si && si.open) || pushState() !== "off" || Notification.permission !== "default") return;
+    pushPrefSet("ts-push-ask", String(Date.now()));
+    openDialog(ic("bell",22)+" Turn on phone notifications?",
+      '<p style="margin:0 0 8px">Know the moment someone joins your pool, leaves it, or proposes a fare plan, even when Travel Saathi is closed.</p>'+
+      '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
+      '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
+      body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
+  }, 2500);
 }
 async function pushKey(){
   if (LIVE.features && LIVE.features.pushKey) return LIVE.features.pushKey;
@@ -2347,18 +2381,13 @@ async function pushTurnOn(){
   try {
     const perm = await Notification.requestPermission();
     if (perm !== "granted"){ toast(perm === "denied" ? "Notifications are blocked. Allow them for travelsaathi.site in your browser settings." : "Notifications weren’t turned on."); return; }
-    const key = await pushKey();
-    if (!PUSH.reg) PUSH.reg = await navigator.serviceWorker.register("/sw.js");
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (sub && !sameServerKey(sub, key)){ try { await sub.unsubscribe(); } catch(e){} sub = null; }
-    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(key)});
-    await pushSave(sub);
-    PUSH.sub = sub;
-    toast("Phone notifications are on. Tap “Send a test” to check.");
+    await pushSubscribeNow();
+    pushPrefSet("ts-push-off", null);
+    toast("Phone notifications are on. Tap “Send a test” in Profile to check.");
   } catch(e){ toast(pushErr(e)); }
   finally { PUSH.busy = false; renderPushBits(); }
 }
+/* quiet = sign-out (not the student's choice); otherwise the student turned it off, so it stays off on this device. */
 async function pushTurnOff(quiet){
   if (PUSH.busy) return;
   PUSH.busy = true; renderPushBits();
@@ -2369,7 +2398,7 @@ async function pushTurnOff(quiet){
       try { await sub.unsubscribe(); } catch(e){}
     }
     PUSH.sub = null;
-    if (!quiet) toast("Phone notifications are off on this device.");
+    if (!quiet){ pushPrefSet("ts-push-off", "1"); toast("Phone notifications are off on this device."); }
   } catch(e){}
   finally { PUSH.busy = false; renderPushBits(); }
 }
@@ -3148,6 +3177,7 @@ async function liveCreateProfile(name, campus, gender){
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
   finishSignIn({name:name, email:LIVE.email || "", campus:campus, gender:gender, adult:true});
   await liveRefresh();
+  pushInit();
 }
 async function liveSignOut(){
   if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
@@ -3560,7 +3590,7 @@ async function initLive(){
   sharedReady = true; openSharedPool();
   pushInit();
   if (LIVE.on && LIVE.uid && !me) requireSignIn(null);
-  if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state};
+  if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
 }
 
 /* ---------- Boot ---------- */
