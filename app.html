@@ -1330,7 +1330,7 @@ const activity = [
 const state = {
   womenMode:false, exploreChip:"all",
   find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, hidden:false, code:""},
-  ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"history",
+  ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
   notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false
 };
 let startForm = {from:null, to:null, cab:"sedan", stops:[]};
@@ -2799,7 +2799,7 @@ function renderProfile(){
           '<div class="stat c-cobalt"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
           '<div class="stat c-clay"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
           '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
-        '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button></div>'+
+        '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
         '<div class="panel" id="pfTab"></div>'+
       '</div>'+
     '</div>';
