@@ -136,6 +136,17 @@ Set it up (about 5 minutes):
 
 You don't add any keys: the function makes its signing keys the first time it runs and keeps them in the database.
 
+## Update 11: failed emails and notifications are tried again
+
+Before this, an email, trip reminder or phone pop-up was marked "sent" as soon as it was picked up, so if Resend or a push service had a problem it was lost. Now a failed one goes back in the queue and is tried again (emails after 10 minutes, reminders after 5, phone pop-ups after 2), at most 3 times. A phone that fails 5 times in a row is forgotten; it turns itself back on the next time that student opens Travel Saathi.
+
+Set it up (about 5 minutes):
+
+1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-11.sql`, **Run**. "Success. No rows returned" is right.
+2. **Update both functions.** **Edge Functions**, open `send-emails`, **Code**, replace everything with the new `send-emails.ts`, **Deploy**. Then the same for `send-push` with the new `send-push.ts`.
+
+Run step 1 before step 2. Until both are done, everything keeps working as before. In the **Logs** you'll now see lines like "1 failed and will be tried again" when Resend or a push service has a problem.
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.

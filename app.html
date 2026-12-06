@@ -1533,6 +1533,7 @@ function go(v){ if (location.hash === "#"+v) show(v); else location.hash = v; }
 function route(){
   const v = location.hash.slice(1), m = /^pool=([A-Za-z0-9_-]{1,64})$/.exec(v);
   if (m){ sharedPool = m[1]; show("explore"); openSharedPool(); return; }
+  sharedPool = null;
   show(VIEWS.indexOf(v)>=0 ? v : "explore");
 }
 function show(v){
@@ -2059,11 +2060,21 @@ function publishPool(){
 }
 
 /* ---------- Join, leave, share ---------- */
+/* The one shared pop-up box. Every opening gets a new ticket, so a flow that waited for the network
+   only touches the box if it is still its own and still open (dialogIs). */
+let dlgTicket = 0;
 function openDialog(title, html, onReady){
+  dlgTicket++;
   $("#dlgTitle").innerHTML = title; $("#dlgBody").innerHTML = html; hydrateIcons($("#dlg"));
   const d = $("#dlg"); if (!d.open) d.showModal(); if (onReady) onReady($("#dlgBody"));
+  return dlgTicket;
 }
 function closeDialog(){ const d = $("#dlg"); if (d.open) d.close(); }
+function dialogIs(t){ return t === dlgTicket && $("#dlg").open; }
+/* For flows that wait before opening: nothing newer was opened, and if a box was open when they
+   started (they are refreshing their own), the student hasn't closed it meanwhile. */
+function dialogStillMine(before, wasOpen){ return dlgTicket === before && (!wasOpen || $("#dlg").open); }
+function dialogBusy(){ const si = $("#dlgSignin"); return $("#dlg").open || !!(si && si.open); }
 $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target===d) d.close(); }));
 
 function joinPool(p){
@@ -2270,7 +2281,8 @@ function sharePool(p, opts){
       const fileName = "travel-saathi-pool-" + fmtDay(p.time).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png";
       const saved = () => toast(isPhone() ? "Story image saved. Open Instagram, add to your story and pick it from your gallery." : "Story image saved. Send it to your phone and post it as your story.");
       makeStory(p).then(b => {
-        if (!b || !document.body.contains(thumb)) return;
+        if (!document.body.contains(thumb)) return;
+        if (!b){ thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; return; }
         blob = b; thumbUrl = URL.createObjectURL(b);
         thumb.innerHTML = '<img alt="Story image for this pool, with a QR code that opens it">';
         thumb.firstChild.src = thumbUrl;
@@ -2315,6 +2327,13 @@ function sameServerKey(sub, key){
 }
 function pushPrefGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function pushPrefSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} }
+/* "Turned off" and "asked recently" belong to the signed-in student, not to the phone. */
+function pushFlag(name){ return "ts-push-" + name + "-" + (LIVE.uid || "anon"); }
+/* v29-v31 kept them per phone: hand them to whoever is signed in now, once. */
+function pushFlagsMigrate(){
+  if (!LIVE.uid) return;
+  ["off", "ask"].forEach(n => { const old = pushPrefGet("ts-push-" + n); if (old != null){ pushPrefSet(pushFlag(n), old); pushPrefSet("ts-push-" + n, null); } });
+}
 /* Subscribes this device (permission must already be granted) and links it to the signed-in student. */
 async function pushSubscribeNow(){
   const key = await pushKey();
@@ -2331,12 +2350,13 @@ async function pushSubscribeNow(){
    them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
   if (!LIVE.on || !featureKnown("push") || !pushSupported()) return;
+  pushFlagsMigrate();
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
     if (LIVE.uid && me){
       if (PUSH.sub) await pushSave(PUSH.sub);
-      else if (Notification.permission === "granted" && pushPrefGet("ts-push-off") !== "1") await pushSubscribeNow();
+      else if (Notification.permission === "granted" && pushPrefGet(pushFlag("off")) !== "1") await pushSubscribeNow();
     }
   } catch(e){}
   renderPushBits();
@@ -2344,12 +2364,11 @@ async function pushInit(){
 }
 /* The one-time invitation. "Not now" waits a week; it never opens over another dialog. */
 function pushMaybeAsk(){
-  if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet("ts-push-off") === "1") return;
-  if (Date.now() - (+(pushPrefGet("ts-push-ask") || 0)) < 7 * 86400000) return;
+  if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet(pushFlag("off")) === "1") return;
+  if (Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
   setTimeout(() => {
-    const si = $("#dlgSignin");
-    if ($("#dlg").open || (si && si.open) || pushState() !== "off" || Notification.permission !== "default") return;
-    pushPrefSet("ts-push-ask", String(Date.now()));
+    if (!me || !LIVE.uid || dialogBusy() || pushState() !== "off" || Notification.permission !== "default") return;
+    pushPrefSet(pushFlag("ask"), String(Date.now()));
     openDialog(ic("bell",22)+" Turn on phone notifications?",
       '<p style="margin:0 0 8px">Know the moment someone joins your pool, leaves it, or proposes a fare plan, even when Travel Saathi is closed.</p>'+
       '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
@@ -2384,7 +2403,7 @@ async function pushTurnOn(){
     const perm = await Notification.requestPermission();
     if (perm !== "granted"){ toast(perm === "denied" ? "Notifications are blocked. Allow them for travelsaathi.site in your browser settings." : "Notifications weren’t turned on."); return; }
     await pushSubscribeNow();
-    pushPrefSet("ts-push-off", null);
+    pushPrefSet(pushFlag("off"), null);
     toast("Phone notifications are on. Tap “Send a test” in Profile to check.");
   } catch(e){ toast(pushErr(e)); }
   finally { PUSH.busy = false; renderPushBits(); }
@@ -2400,7 +2419,7 @@ async function pushTurnOff(quiet){
       try { await sub.unsubscribe(); } catch(e){}
     }
     PUSH.sub = null;
-    if (!quiet){ pushPrefSet("ts-push-off", "1"); toast("Phone notifications are off on this device."); }
+    if (!quiet){ pushPrefSet(pushFlag("off"), "1"); toast("Phone notifications are off on this device."); }
   } catch(e){}
   finally { PUSH.busy = false; renderPushBits(); }
 }
@@ -3167,7 +3186,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); if (!prof.phone && !$("#dlg").open) askPhone(); pushInit(); return; }
+  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
@@ -3197,14 +3216,22 @@ async function liveCreateProfile(name, campus, gender, phone){
   await liveRefresh();
   pushInit();
 }
-/* Asked at sign-in when a student has no number on file. "Later" asks again at the next sign-in. */
+/* Asked at sign-in when a student has no number on file, and when the app opens (phoneCheck, at most
+   once a day) for students who stay signed in. "Later" waits until then. */
+function phoneCheck(){
+  if (!LIVE.on || !LIVE.uid || !me || me.phone) return;
+  if (Date.now() - (+(pushPrefGet("ts-phone-ask-" + LIVE.uid) || 0)) < 86400000) return;
+  setTimeout(() => { if (me && LIVE.uid && !me.phone && !dialogBusy()) askPhone(); }, 1200);
+}
 function askPhone(){
+  if (LIVE.uid) pushPrefSet("ts-phone-ask-" + LIVE.uid, String(Date.now()));
   openDialog(ic("phone",22)+" Add your phone number",
     '<p style="margin:0 0 10px">Co-riders use it to find you at the pickup point. It’s shown only to people in your pools, and only when you both turn on number sharing.</p>'+
     '<form id="apForm" novalidate><div class="field"><label class="flabel" for="apPhone">Phone number (WhatsApp)</label><input class="inp" id="apPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210"></div>'+
     '<p class="error" id="apErr" hidden></p>'+
     '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Later</button><button class="btn btn-primary" type="submit">Save number</button></div></form>',
     body => {
+      const mine = dlgTicket;
       setTimeout(() => { const i = $("#apPhone", body); if (i) i.focus(); }, 60);
       $("#apForm", body).addEventListener("submit", async e => {
         e.preventDefault();
@@ -3215,7 +3242,8 @@ function askPhone(){
         const r = await LIVE.sb.from("profile_private").update({phone:ph}).eq("id", LIVE.uid);
         if (r.error){ btn.disabled = false; btn.textContent = "Save number"; er.textContent = liveErr(r.error); er.hidden = false; return; }
         if (me) me.phone = ph;
-        closeDialog(); toast("Number saved.");
+        if (dialogIs(mine)) closeDialog();
+        toast("Number saved.");
         if (state.view === "profile") renderProfile();
       });
     });
@@ -3436,10 +3464,12 @@ async function liveContacts(p){
     openDialog(ic("phone",22)+" Contacts for this ride", '<p style="margin:0 0 12px">Phone sharing isn’t switched on yet. Use the pool chat to plan the ride.</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
     return;
   }
+  const before = dlgTicket, wasOpen = $("#dlg").open;
   const both = await Promise.all([
     LIVE.sb.from("pool_members").select("share_phone").eq("pool_id", p.id).eq("user_id", LIVE.uid).maybeSingle(),
     LIVE.sb.rpc("pool_contacts", {p_pool:p.id})
   ]);
+  if (!dialogStillMine(before, wasOpen)) return;  // the student opened or closed something meanwhile
   const mine = both[0], res = both[1];
   if (res.error){
     openDialog(ic("phone",22)+" Contacts for this ride", '<p style="margin:0 0 12px">'+esc(liveErr(res.error))+'</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
@@ -3453,13 +3483,14 @@ async function liveContacts(p){
   const body = '<p class="hint" style="margin:0 0 14px">Numbers are shared only between people on this ride, and only when both of you opt in.</p>'+
     '<div class="toggle-card"><div><b>Share my number with co-riders</b><small>'+(me.phone ? esc(me.phone) : "Add your number in Profile first")+'. You can turn this off at any time.</small></div><label class="switch"><span class="sr">Share my number</span><input type="checkbox" class="ok" id="shareToggle"'+(sharing ? " checked" : "")+(me.phone ? "" : " disabled")+'></label></div>'+rows;
   openDialog(ic("phone",22)+" Contacts for this ride", body, b => {
+    const mine = dlgTicket;
     const t = $("#shareToggle", b); if (!t) return;
     t.addEventListener("change", async () => {
       t.disabled = true;
       const up = await LIVE.sb.from("pool_members").update({share_phone:t.checked}).eq("pool_id", p.id).eq("user_id", LIVE.uid);
       if (up.error){ toast(liveErr(up.error)); t.checked = !t.checked; t.disabled = false; return; }
       toast(t.checked ? "Your number is shared with co-riders who also opt in." : "Your number is hidden again.");
-      liveContacts(p);
+      if (dialogIs(mine)) liveContacts(p);
     });
   });
 }
@@ -3473,8 +3504,9 @@ function alertText(al){
   return route + ", " + (al.on_date ? fmtDay(new Date(al.on_date + "T12:00:00")) : "any date") + ", " + SLOT_NAMES[al.slot];
 }
 async function liveAlerts(keep){
-  const F = state.find;
+  const F = state.find, before = dlgTicket, wasOpen = $("#dlg").open;
   const res = await LIVE.sb.from("pool_alerts").select("*").order("created_at");
+  if (!dialogStillMine(before, wasOpen)) return;  // the student opened or closed something meanwhile
   const list = (res.data || []).filter(al => new Date(al.expires_at) > new Date());
   const rows = list.length ? list.map(al => '<div class="contact-row"><span style="min-width:0">'+esc(alertText(al))+'</span><button class="btn btn-ghost btn-sm" type="button" data-alert-del="'+al.id+'">Remove</button></div>').join("")
                            : '<p class="hint" style="margin:0">You have no alerts yet.</p>';
@@ -3485,6 +3517,7 @@ async function liveAlerts(keep){
     '<div class="dlg-foot" style="margin-top:0"><button class="btn btn-primary" type="button" id="nSet">'+ic("bell",16)+'Set alert</button></div>'+
     '<h3 style="margin:18px 0 8px;font-size:1.05rem">Your alerts ('+list.length+' of '+timing("maxAlerts")+')</h3>'+rows,
     b => {
+      const mine = dlgTicket;
       $("#nSlot", b).value = F.slot === "any" ? "any" : F.slot;
       const src = keep || F, al = {from:src.from ? Object.assign({}, src.from) : null, to:src.to ? Object.assign({}, src.to) : null};
       picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
@@ -3497,13 +3530,13 @@ async function liveAlerts(keep){
         const ins = await LIVE.sb.from("pool_alerts").insert(row);
         if (ins.error){ btn.disabled = false; toast(liveErr(ins.error)); return; }
         toast("Alert set for " + alertText(row) + ".");
-        liveAlerts(al);
+        if (dialogIs(mine)) liveAlerts(al);
       });
       $$("[data-alert-del]", b).forEach(x => x.addEventListener("click", async () => {
         x.disabled = true;
         const del = await LIVE.sb.from("pool_alerts").delete().eq("id", x.dataset.alertDel);
         if (del.error){ x.disabled = false; toast(liveErr(del.error)); return; }
-        toast("Alert removed."); liveAlerts(al);
+        toast("Alert removed."); if (dialogIs(mine)) liveAlerts(al);
       }));
     });
 }
@@ -3629,6 +3662,7 @@ async function initLive(){
   clearTimeout(guard); done();
   renderTop(); renderView(); if (boardReady) renderDeparture(false);
   sharedReady = true; openSharedPool();
+  phoneCheck();
   pushInit();
   if (LIVE.on && LIVE.uid && !me) requireSignIn(null);
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
