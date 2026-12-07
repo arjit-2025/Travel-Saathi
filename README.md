@@ -22,6 +22,7 @@ To preview the site on your computer first, double-click `index.html`.
 - **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
 - **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
 - **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below).
+- **"How it works" on the home page is a scroll story:** as visitors scroll, a cab drives from UPES to the city, each stop lights up a step, and ARIS waves at the end. On phones the cab follows the scroll down a road beside the steps. People who turn off animations see the finished picture. Nothing to set up.
 - **The example pool on the home page** is still an example.
 
 If the app can't reach the database, it shows a yellow strip saying so and an empty board.
@@ -155,6 +156,20 @@ Saathi Wrapped (in Profile) shows each student their year in shared rides. Pools
 2. Run it **before 15 December 2026**, so rides since launch are still in the database to be saved.
 
 Until you run it, Wrapped stays hidden on the live site; everything else in this version works.
+
+## Update 13: ride history stays up to date, and safer sending
+
+Two fixes from the second check for hidden "in-between" states (7 December 2026):
+
+- **Ride history stays up to date.** Before, each ride was saved on the first night after the trip and never changed, so a fare set the next day went missing from Saathi Wrapped once the pool was deleted. Now the saved ride is refreshed every night until the pool is deleted.
+- **Nothing is lost if a sending function stops halfway.** If Resend takes longer than 20 seconds, a phone's push service longer than 15, or anything unexpected goes wrong mid-run, the unsent emails and pop-ups go back in the queue instead of being lost.
+
+Set it up (about 5 minutes):
+
+1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-13.sql`, **Run**. It shows one number: how many saved rides it brought up to date (0 is fine).
+2. **Update both functions.** **Edge Functions**, open `send-emails`, **Code**, replace everything with the new `send-emails.ts`, **Deploy**. Then the same for `send-push` with the new `send-push.ts`. Keep **Verify JWT** off for both.
+
+The two steps don't depend on each other, and the app works the same before and after each.
 
 ## Address search and maps (free, nothing to set up)
 
