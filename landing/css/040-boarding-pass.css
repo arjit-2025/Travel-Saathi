@@ -1,0 +1,30 @@
+/* boarding pass */
+.pass-stage{position:relative;display:grid;place-items:center;min-height:380px}
+.pass-shadow{position:absolute;width:min(330px,88%);height:300px;border-radius:24px;background:var(--clay);border:2.5px solid var(--navy);transform:rotate(6deg) translate(14px,10px)}
+.pass{position:relative;width:min(330px,88%);background:#FFFBF5;color:var(--navy);border:2.5px solid var(--navy);border-radius:24px;box-shadow:6px 6px 0 var(--navy);transform:rotate(-3deg);overflow:hidden}
+.pass-top{background:var(--navy);color:var(--gold);font-family:var(--f-mono);font-size:.8rem;letter-spacing:.12em;padding:12px 18px;display:flex;justify-content:space-between}
+.pass-body{padding:18px 18px 8px}
+.codes{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.code{font-family:var(--f-mono);font-weight:700;font-size:1.9rem;line-height:1}
+.code small{display:block;font-family:var(--f-sans);font-weight:600;font-size:.78rem;color:#4A5378;margin-top:4px;letter-spacing:0}
+.code.r{text-align:right}
+.plane{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--navy) 0 6px,transparent 6px 11px);position:relative}
+.plane span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#FFFBF5;padding:0 6px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
+.meta div{font-size:.74rem;color:#4A5378;font-weight:600}
+.meta b{display:block;font-family:var(--f-mono);font-size:.98rem;color:var(--navy)}
+.perf{border-top:2.5px dashed var(--navy);margin:12px -18px 0;position:relative}
+.perf::before,.perf::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--cobalt);border:2.5px solid var(--navy)}
+.perf::before{left:-14px}.perf::after{right:-14px}
+.seats{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 18px}
+.seat-row{display:flex;gap:6px}
+.seat{width:30px;height:30px;border-radius:50%;border:2px dashed #4A5378;display:grid;place-items:center;font-size:.72rem;font-weight:800}
+.seat.on{border:2px solid var(--navy);border-style:solid;animation:seatIn .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes seatIn{from{transform:scale(.4)}to{transform:scale(1)}}
+.co2{font-size:.78rem;font-weight:750;color:#1E7A4F;background:rgba(30,122,79,.12);border-radius:999px;padding:.3em .7em;white-space:nowrap}
+.pass.swap{animation:swap .5s ease}
+@keyframes swap{0%{transform:rotate(-3deg)}40%{transform:rotate(-3deg) translateY(-14px) scale(.97);opacity:.4}100%{transform:rotate(-3deg)}}
+.sticker{position:absolute;font-weight:800;font-size:.88rem;padding:.4em .85em;border-radius:12px;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--navy);color:var(--navy);z-index:2}
+.st1{top:10px;left:0;background:var(--gold);transform:rotate(-7deg)}
+.st2{bottom:12px;right:0;background:var(--sand);transform:rotate(5deg)}
+

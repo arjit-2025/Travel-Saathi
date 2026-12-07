@@ -1,0 +1,16 @@
+name: Feature idea
+description: Suggest something new for Travel Saathi
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should Travel Saathi do, and who does it help?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: The problem it solves, or the moment it would help a student.

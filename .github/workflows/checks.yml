@@ -1,0 +1,36 @@
+# Runs on every push to main and every pull request: the built pages match their pieces, no syntax errors
+# anywhere, and the browser checks pass in headless Chrome. Free for public repositories.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Install the tools
+        run: python -m pip install -r tools/requirements.txt
+
+      - name: Built pages match their pieces
+        run: python tools/build.py --check
+
+      - name: No syntax errors in pages, functions or SQL
+        run: python tools/check.py
+
+      - name: Browser checks (headless Chrome, sample data)
+        run: python tools/test.py

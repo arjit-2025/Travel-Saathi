@@ -1,0 +1,29 @@
+/* Layout: one long scroll. Cobalt hero with a live boarding pass, a route tape, three promises, three steps, closing band. */
+:root{
+  --cobalt:#1F4BFF; --cobalt-deep:#0B23B8; --gold:#F4B13B; --clay:#E0745E; --sand:#F2E6D6; --navy:#0A1033;
+  --bg:#F2E6D6; --surface:#FFFBF5; --surface-2:#EFE6DA; --ink:#0A1033; --ink-2:#4A5378; --line:#D9CCBC;
+  --edge:#0A1033; --hard:#0A1033; --link:#1F4BFF; --ok:#1E7A4F;
+  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
+    --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
+  --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1.02rem;line-height:1.55;font-variation-settings:"opsz" 18}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-variation-settings:"opsz" 96;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.ic{display:block;flex:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px}
+

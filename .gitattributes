@@ -1,0 +1,10 @@
+# Text files are stored and checked out with LF line endings on every computer,
+# so tools/build.py gives byte-identical pages everywhere.
+* text=auto eol=lf
+
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.zip binary

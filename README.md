@@ -1,251 +1,62 @@
-# Travel Saathi: how to put this site online
+# Travel Saathi
 
-This folder is the whole website. It needs no build step and no installs.
+**Share a cab with UPES students.** Travel Saathi helps students of UPES Dehradun find others going the same way (home, to ISBT, the railway station, the airport or anywhere on the map), pool one cab and split the fare.
 
-| File | What it is |
+Live at **https://travelsaathi.site**
+
+- Find a pool for your route and time, or start one and share it on WhatsApp or as an Instagram story with a QR code.
+- Every pool has a private chat, a fare plan everyone agrees to, and phone-number sharing between co-riders when both say yes.
+- Women-only pools, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
+- Alerts, trip reminders and "someone joined your pool", by email and phone notification.
+- A going-home rush board, the mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
+
+## How it's built
+
+- **Plain HTML, CSS and JavaScript.** No framework and no npm. Each page is written as small files that a short Python script joins into one file.
+- **Supabase** for sign-in, the database (Postgres with row-level security), live updates and two Edge Functions: emails through Resend and phone notifications through Web Push.
+- **Vercel** serves the `site/` folder of this repository.
+- **Free OpenStreetMap services** for address search and maps.
+
+How the pieces work together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Where things are
+
+| folder | what's inside |
 | --- | --- |
-| `index.html` | The home page. Visitors land here first. |
-| `app.html` | The app: Explore, Find a pool, Start a pool, My rides, Pool chat, Profile, Contact, Privacy policy and Terms. |
-| `vercel.json` | Security rules for browsers (which sites the pages may load from, no framing by other sites). Upload it with the other files. |
-| `README.md` | This guide. |
+| `app/` | The app in small pieces: `shell.html` (the page and its markup), `css/` and `js/`. [`app/MAP.md`](app/MAP.md) lists every piece and what it defines. |
+| `landing/` | The home page, the same way. |
+| `site/` | The website as it is served. `app.html` and `index.html` are built from `app/` and `landing/`: never edit them by hand. |
+| `supabase/` | [`SCHEMA.md`](supabase/SCHEMA.md) (the database today, in plain words), `updates/` (every database change, in order) and `functions/` (the Edge Functions). |
+| `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, and the browser checks in `tests/`. |
+| `docs/` | How the app works, and the owner's setup guide. |
+| `.github/` | Automatic checks for every pull request, and forms for issues and pull requests. |
 
-To preview the site on your computer first, double-click `index.html`.
+## Try it on your computer
 
-## What is real now
+You need Python 3.10 or newer, and Chrome or Edge for the tests.
 
-- **Sign-in, profiles, pools, joining and pool chat are real.** They are saved in your Supabase database (project `euffabiywfsfnfcwvjjg`).
-- **Suggestions** open your Google Form, and **Contact** shows your email (slamshorts33@gmail.com).
-- **Phone numbers** are shared between co-riders when both opt in (needs database update 3).
-- **Alerts** ("Get notified") show in the app when a matching pool is posted (needs database update 5).
-- **Pickup and drop-off can be any address**, searched with free OpenStreetMap services, with a map to drag the pin (needs database update 7). No key, account or payment needed.
-- **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
-- **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
-- **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
-- **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below).
-- **"How it works" on the home page is a scroll story:** as visitors scroll, a cab drives from UPES to the city, each stop lights up a step, and ARIS waves at the end. On phones the cab follows the scroll down a road beside the steps. People who turn off animations see the finished picture. Nothing to set up.
-- **The example pool on the home page** is still an example.
+Windows:
 
-If the app can't reach the database, it shows a yellow strip saying so and an empty board.
-
-## Database update to run once
-
-Run `supabase-update-2.sql` the same way you ran the setup file: Supabase, **SQL Editor**, **New query**, paste the whole file, **Run**. It includes everything from update 1, so you don't need to run update 1 separately.
-
-It adds:
-- saved emergency contacts and profile settings
-- saved blocks, so blocked students can't join pools you're in
-- the shared fare plan, where agreeing only counts for the version you saw
-- a nightly clean-up that deletes pools and chats 30 days after the trip, and reports after a year
-
-Until you run it, the app still works, but those settings, blocks and fare plans aren't saved.
-
-Then run `supabase-update-3.sql` the same way. It adds:
-- hosts cancel their pool instead of leaving it
-- the departure time can't be changed after posting
-- pool chat stays open until 6 hours after departure, and closes straight away for a cancelled pool
-- report statuses and an `all_reports` list for you
-- phone sharing between co-riders when both opt in
-
-Then run `supabase-update-4.sql`. It lets the database tell the app which features are installed, and keeps the 6-hour chat window in one place (`chat_grace()`). Until you run it, the app still works but has to try each feature, and your browser may show a harmless "404" for `db_features`.
-
-Then run `supabase-update-5.sql`. It adds:
-- one place for every time limit: the `app_settings()` function at the top of the file (chat window, "Boarding" time, clean-up days and more). To change a limit, edit the number there and run the file again.
-- notifications and "which messages you've read", stored in the database so they're the same on every device
-- in-app alerts for "Get notified"
-- women-only: someone in an upcoming women-only pool can't switch their gender until they leave it
-- blocking someone removes them from upcoming pools you host
-- sign-ups that never finish a profile are deleted after 7 days
-
-Then run `supabase-update-6.sql` (it marks which alerts were emailed) and `supabase-update-7.sql`. Update 7 adds:
-- any address as pickup or drop-off, saved with its place on the map
-- your old pools and alerts get the map points of their old places
-- alerts match pools that start and end within 3 km of the alert's places
-- the time limits now live at the top of update 7 (`app_settings()`), plus `matchKm`, the "near" distance. To change one, edit the number there and run update 7 again.
-
-Until you run update 7, the app shows "Saving pools with map addresses needs database update 7" when someone posts a pool.
-
-Update 7 also adds safety rules: only students who finished sign-up can see other students' names; limits on upcoming pools per host (5), chat messages per minute (20) and reports per day (10); at most 3 stops; pools at most 60 days ahead; fare plans may only list members of the pool. The numbers are in `app_settings()` at the top of the file.
-
-## One safety switch to turn on (after update 7)
-
-This stops anyone from using your site to send sign-in codes to emails that aren't UPES student emails (which would use up your email allowance and could get your domain marked as spam).
-
-1. In Supabase, open **Authentication**, then **Auth Hooks** (it may be under **Configuration**, or called **Hooks**).
-2. Click **Add hook** (or **Add a new hook**) and choose **Before User Created**.
-3. Choose **Postgres** as the type, schema `public`, function `hook_before_user_created`.
-4. Click **Create** or **Save**, and make sure the hook is switched on.
-5. Test it: on your site, try signing in with a Gmail address. It should say "Use your UPES student email". A `@stu.upes.ac.in` email should still get its code.
-
-If you don't see **Before User Created** in the list, skip this. The names of your students are still protected by update 7; the app also refuses non-UPES emails before sending.
-
-Also keep these as they are:
-- **Authentication**, then **Rate Limits**: a sensible email limit (for example 30 to 100 per hour).
-- Never share your **service_role** or **secret** key, your Resend API keys or your database password with anyone. The **publishable** key in `app.html` is meant to be public.
-
-To review reports, open **Table Editor**, then **all_reports**. New reports are at the top. To mark one as handled, open the **reports** table and change its **status** to `reviewed` or `resolved`; you can add a note in **admin_note**.
-
-To check the nightly clean-up is scheduled, open **Integrations** (or **Database**), then **Cron**, and look for `travel-saathi-cleanup`. If it's missing, turn on **pg_cron** under **Database**, **Extensions**, and run the file again.
-
-## Update 8: alert emails and trip reminders
-
-What it does:
-- When a new pool matches someone's "Get notified" alert, they also get an email.
-- About 2 hours before a pool leaves, everyone in it gets a reminder email with the pickup point, time and co-riders. A host whose pool is still empty is told to share it.
-- Students can switch each one off in **Profile**, **Preferences and safety**.
-
-Set it up once (about 10 minutes):
-
-1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-8.sql`, **Run**. At the bottom it should say "Email timer is on." If it says the timer was not switched on, open **Database**, **Extensions**, turn on **pg_net** and **pg_cron**, and run the file again.
-2. **Create the email function.** Supabase, **Edge Functions**, **Deploy a new function**, **Via Editor**. Name it exactly `send-emails`. Delete the example code, paste all of `send-emails.ts`, click **Deploy function**.
-3. **Turn off "Verify JWT"** for it: open the function, **Details** (or **Settings**), switch off **Enforce JWT verification** / **Verify JWT**, **Save**. (The database timer proves itself with its own secret instead.)
-4. **Check the secret.** **Edge Functions**, **Secrets**: `RESEND_API_KEY` should be there (you added it before). Nothing else is needed. Emails come from `alerts@travelsaathi.site`.
-5. **Test it.** With a second test account, set an alert ("Get notified") for a route, then post a pool on that route from your account. Within about a minute the test account should get an email. In Supabase, **Edge Functions**, `send-emails`, **Logs** shows lines like "sent 1 alert email(s)".
-
-Good to know:
-- Resend's free plan allows **100 emails a day** (3,000 a month), and sign-in codes count too. If you get close, upgrade Resend, or pause the emails (see below).
-- To change when reminders go out, edit `reminderHours` in `app_settings()` at the top of update 8 and run it again.
-- To pause all emails: **Integrations** (or **Database**), **Cron**, and turn off the `travel-saathi-emails` job.
-
-## Update 9: "someone joined your pool" emails
-
-When a student joins a pool, the host gets an email within about a minute: who joined, how many seats are left (or that the pool is full) and a button to open the pool chat. Hosts can switch it off in **Profile**, **Preferences and safety**, "Email me when someone joins my pool".
-
-No email is sent if the host already opened that notice on the site, or if the pool has left or was cancelled.
-
-Set it up (about 5 minutes):
-
-1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-9.sql`, **Run**. "Success. No rows returned" is right.
-2. **Update the email function.** Supabase, **Edge Functions**, open `send-emails`, open its **Code** tab, delete everything, paste all of the new `send-emails.ts`, click **Deploy**. (If you haven't created the function yet, create it with this new file as in Update 8, and turn off "Verify JWT".)
-3. **Test it.** Post a pool from your account, then join it from a second test account. Within about a minute your main account should get "... joined your pool to ...". **Edge Functions**, `send-emails`, **Logs** shows "sent 1 join email(s)".
-
-Join emails start from when you run update 9, so nobody gets emails about old joins. They count toward Resend's 100 emails a day.
-
-## Update 10: phone notifications
-
-Students can get a pop-up on their phone (or laptop) for everything that appears under the bell: someone joined or left their pool, a pool was cancelled, a new fare plan, a pool matching their alert. They turn it on in **Profile**, **Preferences and safety**, **Phone notifications**, and hosts are offered it right after posting a pool.
-
-- **Android:** works in Chrome straight away.
-- **iPhone:** works after **Share**, **Add to Home Screen**, then opening Travel Saathi from the Home Screen (iOS 16.4 or newer).
-- It's free. Notifications are encrypted, so Google, Apple and Mozilla, who deliver them, can't read them.
-
-Set it up (about 5 minutes):
-
-1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-10.sql`, **Run**. Supabase may warn about "destructive operations": that's only `drop trigger if exists`, which replaces an old version of the notification trigger. No data is deleted.
-2. **Create the push function.** Supabase, **Edge Functions**, **Deploy a new function**, **Via Editor**. Name it exactly `send-push`, paste all of `send-push.ts`, click **Deploy**. Then open it and turn off **Verify JWT**.
-3. **Upload the website files** (or let Claude push them): `sw.js`, `manifest.webmanifest` and the icon files must sit next to `app.html`.
-4. **Test it.** On your phone, open travelsaathi.site/app.html, sign in, go to **Profile**, **Preferences and safety**, tap **Turn on** under Phone notifications, tap **Allow**, then **Send a test**. A pop-up should appear within a few seconds. **Edge Functions**, `send-push`, **Logs** shows "sent 1 push notification(s)".
-
-You don't add any keys: the function makes its signing keys the first time it runs and keeps them in the database.
-
-## Update 11: failed emails and notifications are tried again
-
-Before this, an email, trip reminder or phone pop-up was marked "sent" as soon as it was picked up, so if Resend or a push service had a problem it was lost. Now a failed one goes back in the queue and is tried again (emails after 10 minutes, reminders after 5, phone pop-ups after 2), at most 3 times. A phone that fails 5 times in a row is forgotten; it turns itself back on the next time that student opens Travel Saathi.
-
-Set it up (about 5 minutes):
-
-1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-11.sql`, **Run**. "Success. No rows returned" is right.
-2. **Update both functions.** **Edge Functions**, open `send-emails`, **Code**, replace everything with the new `send-emails.ts`, **Deploy**. Then the same for `send-push` with the new `send-push.ts`.
-
-Run step 1 before step 2. Until both are done, everything keeps working as before. In the **Logs** you'll now see lines like "1 failed and will be tried again" when Resend or a push service has a problem.
-
-## Update 12: ride history for Saathi Wrapped
-
-Saathi Wrapped (in Profile) shows each student their year in shared rides. Pools are deleted 30 days after the trip, so this update keeps a short history for each student: date, places, cab, how many rode and the fare if one was set. No chat and no co-riders' names. Only the student can see it, and it's deleted 400 days after each trip. The privacy policy says this too.
-
-1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-12.sql`, **Run**. It shows one number: how many past rides it saved.
-2. Run it **before 15 December 2026**, so rides since launch are still in the database to be saved.
-
-Until you run it, Wrapped stays hidden on the live site; everything else in this version works.
-
-## Update 13: ride history stays up to date, and safer sending
-
-Two fixes from the second check for hidden "in-between" states (7 December 2026):
-
-- **Ride history stays up to date.** Before, each ride was saved on the first night after the trip and never changed, so a fare set the next day went missing from Saathi Wrapped once the pool was deleted. Now the saved ride is refreshed every night until the pool is deleted.
-- **Nothing is lost if a sending function stops halfway.** If Resend takes longer than 20 seconds, a phone's push service longer than 15, or anything unexpected goes wrong mid-run, the unsent emails and pop-ups go back in the queue instead of being lost.
-
-Set it up (about 5 minutes):
-
-1. **Run the database update.** Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-13.sql`, **Run**. It shows one number: how many saved rides it brought up to date (0 is fine).
-2. **Update both functions.** **Edge Functions**, open `send-emails`, **Code**, replace everything with the new `send-emails.ts`, **Deploy**. Then the same for `send-push` with the new `send-push.ts`. Keep **Verify JWT** off for both.
-
-The two steps don't depend on each other, and the app works the same before and after each.
-
-## Address search and maps (free, nothing to set up)
-
-Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.
-
-If a search ever stops answering, the boxes fall back to a short list of common places (both campuses, ISBT, the station, the airport and a few more), so students can still post pools.
-
-## Seeing who signed up and who made pools
-
-1. Open your project at supabase.com and click **Table Editor**.
-2. Open **all_profiles** for everyone who signed up, or **all_pools** for every pool and who started it.
-3. Use the export option on the table to download it as a CSV file for Excel or Google Sheets.
-
-## One setting to change in Supabase before sign-in works
-
-Supabase emails a link by default. The app asks for a code, so add the code to two email templates:
-
-1. In Supabase, open **Authentication**, then **Emails** (it may be called **Email Templates**).
-2. Open the **Magic Link** template. Replace the message body with the text below and save.
-3. Open the **Confirm signup** template. Replace its body with the same text and save.
-
-```html
-<h2>Your Travel Saathi sign-in code</h2>
-<p>Enter this code on the sign-in screen:</p>
-<p style="font-size:24px"><b>{{ .Token }}</b></p>
-<p>If you didn't ask for this, you can ignore this email.</p>
+```powershell
+python -m venv tools\.venv
+tools\.venv\Scripts\python -m pip install -r tools\requirements.txt
+tools\.venv\Scripts\python tools\serve.py
 ```
 
-Supabase's built-in email sender only allows a few emails per hour. That is enough for testing. Before a real launch, connect an email service under **Authentication**, **SMTP settings**.
+macOS or Linux:
 
-## Part 1: Put the files on GitHub (about 5 minutes)
+```bash
+python3 -m venv tools/.venv
+tools/.venv/bin/python -m pip install -r tools/requirements.txt
+tools/.venv/bin/python tools/serve.py
+```
 
-1. Go to <https://github.com> and sign in. If you don't have an account, click **Sign up** (it's free).
-2. Click the **+** at the top right, then **New repository**.
-3. In **Repository name**, type `travel-saathi`. Choose **Public**. Leave every other option as it is (don't add a README, .gitignore or licence).
-4. Click **Create repository**.
-5. On the next page, click the link **uploading an existing file**.
-6. Drag `index.html`, `app.html`, `vercel.json` and `README.md` from this folder into the box. Wait until all four are listed.
-7. Click **Commit changes**.
+Then open http://localhost:8000. It runs with sample data, so you can try every page without signing in, and nothing touches real students' data.
 
-## Part 2: Put it live with Vercel (about 3 minutes)
+## Contributing
 
-8. Go to <https://vercel.com> and log in with the account you use for Faculty Finder.
-9. Click **Add New…**, then **Project**.
-10. Under **Import Git Repository**, find `travel-saathi` and click **Import**.
-    If it isn't in the list, click **Adjust GitHub App Permissions**, give Vercel access to the `travel-saathi` repository, and come back to this page.
-11. Don't change any settings. **Framework Preset** stays on **Other**. Click **Deploy**.
-12. After about a minute Vercel shows your live link, for example `travel-saathi.vercel.app`. Click it to open your site.
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you find a security problem, please report it privately as described in [SECURITY.md](SECURITY.md).
 
-## Part 3: Check it (about 2 minutes)
+## License
 
-Open the live link on your phone and your laptop, and try these:
-
-- The home page loads, and **Find a pool**, **Start a pool** and **Open app** open the app.
-- **Suggestions** opens your Google Form in a new tab.
-- **Contact** shows your email, and **Copy email** copies it.
-- The sun/moon button switches between light and dark.
-- In the app, **Home** at the top left returns to the home page.
-
-## Changing the link name
-
-In Vercel, open the project, then **Settings**, then **Domains**. Click **Edit** next to the `.vercel.app` address and type the name you want. It works if nobody else has taken that name.
-
-## Updating the site later
-
-1. Open your `travel-saathi` repository on GitHub.
-2. Click **Add file**, then **Upload files**.
-3. Drag in the new `index.html`, `app.html` or `vercel.json`. Keep the same file names so they replace the old ones.
-4. Click **Commit changes**. Vercel updates the live site by itself in about a minute.
-
-## If something goes wrong
-
-- **Vercel shows "404: NOT_FOUND".** `index.html` must be at the top level of the repository, not inside a folder. Upload the files themselves, not the folder that holds them.
-- **The site still looks old after an update.** Press Ctrl+F5 to reload without the saved copy.
-- **Suggestions asks people to sign in to Google.** Open your form's Settings and check that "Limit to 1 response" is off and that responders are set to "Anyone with the link".
-
-## Where the suggestions go
-
-Open your Google Form and click the **Responses** tab. To get an email for each new response, open the three-dot menu on that tab and choose **Get email notifications for new responses**.
+All rights reserved. The code is public so people can see how it works and help improve it, but it may not be copied or reused elsewhere without permission. By sending a pull request, you agree that your change may be used in Travel Saathi.

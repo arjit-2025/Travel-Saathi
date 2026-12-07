@@ -1,0 +1,23 @@
+/* ---------- Rides ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;position:relative;overflow:hidden}
+.stat b{display:block;font-family:var(--f-board);font-size:1.75rem;line-height:1.1}
+.stat small{color:var(--ink-2);font-weight:600}
+.stat .si{position:absolute;right:14px;top:14px;color:var(--signal-ink);opacity:.8}
+.tabs{display:flex;gap:6px;margin:22px 0 14px;flex-wrap:wrap}
+.ride{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 18px;margin-bottom:14px;animation:cardIn .35s ease-out backwards}
+.ride-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.cab-tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:.3em .75em;border-radius:999px;background:var(--surface-2)}
+.status{font-size:.82rem;font-weight:700;padding:.32em .85em;border-radius:999px;white-space:nowrap}
+.status.full{background:linear-gradient(90deg,#F4B13B,#E0745E);color:#0A1033;box-shadow:0 6px 18px -8px var(--glow)}
+.status.open{background:color-mix(in srgb,var(--sky) 16%,transparent);color:var(--sky)}
+.status.past{background:var(--surface-2);color:var(--ink-2)}
+.ride-route{display:grid;grid-template-columns:14px 1fr;column-gap:12px;background:var(--bg-2);border-radius:16px;padding:12px 14px;margin:12px 0}
+.ride-mid{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.book-banner{border:1.5px solid color-mix(in srgb,var(--signal) 60%,transparent);background:color-mix(in srgb,var(--signal) 12%,transparent);border-radius:16px;padding:12px 14px;margin:12px 0;display:flex;gap:12px;align-items:flex-start}
+.book-banner b{display:block}
+.book-banner p{margin:2px 0 10px;color:var(--ink-2);font-size:.92rem}
+.ride-actions{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;margin-top:12px}
+@media (max-width:620px){.ride-actions{grid-template-columns:1fr 1fr}.ride-actions .btn:first-child{grid-column:1 / -1}}
+

@@ -1,0 +1,10 @@
+/* ---------- Mobile tab bar ---------- */
+.tabbar{display:none}
+@media (max-width:760px){
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;font-weight:600;color:var(--ink-2);text-decoration:none;padding:4px 6px;border-radius:12px;position:relative;min-width:58px}
+  .tabbar a[aria-current="page"]{color:var(--ink);background:color-mix(in srgb,var(--signal) 24%,transparent)}
+  .tabbar a.start-tab .ic{background:var(--signal);color:var(--on-signal);border-radius:11px;padding:5px;width:34px;height:34px;box-shadow:0 6px 16px -6px var(--glow)}
+  main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+

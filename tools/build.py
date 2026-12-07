@@ -1,0 +1,186 @@
+# -*- coding: utf-8 -*-
+"""Travel Saathi build: glue the small files in app/ and landing/ back into site/app.html and site/index.html.
+
+    python tools/build.py                 build site/app.html and site/index.html, refresh app/MAP.md and landing/MAP.md
+    python tools/build.py --check         only report whether site/ matches the pieces (exit code 1 if not)
+    python tools/build.py --previews --app-version 35 --app-url URL --landing-version 32 --landing-url URL
+                                          also write the claude.ai preview copies into previews/ (demo data, no maps, no analytics)
+    python tools/build.py --zip update14 --functions
+                                          also pack releases/travel-saathi-update14.zip (website/ + supabase/ with the SQL and functions)
+    python tools/build.py --zip v35       pack releases/travel-saathi-v35.zip (website/ only)
+
+Never edit site/app.html or site/index.html by hand: edit the pieces, then build.
+How it works: each shell.html holds the page with markers like /*@@include js/*.js@@*/; a marker is replaced by the
+matching files glued together in file-name order. The numbers in the file names set that order.
+"""
+import argparse, pathlib, re, shutil, sys, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+PAGES = [("app", "app.html"), ("landing", "index.html")]
+MARKER = re.compile(r"/\*@@include (.+?)@@\*/")
+
+ANALYTICS = ('<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->\n'
+             '<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>\n'
+             '<script defer src="/_vercel/insights/script.js"></script>\n')
+HEAD_TAGS = ('<meta name="theme-color" content="#1F4BFF">\n'
+             '<link rel="manifest" href="/manifest.webmanifest">\n'
+             '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+             '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+             '<meta name="mobile-web-app-capable" content="yes">\n'
+             '<meta name="apple-mobile-web-app-title" content="Travel Saathi">\n')
+
+
+def read(p):
+    return p.read_bytes().decode("utf-8")
+
+
+def assemble(folder):
+    """The page built from folder/shell.html and its pieces."""
+    shell = read(folder / "shell.html")
+
+    def glue(m):
+        files = sorted(folder.glob(m.group(1)))
+        if not files:
+            sys.exit("build: no files match %s in %s" % (m.group(1), folder))
+        return "".join(read(f) for f in files)
+    return MARKER.sub(glue, shell)
+
+
+def must(text, old, new, what):
+    if text.count(old) != 1:
+        sys.exit("build: preview step '%s' found %d matches, expected 1" % (what, text.count(old)))
+    return text.replace(old, new)
+
+
+def app_preview(html, landing_url):
+    """The app as a claude.ai preview: demo data, common places instead of maps, no analytics or install tags."""
+    out = must(html, ANALYTICS, "", "analytics")
+    out = must(out, HEAD_TAGS, '<meta name="theme-color" content="#1F4BFF">\n', "install tags")
+    out = must(out, '<a href="index.html">← Home</a>', '<a href="%s" target="_blank" rel="noopener">← Home</a>' % landing_url, "home link")
+    out = must(out, "<title>Travel Saathi | Find or start a cab pool</title>", "<title>Travel Saathi</title>", "title")
+    out = must(out, 'LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";', "demo data")
+    out = must(out, 'const MAP_MODE = "osm";', 'const MAP_MODE = "off";', "maps off")
+    return out
+
+
+def landing_preview(html, app_url):
+    """The home page as a claude.ai preview: claude.ai supplies the page head; app links open the app preview."""
+    if not html.startswith("<!doctype html>"):
+        sys.exit("build: index.html should start with <!doctype html>")
+    i = html.find('<link rel="icon"')
+    if i < 0:
+        sys.exit("build: the icon link was not found in index.html")
+    out = '<title>Travel Saathi Home</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + html[html.index("\n", i) + 1:]
+    out = must(out, ANALYTICS + "</head>\n<body>\n", "\n", "analytics and body tag")
+    out = re.sub(r'href="app\.html#([\w-]+)"', lambda m: 'href="%s#%s" target="_blank" rel="noopener"' % (app_url, m.group(1)), out)
+    out = must(out, "</body>\n</html>\n", "", "closing tags")
+    return out
+
+
+def write_if_changed(path, text):
+    data = text.encode("utf-8")
+    if path.exists() and path.read_bytes() == data:
+        return False
+    path.write_bytes(data)
+    return True
+
+
+def page_map(folder, title):
+    """A short index of every piece: lines and the names defined at the top level, so nobody needs to open them all."""
+    rows = ["# %s map" % title, "",
+            "Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in this order into the page.", ""]
+    for sub in ("js", "css"):
+        files = sorted((folder / sub).glob("*.*"))
+        if not files:
+            continue
+        rows += ["## %s" % sub, "", "| file | lines | inside |", "| --- | ---: | --- |"]
+        for f in files:
+            t = read(f)
+            n = t.count("\n")
+            if sub == "js":
+                fns = re.findall(r"^(?:async\s+)?function\s+([\w$]+)", t, re.M)
+                vs = []
+                for decl in re.findall(r"^(?:let|const)\s+(.+)$", t, re.M):
+                    flat = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`[^`]*`', '""', decl)
+                    for _ in range(6):   # drop (...), [...] and {...} so only the top-level names are left
+                        flat = re.sub(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}", "0", flat)
+                    vs += re.findall(r"(?:^|,)\s*([A-Za-z_$][\w$]*)\s*=", flat)
+                inside = ", ".join(fns) + (("; vars: " + ", ".join(vs)) if vs else "")
+            else:
+                heads = [h.strip() for h in re.findall(r"^/\*\s*(.+?)\s*\*/", t, re.M)]
+                heads = [re.sub(r"^-+\s*|\s*-+$", "", h) for h in heads]
+                inside = "; ".join(h for h in heads if h)[:300]
+            rows.append("| %s/%s | %d | %s |" % (sub, f.name, n, inside.replace("|", "\\|") or "-"))
+        rows.append("")
+    return "\n".join(rows)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="only check that site/ matches the pieces")
+    ap.add_argument("--previews", action="store_true", help="also write preview copies into previews/")
+    ap.add_argument("--app-version", type=int)
+    ap.add_argument("--landing-version", type=int)
+    ap.add_argument("--app-url", help="claude.ai link of the app preview (the home page preview links to it)")
+    ap.add_argument("--landing-url", help="claude.ai link of the home page preview (the app's Home link points to it)")
+    ap.add_argument("--zip", help="pack releases/travel-saathi-<name>.zip, e.g. update14 or v35")
+    ap.add_argument("--functions", action="store_true", help="put supabase/functions/*.ts in the zip too")
+    a = ap.parse_args()
+
+    built = {name: assemble(ROOT / folder) for folder, name in PAGES}
+    if a.check:
+        stale = [n for n, t in built.items() if not (SITE / n).exists() or read(SITE / n) != t]
+        print("site/ matches the pieces" if not stale else "OUT OF DATE (run tools/build.py): " + ", ".join(stale))
+        return 1 if stale else 0
+
+    for (folder, name) in PAGES:
+        changed = write_if_changed(SITE / name, built[name])
+        write_if_changed(ROOT / folder / "MAP.md", page_map(ROOT / folder, "%s/ (builds site/%s)" % (folder, name)))
+        print("site/%s %s (%d KB)" % (name, "updated" if changed else "unchanged", len(built[name].encode("utf-8")) // 1024))
+
+    if a.previews:
+        if not (a.app_version and a.landing_version and a.app_url and a.landing_url):
+            sys.exit("build: --previews needs --app-version, --landing-version, --app-url and --landing-url")
+        prev = ROOT / "previews"
+        prev.mkdir(exist_ok=True)
+        app_file = prev / ("travel-saathi-v%d.html" % a.app_version)
+        land_file = prev / ("travel-saathi-landing-v%d.html" % a.landing_version)
+        app_file.write_bytes(app_preview(built["app.html"], a.landing_url).encode("utf-8"))
+        land_file.write_bytes(landing_preview(built["index.html"], a.app_url).encode("utf-8"))
+        old = ROOT / "archive" / "previews"
+        for f in prev.glob("travel-saathi-*.html"):
+            if f not in (app_file, land_file):
+                old.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(f), str(old / f.name))
+        for f in (app_file, land_file):
+            pics = sorted(set(re.findall(r'["\']([\w-]+\.(?:webp|png|jpg|svg))["\']', read(f))))
+            print("preview %s: publish it as index.html, plus %s from site/" % (f.relative_to(ROOT), ", ".join(pics) or "no pictures"))
+
+    if a.zip:
+        if not re.fullmatch(r"(update\d+|v\d+)", a.zip):
+            sys.exit("build: --zip takes a name like update14 or v35")
+        rel = ROOT / "releases"
+        rel.mkdir(exist_ok=True)
+        out = rel / ("travel-saathi-%s.zip" % a.zip)
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(SITE.iterdir()):
+                if f.is_file() and not f.name.startswith("."):
+                    z.write(f, "website/" + f.name)
+            m = re.fullmatch(r"update(\d+)", a.zip)
+            if m:
+                sql = ROOT / "supabase" / "updates" / ("supabase-update-%s.sql" % m.group(1))
+                if not sql.exists():
+                    sys.exit("build: %s is missing" % sql.relative_to(ROOT))
+                z.write(sql, "supabase/" + sql.name)
+            if a.functions:
+                for f in sorted((ROOT / "supabase" / "functions").glob("*.ts")):
+                    z.write(f, "supabase/" + f.name)
+            z.write(ROOT / "docs" / "SETUP.md", "SETUP.md")   # the owner's step-by-step guide
+        print("zip %s (%d files)" % (out.relative_to(ROOT), len(zipfile.ZipFile(out).namelist())))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

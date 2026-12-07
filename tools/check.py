@@ -1,0 +1,116 @@
+# -*- coding: utf-8 -*-
+"""Travel Saathi checks, all offline:
+  1. site/app.html and site/index.html match their pieces (nobody edited the built files by hand)
+  2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies
+  3. no syntax errors in the Supabase functions (TypeScript)
+  4. no syntax errors in the database updates (SQL and PL/pgSQL)
+
+    tools\\.venv\\Scripts\\python tools\\check.py
+"""
+import json, os, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+import build  # noqa: E402
+
+problems = []
+
+
+def say(ok, text):
+    print(("ok    " if ok else "FAIL  ") + text)
+    if not ok:
+        problems.append(text)
+
+
+TS_URL = "https://cdnjs.cloudflare.com/ajax/libs/typescript/5.6.3/typescript.min.js"
+TS_SHA256 = "445955318260181b7da8edacedea3e4b57ab11408933d2f396f33f3f74e52739"
+
+
+def typescript_compiler():
+    """The TypeScript compiler (3 MB), downloaded once into tools/vendor/ and checked against its known fingerprint."""
+    import hashlib, urllib.request
+    path = ROOT / "tools" / "vendor" / "typescript.min.js"
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != TS_SHA256:
+        print("      downloading the TypeScript compiler once:", TS_URL)
+        data = urllib.request.urlopen(TS_URL, timeout=120).read()
+        if hashlib.sha256(data).hexdigest() != TS_SHA256:
+            raise SystemExit("check: the downloaded TypeScript compiler doesn't match its fingerprint; not using it")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return build.read(path)
+
+
+def inline_scripts(html):
+    return [m.group(1) for m in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)]
+
+
+def main():
+    # 1. built files are fresh
+    for folder, name in build.PAGES:
+        fresh = build.assemble(ROOT / folder)
+        site = ROOT / "site" / name
+        say(site.exists() and build.read(site) == fresh, "site/%s matches %s/ (else run tools/build.py)" % (name, folder))
+
+    from py_mini_racer import MiniRacer
+    ctx = MiniRacer()
+
+    def compiles(code):
+        try:
+            ctx.eval("new Function(%s); 0" % json.dumps(code))
+            return None
+        except Exception as e:
+            return str(e).splitlines()[0][:240]
+
+    # 2. JavaScript: each piece on its own (precise file and line), then each page and preview as a whole
+    for f in sorted(list((ROOT / "app" / "js").glob("*.js")) + list((ROOT / "landing" / "js").glob("*.js"))):
+        err = compiles(build.read(f))
+        say(err is None, "%s%s" % (f.relative_to(ROOT).as_posix(), "" if err is None else ": " + err))
+    pages = [ROOT / "site" / "app.html", ROOT / "site" / "index.html"] + sorted((ROOT / "previews").glob("*.html"))
+    for p in pages:
+        if not p.exists():
+            continue
+        errs = [e for e in (compiles(s) for s in inline_scripts(build.read(p))) if e]
+        say(not errs, "%s scripts%s" % (p.relative_to(ROOT).as_posix(), "" if not errs else ": " + "; ".join(errs)))
+
+    # 3. TypeScript functions: the TypeScript compiler reports syntax errors
+    ts_files = sorted((ROOT / "supabase" / "functions").glob("*.ts"))
+    if ts_files:
+        ctx.eval(typescript_compiler())
+        for f in ts_files:
+            out = ctx.eval("(function(s){ var r = ts.transpileModule(s, {reportDiagnostics: true, compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext}});"
+                           " return JSON.stringify((r.diagnostics || []).map(function(d){ return ts.flattenDiagnosticMessageText(d.messageText, ' ') + ' @' + d.start; })); })(%s)"
+                           % json.dumps(build.read(f)))
+            errs = json.loads(out)
+            say(not errs, "%s%s" % (f.relative_to(ROOT).as_posix(), "" if not errs else ": " + "; ".join(errs[:3])))
+
+    # 4. SQL: the PostgreSQL parser, plus the inside of every plpgsql function
+    import pglast
+    for f in sorted((ROOT / "supabase" / "updates").glob("*.sql")):
+        src = build.read(f)
+        try:
+            stmts = pglast.parse_sql(src)
+            bad = []
+            for s in stmts:
+                node = s.stmt
+                if type(node).__name__ == "CreateFunctionStmt":
+                    langs = [o.arg.sval for o in (node.options or []) if o.defname == "language"]
+                    if langs == ["plpgsql"]:
+                        piece = src[s.stmt_location:s.stmt_location + s.stmt_len] if s.stmt_len else src[s.stmt_location:]  # positions count characters
+                        try:
+                            pglast.parse_plpgsql(piece)
+                        except Exception as e:
+                            bad.append("%s: %s" % (".".join(x.sval for x in node.funcname), str(e)[:160]))
+            say(not bad, "%s (%d statements)%s" % (f.relative_to(ROOT).as_posix(), len(stmts), "" if not bad else ": " + "; ".join(bad)))
+        except Exception as e:
+            say(False, "%s: %s" % (f.relative_to(ROOT).as_posix(), str(e)[:240]))
+
+    print()
+    print("ALL CHECKS PASSED" if not problems else "%d PROBLEM(S)" % len(problems))
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    code = main()
+    sys.stdout.flush()
+    os._exit(code)  # the JavaScript engine can hang while Python shuts down on Windows; leave at once

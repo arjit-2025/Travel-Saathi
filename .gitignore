@@ -1,0 +1,17 @@
+# Kept only on the owner's computer
+archive/
+previews/
+releases/
+CLAUDE.local.md
+.claude/
+
+# The tools' own Python and the TypeScript compiler they download
+tools/.venv/
+tools/vendor/
+__pycache__/
+*.pyc
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
+desktop.ini

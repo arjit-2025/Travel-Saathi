@@ -1,0 +1,84 @@
+# How Travel Saathi works
+
+## The big picture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Student's browser or phone"]
+    home["index.html<br/>home page"]
+    app["app.html<br/>the app"]
+    sw["sw.js<br/>shows notifications"]
+  end
+  subgraph Supabase
+    auth["Auth<br/>UPES email codes"]
+    db[("Postgres<br/>row-level security")]
+    rt["Realtime<br/>live changes"]
+    cron["pg_cron timers"]
+    fe["Edge Functions<br/>send-emails, send-push"]
+  end
+  vercel["Vercel<br/>serves site/"] --> home & app
+  app <--> auth & db
+  rt --> app
+  cron --> fe
+  fe <--> db
+  fe --> resend["Resend<br/>emails"] & push["Google / Apple / Mozilla<br/>push services"]
+  push --> sw
+  app <--> osm["OpenStreetMap<br/>Photon search, map tiles"]
+```
+
+- **Vercel** serves the `site/` folder of this repository. Every push to `main` goes live in about 10 seconds. There is no server code of our own: the pages talk to Supabase directly, with the public key.
+- **Supabase** keeps everything safe with row-level security and database functions. [`supabase/SCHEMA.md`](../supabase/SCHEMA.md) lists every table, rule, function, trigger and timer.
+
+## The two pages
+
+- **`index.html`, the home page.** A static page: hero, how it works (a scroll story where a cab drives from UPES to the city), safety promises, contact. Built from `landing/`.
+- **`app.html`, the app.** Everything else, in one page with "hash" addresses: `#explore`, `#find`, `#start`, `#rides`, `#board` (pool chat), `#profile`, `#privacy`, `#terms` and `#contact`. A shared pool link is `app.html#pool=ID`. Built from `app/`.
+
+## Inside the app
+
+**Building.** `app/shell.html` holds the page: header, empty sections for each view, the dialogs. The code is one script made of the pieces in `app/js`, joined in file-name order inside a single function, so all pieces share one scope. The styles are `app/css`, joined the same way. `tools/build.py` writes the result to `site/app.html`.
+
+**State.** A few shared objects hold everything on screen:
+
+| object | what it holds |
+| --- | --- |
+| `state` | which view is open, the Find filters, the open pool chat, the profile tab, women-only mode |
+| `me` | the signed-in student's profile and preferences (`null` when signed out) |
+| `pools` | the pools on the board, with members, messages and fare plans |
+| `LIVE` | the connection: `mode` (`demo`, `live`, `stale` or `down`), the Supabase client, the student's id and the installed database features |
+
+**Drawing.** Each view has a `render…()` function (`renderExplore`, `renderFind`, `renderProfile`, …) that writes the view's HTML. Anything a student typed goes through `esc()`. Buttons carry `data-act="…"` and one listener handles them (`300-global-actions`). The router (`070-router`) shows a view when the address changes.
+
+**Pop-ups.** There is one shared dialog box. Each opening gets a ticket, so a flow that waited for the network only touches the box if it is still its own (`dialogIs`). `dialogBusy()` says whether anything is on screen, including the sign-in box, Saathi Wrapped and ARIS's "Pool full!", so nothing opens on top of something else.
+
+**Demo or live.** On start (`490-live-startup`), the app connects to Supabase, reads `db_features()` to learn which database updates are installed, restores the session and loads the board. If Supabase can't be reached, the live site shows a notice. Preview copies, tests and `tools/serve.py` instead use sample data (`LIVE_FALLBACK = "demo"`): sample pools, co-riders and rides, with no network calls. Features that need a database update check `featureKnown("flag")` first, so the site works before and after each update.
+
+**Staying up to date.** The app listens to Supabase Realtime for changes to pools, members, messages, fare plans and notifications, and reloads the board shortly after. It also refreshes every 45 seconds (every 15 if the live connection drops) and whenever the tab comes back into view.
+
+## Notifications
+
+1. Something happens in the database (someone joins, a pool is cancelled, a new pool matches an alert, …), and a trigger adds a row to `notifications`.
+2. The bell in the app shows it straight away (Realtime).
+3. A timer runs every minute and wakes the Edge Functions only when something is waiting:
+   - `send-emails` sends alert, reminder and join emails through Resend.
+   - `send-push` sends phone notifications with Web Push. The phone's `sw.js` shows them.
+4. A failed email or notification goes back in the queue and is tried up to 3 times.
+
+## Other parts
+
+- **Places and maps** (`110-places-maps`): address search with Photon and a draggable pin on an OpenStreetMap map (Leaflet), loaded only when needed. If they're unreachable, students pick from a list of common places.
+- **Pictures for sharing** (`150-story-image`, `180-wrapped`): story-sized images drawn on a canvas in the browser, with a QR code that opens the pool or the site.
+- **Saathi Wrapped** (`180-wrapped`): each student's year in shared rides, from the `my_rides()` database function, which only returns the student's own rides.
+- **Home page story** (`landing/js/story.js`): the cab follows the scroll. On phones it drives down a road beside the steps. With animations off, the finished picture shows.
+
+## Security
+
+- Sign-in uses one-time codes sent to UPES student emails only, checked in the app and in the database.
+- Row-level security on every table, and private data only through functions that check who is asking.
+- Security headers in [`site/vercel.json`](../site/vercel.json): a content security policy that allows only the services above, no framing, no sniffing.
+
+## Checks
+
+- `tools/check.py`: the built pages match their pieces, and there are no syntax errors in any script, function or SQL file.
+- `tools/test.py`: browser checks in headless Chrome or Edge with sample data (`tools/tests/app-scenarios.js`), plus checks of the home page story on a laptop, a phone and with animations off.
+- GitHub runs both on every push and pull request (`.github/workflows/checks.yml`).

@@ -1,0 +1,5 @@
+# What tools/check.py and tools/test.py need (tools/build.py, serve.py and schema.py need only Python's own library,
+# except schema.py, which uses pglast). Install into tools/.venv, as in CONTRIBUTING.md.
+mini-racer==0.14.1        # V8 JavaScript engine: syntax checks for scripts and the Edge Functions
+pglast==8.9               # PostgreSQL's own parser: syntax checks for the database files, and SCHEMA.md
+websocket-client==1.9.2   # drives headless Chrome or Edge for the browser checks

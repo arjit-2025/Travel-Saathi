@@ -1,0 +1,11 @@
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2px solid var(--edge)}
+.bar{display:flex;align-items:center;gap:14px;height:70px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-stretch:85%;font-size:1.4rem;font-variation-settings:"opsz" 96;letter-spacing:-.02em}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--cobalt);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;transform:rotate(-8deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.brand:hover .mark{transform:rotate(8deg) scale(1.08)}
+.pop{color:var(--link)}
+.bar-end{margin-left:auto;display:flex;align-items:center;gap:8px}
+.navlink{font-weight:700;text-decoration:none;padding:.5em .9em;border-radius:999px}
+.navlink:hover{background:var(--surface-2)}
+

@@ -1,0 +1,151 @@
+/* Travel Saathi app checks, run by tools/test.py in a demo-mode copy of site/app.html in headless Edge.
+   Each scenario gets T (the app's insides, see HOOK_NAMES in tools/test.py), R (put results here: true = good) and helpers.
+   Name every result so that true means "works": a false value or a thrown error fails the scenario.
+   To add a check for a new feature: add a scenario here, then run  tools\.venv\Scripts\python tools\test.py <name> */
+(function(){
+  const S = window.__SCENARIOS__ = window.__SCENARIOS__ || {};
+
+  /* ---------- helpers ---------- */
+  const signIn = T => T.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000", adult:true});
+  const popOpen = () => { const el = document.getElementById("arisPop"); return !!(el && !el.hidden); };
+  /* An open pool the signed-in student is in, with every seat taken. */
+  const fullPool = (T, skip) => {
+    const p = T.pools.find(x => !x.cancelled && !T.isDeparted(x) && x !== skip);
+    p.members = ["me"].concat(p.members.filter(m => m !== "me"));
+    while (T.free(p) > 0) p.members.push("zz" + p.members.length);
+    return p;
+  };
+
+  /* ---------- every page opens without errors ---------- */
+  S.pages = async (T, R, h) => {
+    signIn(T);
+    for (const v of ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact"]){
+      T.go(v); await h.wait(250);
+      const sec = document.querySelector('[data-view="' + v + '"]');
+      R[v + "Shown"] = !!sec && !sec.hidden && T.state.view === v && sec.textContent.trim().length > 20;
+    }
+  };
+
+  /* ---------- ARIS "Pool full!" and other pop-ups (v34) ---------- */
+  S.wrapWaits = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(300);
+    const p = fullPool(T);
+    T.openWrap(T.wrapStats(T.demoRides())); await h.wait(200);
+    T.celebrateFull(p); await h.wait(500);
+    R.noPopWhileWrap = !popOpen(); R.waiting = T.arisWaiting === p.id; R.busyWithWrap = T.dialogBusy();
+    T.closeWrap(); await h.wait(700);
+    R.popAfterWrap = popOpen(); R.popPool = T.arisPopPool === p.id; R.waitingCleared = T.arisWaiting === null;
+  };
+  S.dialogWaits = async (T, R, h) => {
+    signIn(T);
+    const p = fullPool(T);
+    T.openDialog("Test box", "<p>Hello</p>");
+    T.celebrateFull(p); await h.wait(500);
+    R.noPopWhileBox = !popOpen(); R.waiting = T.arisWaiting === p.id;
+    T.closeDialog(); await h.wait(800);
+    R.popAfterBox = popOpen();
+    T.closeArisPop(); await h.wait(100);
+    R.freeAfterClose = !T.dialogBusy();
+  };
+  S.queueSecond = async (T, R, h) => {
+    signIn(T);
+    const p = fullPool(T), q = fullPool(T, p);
+    T.celebrateFull(p); await h.wait(100);
+    T.celebrateFull(q); await h.wait(200);
+    R.first = T.arisPopPool === p.id; R.secondWaiting = T.arisWaiting === q.id;
+    T.closeArisPop(); await h.wait(700);
+    R.secondShown = T.arisPopPool === q.id && popOpen();
+  };
+  S.routeAris = async (T, R, h) => {
+    signIn(T);
+    const p = fullPool(T);
+    T.celebrateFull(p); await h.wait(200);
+    R.shown = popOpen();
+    T.state.boardPool = p.id; T.go("board"); await h.wait(400);
+    R.keptOnOwnBoard = popOpen();
+    T.go("explore"); await h.wait(400);
+    R.closedOnOtherPage = !popOpen();
+  };
+  S.perStudent = async (T, R, h) => {
+    signIn(T);
+    T.LIVE.uid = "student-a"; T.fullSeen = null; T.fullSeenUid = null;
+    T.checkNewlyFull();
+    R.initA = T.fullSeenUid === "student-a";
+    const p = fullPool(T);
+    T.LIVE.uid = "student-b";
+    T.checkNewlyFull(); await h.wait(200);
+    R.noPopForB = !popOpen(); R.initB = T.fullSeenUid === "student-b";
+    const q = fullPool(T, p);
+    T.checkNewlyFull(); await h.wait(200);
+    R.popForNewFill = popOpen() && T.arisPopPool === q.id;
+    T.LIVE.uid = null;
+  };
+
+  /* ---------- Saathi Wrapped (v33, v34) ---------- */
+  S.backClosesWrap = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(400);
+    T.openWrap(T.wrapStats(T.demoRides())); await h.wait(300);
+    R.marked = !!(history.state && history.state.tsWrap);
+    history.back(); await h.wait(700);
+    R.wrapGone = !document.getElementById("wrapView") && T.wrapState === null;
+    R.stillOnProfile = location.hash === "#profile" && T.state.view === "profile";
+    R.scrollBack = document.body.style.overflow === "";
+  };
+  S.xClosesWrap = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(400);
+    T.openWrap(T.wrapStats(T.demoRides())); await h.wait(300);
+    document.querySelector("[data-wrap-close]").click(); await h.wait(700);
+    R.wrapGone = !document.getElementById("wrapView") && T.wrapState === null;
+    R.stepTakenBack = !(history.state && history.state.tsWrap);
+    R.stillOnProfile = location.hash === "#profile" && T.state.view === "profile";
+    T.openWrap(T.wrapStats(T.demoRides())); await h.wait(300);
+    R.reopened = !!document.getElementById("wrapView") && !!(history.state && history.state.tsWrap);
+    document.getElementById("wrapView").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true})); await h.wait(700);
+    R.escapeCloses = !document.getElementById("wrapView") && !(history.state && history.state.tsWrap) && location.hash === "#profile";
+  };
+  S.wrapCards = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(400);
+    const s = T.wrapStats(T.demoRides());
+    R.statsMade = !!s && s.rides > 0;
+    T.openWrap(s); await h.wait(300);
+    for (let i = 0; i < 3; i++){ T.wrapGo(1); await h.wait(150); }
+    R.lastCard = T.wrapState && T.wrapState.i === 3 && !!document.querySelector(".wrap-card.w3");
+    for (let i = 0; i < 40 && T.wrapState && !T.wrapState.url && !T.wrapState.failed; i++) await h.wait(150);
+    R.imageReady = !!(T.wrapState && T.wrapState.url);
+    T.closeWrap(); await h.wait(300);
+  };
+
+  /* ---------- ride history loading (v34) ---------- */
+  S.rides = async (T, R, h) => {
+    const realFeatures = T.LIVE.features, oldSb = T.LIVE.sb;
+    T.LIVE.on = true; T.LIVE.uid = "student-r";
+    T.LIVE.features = Object.assign({}, realFeatures || {}, {rides:true});
+    let calls = 0;
+    const ride = {departs:"2026-11-21T02:30:00Z", from_name:"Jolly Grant Airport", to_name:"Bidholi", from_lat:30.19, from_lng:78.18, to_lat:30.41, to_lng:77.97, cab:"sedan", riders:4, fare:1200, host:false};
+    try {
+      T.LIVE.sb = {rpc: () => { calls++; return new Promise(r => setTimeout(() => r({data:[ride]}), 300)); }};
+      T.ridesCache = {uid:null, at:0, list:null, busy:null};
+      const both = await Promise.all([T.loadMyRides(), T.loadMyRides()]);
+      R.oneRequest = calls === 1; R.sameList = both[0] === both[1] && Array.isArray(both[0]) && both[0].length === 1;
+      T.ridesCache.at = 0;
+      T.LIVE.sb = {rpc: () => { calls++; return Promise.resolve({error:{message:"network"}}); }};
+      const after = await T.loadMyRides();
+      R.keptLastList = after === both[0]; R.retried = calls === 2; R.notBusy = T.ridesCache.busy === null;
+      T.LIVE.sb = {rpc: () => { calls++; throw new Error("offline"); }};
+      T.ridesCache.at = 0;
+      R.survivesThrow = (await T.loadMyRides()) === both[0];
+    } finally {
+      T.LIVE.sb = oldSb; T.LIVE.on = false; T.LIVE.uid = null; T.LIVE.features = realFeatures;
+    }
+  };
+
+  /* ---------- going-home rush board (v33) ---------- */
+  S.rush = async (T, R, h) => {
+    T.go("explore"); await h.wait(300);
+    const box = document.getElementById("rush");
+    R.boardShown = !!box && !box.hidden && !!box.querySelector(".rush-card");
+    const back = box && box.querySelector('[data-rush-dir="back"]');
+    if (back){ back.click(); await h.wait(200); }
+    R.comingBackTab = T.rushDir === "back" && !!document.querySelector('#rush .rush-card.back');
+  };
+})();

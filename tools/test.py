@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+"""Travel Saathi browser checks in headless Chrome or Edge (sample data, no real database).
+
+    tools\\.venv\\Scripts\\python tools\\test.py              run every check
+    tools\\.venv\\Scripts\\python tools\\test.py wrap rush    run only checks whose name contains "wrap" or "rush"
+    tools\\.venv\\Scripts\\python tools\\test.py --shots      also save screenshots of the main pages (phone and laptop)
+
+App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html.
+Home page checks (the scroll story) are written below in Python. Results: "ok" or "FAIL" per check.
+"""
+import base64, json, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+PORT = 9351
+
+
+def find_browser():
+    """Chrome, Edge or Chromium on this computer; TS_BROWSER=<path> picks one by hand."""
+    import os
+    picks = [os.environ.get("TS_BROWSER")]
+    if sys.platform.startswith("win"):
+        picks += [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                  r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
+    elif sys.platform == "darwin":
+        picks += ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                  "/Applications/Chromium.app/Contents/MacOS/Chromium"]
+    else:
+        picks += [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge")]
+    for p in picks:
+        if p and os.path.exists(p):
+            return p
+    sys.exit("test: no Chrome or Edge found. Install one, or set TS_BROWSER to its full path.")
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+# What the checks can reach inside the app. Getters, so a name that no longer exists just reads as undefined.
+HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
+                  "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
+                  "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderRush", "renderProfile",
+                  "renderExplore", "toast"]
+HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
+                  "ridesCache", "rushDir", "rushShown", "sharedPool", "dlgTicket"]
+HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
+
+RUNNER = r'''<script>
+(async function(){
+  const name = new URLSearchParams(location.search).get("s");
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const R = {};
+  try {
+    for (let i = 0; i < 80 && !window.__ts; i++) await wait(100);
+    const T = window.__ts; if (!T) throw new Error("the test hook was not found in the app");
+    await wait(600);
+    const fn = (window.__SCENARIOS__ || {})[name]; if (!fn) throw new Error("unknown check " + name);
+    await fn(T, R, {wait: wait});
+  } catch (e) { R.error = String(e && e.stack || e); }
+  document.title = "RESULT " + JSON.stringify(R);
+})();
+</script>
+'''
+
+
+def make_test_copy(folder):
+    t = (SITE / "app.html").read_bytes().decode("utf-8")
+    t = re.sub(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase/[^>]*></script>', "", t)   # no real database
+    t = t.replace('<script defer src="/_vercel/insights/script.js"></script>', "")
+    t = t.replace('LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";').replace('const MAP_MODE = "osm";', 'const MAP_MODE = "off";')
+    parts = ['get %s(){ return typeof %s === "function" ? %s : undefined; }' % (n, n, n) for n in HOOK_FUNCTIONS]
+    parts += ['get %s(){ return typeof %s !== "undefined" ? %s : undefined; }, set %s(v){ %s = v; }' % (n, n, n, n, n) for n in HOOK_VARIABLES]
+    hook = "window.__ts = {" + ", ".join(parts) + "};"
+    if not HOOK_LINE.search(t):
+        sys.exit("test: the test hook line (window.__ts, in app/js/490-live-startup.js) was not found")
+    t = HOOK_LINE.sub(lambda m: hook, t, count=1)
+    scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
+    t = t.replace("</body>", "<script>\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
+    (folder / "test.html").write_bytes(t.encode("utf-8"))
+    for f in SITE.iterdir():
+        if f.suffix in (".webp", ".png") and f.is_file():
+            shutil.copyfile(f, folder / f.name)
+    shutil.copyfile(SITE / "index.html", folder / "index.html")
+    names = re.findall(r"^\s*S\.([\w$]+)\s*=", scen, re.M)
+    return names
+
+
+class Browser:
+    def __init__(self):
+        import websocket  # noqa: F401  (fails early with a clear message if the tools' Python isn't used)
+        self.profile = tempfile.mkdtemp(prefix="ts-browser-")
+        flags = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=%d" % PORT, "--user-data-dir=" + self.profile,
+                 "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check"]
+        if sys.platform.startswith("linux"):
+            flags.append("--no-sandbox")   # needed on most Linux build machines, such as GitHub's
+        self.proc = subprocess.Popen([find_browser()] + flags + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(80):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:%d/json/version" % PORT, timeout=1)
+                return
+            except Exception:
+                time.sleep(0.3)
+        raise SystemExit("test: the browser did not start")
+
+    def page(self, url, w, h, reduce=False, dark=False):
+        return Page(self, url, w, h, reduce, dark)
+
+    def close(self):
+        self.proc.terminate()
+        try:
+            self.proc.wait(timeout=10)
+        except Exception:
+            self.proc.kill()
+        shutil.rmtree(self.profile, ignore_errors=True)
+
+
+class Page:
+    def __init__(self, b, url, w, h, reduce, dark):
+        import websocket
+        req = urllib.request.Request("http://127.0.0.1:%d/json/new?about:blank" % PORT, method="PUT")
+        self.tgt = json.loads(urllib.request.urlopen(req, timeout=5).read())
+        self.ws = websocket.create_connection(self.tgt["webSocketDebuggerUrl"], timeout=60)
+        self.mid = 0
+        self.errors = []
+        self.call("Runtime.enable")
+        self.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=w < 600)
+        feats = []
+        if reduce:
+            feats.append({"name": "prefers-reduced-motion", "value": "reduce"})
+        if dark:
+            feats.append({"name": "prefers-color-scheme", "value": "dark"})
+        if feats:
+            self.call("Emulation.setEmulatedMedia", features=feats)
+        self.call("Page.enable")
+        self.call("Page.navigate", url=url)
+
+    def call(self, method, **params):
+        self.mid += 1
+        self.ws.send(json.dumps({"id": self.mid, "method": method, "params": params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get("method") == "Runtime.exceptionThrown":
+                self.errors.append(m["params"]["exceptionDetails"].get("exception", {}).get("description", "")[:300])
+            if m.get("id") == self.mid:
+                return m.get("result", {})
+
+    def ev(self, expr):
+        return self.call("Runtime.evaluate", expression=expr, returnByValue=True, awaitPromise=True).get("result", {}).get("value")
+
+    def wait_loaded(self):
+        for _ in range(80):
+            time.sleep(0.2)
+            if self.ev("document.readyState") == "complete":
+                break
+        self.ev("document.fonts ? document.fonts.ready.then(function(){return 1}) : 1")
+        time.sleep(0.6)
+
+    def shot(self, path):
+        path.write_bytes(base64.b64decode(self.call("Page.captureScreenshot", format="png")["data"]))
+
+    def close(self):
+        self.ws.close()
+        urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (PORT, self.tgt["id"]), timeout=5)
+
+
+def report(name, res, errors):
+    bad = [k for k, v in res.items() if v is False or k == "error"]
+    print(("FAIL  " if bad else "ok    ") + name + "  " + json.dumps(res, ensure_ascii=False)[:600] + (("  page errors: %s" % errors) if errors else ""))
+    return not bad
+
+
+def landing_checks(b, folder, wanted):
+    """The home page's scroll story on a laptop, a phone and with animations off."""
+    results = []
+    url = (folder / "index.html").as_uri()
+    story = """(function(){var s=document.getElementById('how'), a=document.querySelector('.story-step.is-active');
+      return {cls:s.className, active:a?a.querySelector('h3').textContent:null, lit:document.querySelectorAll('.sr-pin.lit').length,
+              cta:getComputedStyle(document.querySelector('.story-cta')).opacity};})()"""
+    to = "(function(p){var s=document.getElementById('how');var top=s.getBoundingClientRect().top+scrollY;window.scrollTo({top:top+p*(s.offsetHeight-innerHeight),behavior:'instant'});return 1})(%s)"
+    if any(w in "storyLaptop" for w in wanted) or not wanted:
+        p = b.page(url, 1280, 800); p.wait_loaded()
+        R = {}
+        for frac, key in [(0.1, "step1"), (0.42, "step2"), (0.62, "step3"), (0.95, "arrived")]:
+            p.ev(to % frac); time.sleep(0.8)
+            s = p.ev(story)
+            if key == "step1":
+                R["step1Active"] = s["active"] == "Find or start a pool" and s["lit"] == 1 and s["cta"] == "0"
+            elif key == "step2":
+                R["step2Active"] = s["active"] == "Plan in the pool chat" and s["lit"] == 2
+                p.ev("document.querySelector('.story-cta a').focus(); 1"); time.sleep(0.6)
+                R["buttonsShowWhenFocused"] = p.ev(story)["cta"] == "1"
+                p.ev("document.activeElement.blur(); 1"); time.sleep(0.5)
+            elif key == "step3":
+                R["step3Active"] = s["active"] == "Book one cab, ride together" and s["lit"] == 3
+            else:
+                R["arrivedAndCheering"] = "is-arrived" in s["cls"] and "is-cheer" in s["cls"] and s["cta"] == "1"
+        results.append(report("storyLaptop", R, p.errors)); p.close()
+    if any(w in "storyPhone" for w in wanted) or not wanted:
+        p = b.page(url, 390, 844); p.wait_loaded()
+        R = {}
+        p.ev("(function(){var t=document.querySelector('.story-track');var r=t.getBoundingClientRect();window.scrollTo({top:r.top+scrollY+340-0.55*innerHeight,behavior:'instant'});return 1})()")
+        time.sleep(0.8)
+        s = p.ev(story)
+        R["followsScroll"] = s["active"] == "Plan in the pool chat"
+        R["cabOnRoad"] = p.ev("getComputedStyle(document.querySelector('.story-cab-m')).display") == "block"
+        p.ev("(function(){var t=document.querySelector('.story-scene');var r=t.getBoundingClientRect();window.scrollTo({top:r.top+scrollY-0.3*innerHeight,behavior:'instant'});return 1})()")
+        time.sleep(0.8)
+        s = p.ev(story)
+        R["endSceneCheers"] = "is-arrived" in s["cls"] and "is-cheer" in s["cls"]
+        results.append(report("storyPhone", R, p.errors)); p.close()
+    if any(w in "storyStill" for w in wanted) or not wanted:
+        p = b.page(url, 1280, 800, reduce=True); p.wait_loaded()
+        s = p.ev(story)
+        R = {"finishedPicture": "is-static" in s["cls"] and "is-live" not in s["cls"] and s["cta"] == "1"}
+        results.append(report("storyStill", R, p.errors)); p.close()
+    return results
+
+
+def screenshots(b, folder):
+    out = pathlib.Path(tempfile.mkdtemp(prefix="ts-shots-"))
+    pages = [("explore", 390, 844), ("find", 390, 844), ("start", 390, 844), ("rides", 390, 844), ("profile", 390, 844), ("explore", 1280, 800), ("profile", 1280, 800)]
+    for view, w, h in pages:
+        p = b.page((folder / "test.html").as_uri() + "?s=none#" + view, w, h); p.wait_loaded(); time.sleep(0.8)
+        p.shot(out / ("app-%s-%d.png" % (view, w))); p.close()
+    for frac, w, h in [(0.0, 1280, 800), (0.5, 1280, 800), (0.95, 1280, 800), (0.0, 390, 844)]:
+        p = b.page((folder / "index.html").as_uri(), w, h); p.wait_loaded()
+        p.ev("(function(p){var s=document.getElementById('how');var top=s.getBoundingClientRect().top+scrollY;window.scrollTo({top:top+p*Math.max(0,s.offsetHeight-innerHeight),behavior:'instant'});return 1})(%s)" % frac)
+        time.sleep(0.9)
+        p.shot(out / ("home-story-%d-%s.png" % (w, frac))); p.close()
+    print("screenshots in:", out)
+
+
+def main():
+    args = [x for x in sys.argv[1:] if not x.startswith("--")]
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="ts-test-"))
+    names = make_test_copy(folder)
+    chosen = [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
+    b = Browser()
+    ok = []
+    try:
+        for n in chosen:
+            p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", 390, 844)
+            title = ""
+            for _ in range(150):
+                time.sleep(0.2)
+                title = p.ev("document.title") or ""
+                if title.startswith("RESULT"):
+                    break
+            res = json.loads(title[7:]) if title.startswith("RESULT") else {"error": "no result (page title: %s)" % title[:80]}
+            ok.append(report(n, res, p.errors)); p.close()
+        ok += landing_checks(b, folder, args)
+        if "--shots" in sys.argv:
+            screenshots(b, folder)
+    finally:
+        b.close()
+        shutil.rmtree(folder, ignore_errors=True)
+    print()
+    print("ALL %d CHECKS PASSED" % len(ok) if all(ok) else "%d OF %d CHECKS FAILED" % (ok.count(False), len(ok)))
+    return 0 if all(ok) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

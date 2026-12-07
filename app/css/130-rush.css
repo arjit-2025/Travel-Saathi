@@ -1,0 +1,27 @@
+/* Going-home rush board (v33) */
+.rush{margin:6px 0 30px;display:grid;gap:14px}
+.rush[hidden]{display:none}
+.rush-card{background:var(--panel);color:#F2E6D6;border:2.5px solid var(--edge);box-shadow:6px 6px 0 #D4FF2A;border-radius:24px;padding:18px 20px;display:grid;gap:10px}
+.rush-card.back{background:var(--clay);color:#0A1033}
+.rush-kick{font-family:var(--f-board);font-size:.78rem;font-weight:700;letter-spacing:.05em;color:#D4FF2A}
+.rush-card.back .rush-kick{color:#0A1033}
+.rush-title{font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;line-height:1.08;margin:0}
+.rush-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.rush-day{font-size:clamp(1.6rem,4.4vw,2.2rem);font-weight:800;color:#D4FF2A;line-height:1}
+.rush-card.back .rush-day{color:#0A1033}
+.rush-count{font-family:var(--f-board);font-size:1.3rem;font-weight:700;line-height:1;text-align:right}
+.rush-small{font-size:.86rem;opacity:.92}
+.rush-tabs{display:flex;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;max-width:420px}
+.rush-tabs button{flex:1;font:inherit;font-weight:700;font-size:.92rem;border:0;border-radius:999px;padding:9px;background:transparent;color:var(--ink-2);cursor:pointer;min-height:40px}
+.rush-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.rush-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rush-dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
+.rush-dayhead b{font-family:var(--f-board);font-size:.8rem;color:var(--signal-ink)}
+.rush-dayhead small{color:var(--ink-2);font-size:.8rem}
+.rush-row{width:100%;font:inherit;color:var(--ink);text-align:left;display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;min-height:52px;cursor:pointer}
+.rush-row:hover{border-color:var(--ink-2)}
+.rush-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.rush-row .t{flex:1;display:grid;gap:2px;min-width:0}
+.rush-row b{font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rush-row small{font-size:.8rem;color:var(--ink-2)}
+.rush-foot{display:flex;gap:10px;flex-wrap:wrap}

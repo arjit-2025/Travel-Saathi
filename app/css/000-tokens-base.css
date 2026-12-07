@@ -1,0 +1,45 @@
+:root{
+  color-scheme: light;
+  /* Layout: sticker-and-ticket neo-brutalism. Chunky ink outlines, hard offset shadows, an electric cobalt hero. */
+  --cobalt:#1F4BFF; --cobalt-deep:#0B23B8; --gold:#F4B13B; --clay:#E0745E; --sand:#F2E6D6; --clay-strong:#B9503B; --on-clay:#FFFFFF;
+  --bg:#F2E6D6; --bg-2:#E8DCCB; --surface:#FFFBF5; --surface-2:#EFE6DA;
+  --ink:#0A1033; --ink-2:#4A5378; --line:#D9CCBC; --edge:#0A1033; --hard:#0A1033;
+  --signal:#F4B13B; --signal-ink:#8A5A08; --on-signal:#0A1033; --glow:rgba(244,177,59,.5);
+  --sky:#1F4BFF; --rose:#BF1363; --on-rose:#FFFFFF; --pink:#FF4FA3; --on-pink:#0A1033; --ok:#1E7A4F; --danger:#A3302A;
+  --panel:#1F4BFF; --panel-2:#3D63FF; --panel-line:rgba(255,255,255,.26); --on-panel:#FFFFFF; --on-panel-2:#DCE3FF;
+  --board:#071447; --tile-a:#14268F; --tile-b:#0F1F7C; --board-ink:#F4B13B; --board-dim:#8D9CDA; --board-label:#AEBBF2;
+  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-board:"B612 Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#070B24; --bg-2:#0C1233; --surface:#10183F; --surface-2:#18225A;
+    --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E; --edge:#F2E6D6; --hard:#2B3CB0;
+    --signal-ink:#F4B13B; --glow:rgba(244,177,59,.35);
+    --sky:#8FA6FF; --rose:#FF7AB8; --on-rose:#2A0516; --ok:#7FD1A6; --danger:#F08A80;
+    --panel:#1A3DE6; --panel-2:#3456F0; --board:#050C33; --tile-a:#12217F; --tile-b:#0D1A6C;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+    --bg:#070B24; --bg-2:#0C1233; --surface:#10183F; --surface-2:#18225A;
+    --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E; --edge:#F2E6D6; --hard:#2B3CB0;
+    --signal-ink:#F4B13B; --glow:rgba(244,177,59,.35);
+    --sky:#8FA6FF; --rose:#FF7AB8; --on-rose:#2A0516; --ok:#7FD1A6; --danger:#F08A80;
+    --panel:#1A3DE6; --panel-2:#3456F0; --board:#050C33; --tile-a:#12217F; --tile-b:#0D1A6C;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+button{font:inherit;color:inherit}
+a{color:inherit}
+.ic{display:block;flex:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(14px,3.5vw,36px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+

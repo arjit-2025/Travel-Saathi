@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Travel Saathi | Find or start a cab pool</title>
+<meta name="description" content="Find or start a cab pool with UPES students going to ISBT, the station, the airport or anywhere you pick on the map.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Travel Saathi">
+<meta property="og:description" content="Find or start a cab pool with UPES students.">
+<meta property="og:url" content="https://travelsaathi.site/app.html">
+<meta property="og:image" content="https://travelsaathi.site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F4BFF">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Travel Saathi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4BFF'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=B612+Mono:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/*@@include css/*.css@@*/</style>
+<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<script>document.documentElement.classList.add("booting");</script>
+
+<div class="util"><div class="wrap util-row"><a href="index.html">← Home</a><nav class="util-end" aria-label="Help"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a></nav></div></div>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="#explore" aria-label="Travel Saathi, go to Explore">
+      <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="wordmark">Travel <span class="wm-pop">Saathi</span></span>
+    </a>
+    <nav class="nav" aria-label="Main" id="topNav"></nav>
+    <div class="top-end">
+      <button class="women-pill" type="button" id="womenBtn" aria-pressed="false"></button>
+      <button class="icon-btn theme-btn" type="button" id="themeBtn" aria-label="Switch to dark mode"></button>
+      <div class="bell-wrap">
+        <button class="icon-btn" type="button" id="bellBtn" aria-label="Notifications" aria-expanded="false"></button>
+        <div class="bell-menu" id="bellMenu" hidden></div>
+      </div>
+      <div id="meSlot"></div>
+    </div>
+  </div>
+</header>
+
+<div class="demo-note" data-demo><div class="wrap"><p>Demo version: pools, people and chats are samples, and sign-in is simulated.</p></div></div>
+<div class="demo-note net-note" id="netNote" role="status" hidden><div class="wrap"><p></p></div></div>
+<main id="app">
+  <div class="wrap">
+    <!-- EXPLORE -->
+    <section class="view" data-view="explore" aria-labelledby="exploreTitle">
+      <div class="hero on-panel">
+        <div>
+          <p class="greet" id="greet"></p>
+          <h1 id="exploreTitle" tabindex="-1">Same ride? <span class="hl">Split the cab.</span></h1>
+          <p class="lede">Find UPES students heading your way: ISBT, the station, the airport, or any place you pick on the map. Any day of the year. One cab, split your way.</p>
+          <p class="choose-q">What do you want to do?</p>
+          <div class="choose">
+            <a class="choice primary" href="#find">
+              <span class="start-here" aria-hidden="true"><svg class="sh-arrow" width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M50 8 C36 4 20 12 13 33" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 25 L13 35 L21 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sh-txt">Start here!</span></span>
+              <span class="ch-ic" data-ic="search"></span>
+              <span class="ch-txt"><b>Find a pool</b><small>Need a seat? Join students already going your way.</small></span>
+              <span class="ch-go" data-ic="arrow"></span>
+            </a>
+            <a class="choice secondary" href="#start">
+              <span class="ch-ic" data-ic="plus"></span>
+              <span class="ch-txt"><b>Start a pool</b><small>Nobody going yet? Post your trip and others join you.</small></span>
+              <span class="ch-go" data-ic="arrow"></span>
+            </a>
+          </div>
+          <div class="quick-go" role="group" aria-label="Jump to pools for a place">
+            <span class="qg-lbl">Or tap where you’re going:</span>
+            <button class="qchip" type="button" data-qroute="any>isbt">To ISBT</button>
+            <button class="qchip" type="button" data-qroute="any>rail">To station</button>
+            <button class="qchip" type="button" data-qroute="any>airport">To airport</button>
+            <button class="qchip" type="button" data-qroute="airport>any">Back from airport</button>
+          </div>
+          <a class="board-link" href="#board">Already in a pool? Open your pool chat →</a>
+          <p class="live"><span class="pulse" aria-hidden="true"></span><span id="liveCount"></span></p>
+          <p class="live eco-live"><span class="leaf-dot" data-ic="leaf"></span><span id="liveCo2"></span></p>
+        </div>
+        <div class="hero-right">
+          <div class="scene" aria-hidden="true">
+            <svg viewBox="0 0 600 250" id="sceneSvg">
+              <defs>
+                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop id="skyTop" offset="0" stop-color="#071447"/>
+                  <stop id="skyBot" offset="1" stop-color="#2A49E0"/>
+                </linearGradient>
+              </defs>
+              <rect width="600" height="250" fill="url(#sky)"/>
+              <g id="stars" fill="#fff">
+                <circle class="twinkle" cx="60" cy="30" r="1.4"/><circle class="twinkle" style="animation-delay:.8s" cx="150" cy="58" r="1.1"/>
+                <circle class="twinkle" style="animation-delay:1.4s" cx="250" cy="24" r="1.5"/><circle class="twinkle" style="animation-delay:.3s" cx="380" cy="44" r="1.2"/>
+                <circle class="twinkle" style="animation-delay:2s" cx="470" cy="20" r="1.3"/><circle class="twinkle" style="animation-delay:1.1s" cx="540" cy="62" r="1"/>
+              </g>
+              <circle id="orb" cx="505" cy="52" r="17" fill="#F2E6D6"/>
+              <path d="M0 150 L70 92 L120 128 L190 70 L265 132 L330 88 L410 140 L470 96 L540 132 L600 104 L600 250 L0 250Z" fill="#6F8BFF" opacity=".6"/>
+              <path d="M0 176 C70 140 120 158 180 136 C250 112 300 160 370 146 C440 132 500 162 600 140 L600 250 L0 250Z" fill="#2E4FE8"/>
+              <path d="M0 208 C90 186 160 204 240 192 C330 178 420 210 600 188 L600 250 L0 250Z" fill="#0A1033"/>
+              <g fill="#06103D" opacity=".9">
+                <path d="M28 182 l8 -22 l8 22z"/><path d="M44 186 l7 -18 l7 18z"/><path d="M560 168 l8 -22 l8 22z"/><path d="M578 172 l6 -16 l6 16z"/><path d="M300 198 l6 -16 l6 16z"/>
+              </g>
+              <path id="rIsbt" d="M86 128 C150 150 170 196 250 214" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
+              <path id="rRail" d="M86 128 C190 120 300 170 392 174" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
+              <path id="rAir" d="M86 128 C220 92 420 100 530 132" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
+              <g>
+                <circle class="pin-pulse" cx="86" cy="128" r="7" fill="#F2E6D6"/><circle cx="86" cy="128" r="7" fill="#F2E6D6" stroke="#06103D" stroke-width="2"/>
+                <circle class="pin-pulse" style="animation-delay:.6s" cx="250" cy="214" r="6" fill="#F4B13B"/><circle cx="250" cy="214" r="6" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
+                <circle class="pin-pulse" style="animation-delay:1.2s" cx="392" cy="174" r="6" fill="#E0745E"/><circle cx="392" cy="174" r="6" fill="#E0745E" stroke="#06103D" stroke-width="2"/>
+                <circle class="pin-pulse" style="animation-delay:1.8s" cx="530" cy="132" r="6" fill="#F4B13B"/><circle cx="530" cy="132" r="6" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
+              </g>
+              <g font-size="13" fill="#FFFFFF">
+                <text x="62" y="112">Campus</text><text x="232" y="240">ISBT</text><text x="370" y="200">Station</text><text x="500" y="158">Airport</text>
+              </g>
+              <g id="cab1"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#F4B13B"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#F4B13B"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
+                <animateMotion dur="8s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rIsbt"/></animateMotion></g>
+              <g id="cab2"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#E0745E"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#E0745E"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
+                <animateMotion dur="10s" begin="-3s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rRail"/></animateMotion></g>
+              <g id="cab3"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#F2E6D6"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#F2E6D6"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
+                <animateMotion dur="13s" begin="-6s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rAir"/></animateMotion></g>
+            </svg>
+          </div>
+          <div class="board" aria-hidden="true">
+            <div class="board-top"><p class="board-title">Next departures</p><span class="board-clock" id="clock">--:--</span></div>
+            <div class="board-grid"><span class="board-label">Time</span><span class="board-label">Route</span><span class="board-label">Seats</span></div>
+            <div id="boardRows"></div>
+            <div class="board-foot"><span id="boardCount"></span><span data-live-text="Live pools">Sample pools</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker" aria-label="Recent activity"><div class="ticker-track" id="ticker"></div></div>
+
+      <section class="rush" id="rush" hidden aria-label="Busiest days ahead"></section>
+
+      <div class="sec-head">
+        <div><h2 class="sec-title">Popular campus routes</h2><p class="sec-sub">Tap a route to see its pools.</p></div>
+      </div>
+      <div class="routes" id="routes"></div>
+
+      <div class="sec-head">
+        <div><h2 class="sec-title">Explore pools</h2><p class="sec-sub">Live pools you can join, plus ones that recently left.</p></div>
+        <div class="chips" id="exploreChips" role="group" aria-label="Filter pools"></div>
+      </div>
+      <div class="grid" id="exploreGrid"></div>
+
+      <section class="impact" aria-labelledby="impactTitle">
+        <span class="impact-leaf" data-ic="leaf"></span>
+        <div>
+          <h2 class="impact-title" id="impactTitle"><span class="big" id="impactKg">0 kg</span> of CO₂ kept out of the valley air</h2>
+          <p id="impactSub"></p>
+        </div>
+        <button class="btn btn-cobalt" type="button" data-act="co2info">How we estimate</button>
+      </section>
+
+      <div class="sec-head"><div><h2 class="sec-title">Ride with people you can trust</h2></div></div>
+      <div class="strip">
+        <div class="strip-item"><div class="si" data-ic="check"></div><b>UPES students only</b><span>Every account is verified with an @stu.upes.ac.in email.</span></div>
+        <div class="strip-item"><div class="si" data-ic="lock"></div><b>Numbers stay private</b><span>Phone numbers show only when both people on a ride opt in.</span></div>
+        <div class="strip-item"><div class="si" data-ic="users"></div><b>Women-only pools</b><span>Hosted and joined only by women students.</span></div>
+        <div class="strip-item"><div class="si" data-ic="shield"></div><b>Report and block</b><span>Flag anyone from the Safety centre in your pool chat.</span></div>
+      </div>
+      <div class="fb-cta"><div><b>Help shape Travel Saathi</b><span>Tell us what to add, fix or change. It takes a minute.</span></div><div class="cta-row"><a class="btn btn-cobalt" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener" data-ic="external">Suggestions form</a><a class="btn btn-ghost" href="#contact" data-ic="mail">Contact us</a></div></div>
+    </section>
+
+    <!-- FIND -->
+    <section class="view" data-view="find" hidden aria-labelledby="findTitle">
+      <div class="search-panel on-panel">
+        <h1 class="page-title" id="findTitle" tabindex="-1">Find a pool</h1>
+        <p class="page-sub">Students pooling cabs and autos together. Pick where you’re going and when.</p>
+        <div class="search-row">
+          <div><label class="flabel" for="fFrom">From</label><div class="pp"><input class="inp" id="fFrom" placeholder="Anywhere" maxlength="120"></div></div>
+          <button class="swap-btn" type="button" id="fSwap" aria-label="Swap from and to"></button>
+          <div><label class="flabel" for="fTo">To</label><div class="pp"><input class="inp" id="fTo" placeholder="Anywhere" maxlength="120"></div></div>
+          <div class="date-f"><label class="flabel" for="fDate">Date of journey</label><input class="inp" type="date" id="fDate">
+            <div class="date-chips"><button type="button" data-d="0">Today</button><button type="button" data-d="1">Tomorrow</button><button type="button" data-d="">Any date</button></div></div>
+          <div class="go-f"><button class="btn btn-primary btn-block btn-find" type="button" id="fSearch" data-ic="search">Search pools</button></div>
+        </div>
+      </div>
+
+      <div class="route-viz" id="routeViz">
+        <div class="rv-head">
+          <div><span class="rv-tag" data-ic="pin">Route preview</span><b id="rvTitle">Choose a route</b><small id="rvSub">Pick a From and To to preview the trip.</small></div>
+          <div class="cta-row"><a class="btn btn-ghost btn-sm" id="rvMaps" target="_blank" rel="noopener" data-ic="external">Open in Google Maps</a><button class="btn btn-soft btn-sm" type="button" id="rvToggle">Hide preview</button></div>
+        </div>
+        <svg class="route-svg" id="rvSvg" viewBox="0 0 600 130">
+          <path id="rvBase" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="2.5" stroke-dasharray="4 7" class="rv-base" opacity=".5"/>
+          <path id="rvLine" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="4" stroke-linecap="round" class="rv-line"/>
+          <circle class="rv-start" cx="50" cy="92" r="9" fill="#0A1033" stroke="#06103D" stroke-width="2"/>
+          <circle cx="550" cy="92" r="9" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
+          <text id="rvFromT" x="50" y="122" text-anchor="start" font-size="14"></text>
+          <text id="rvToT" x="550" y="122" text-anchor="end" font-size="14"></text>
+          <g id="rvCab" opacity="0"><rect x="-11" y="-6" width="22" height="12" rx="5" fill="#F4B13B" stroke="#06103D" stroke-width="1.5"/><rect x="-6" y="-11" width="12" height="6" rx="2" fill="#F4B13B" stroke="#06103D" stroke-width="1.5"/>
+            <animateMotion id="rvAnim" dur="2.2s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rvBase"/></animateMotion></g>
+        </svg>
+      </div>
+
+      <div class="filter-bar">
+        <div class="fb-row"><label class="fb-label" for="fCode">Train or flight</label><input class="inp code-inp" id="fCode" maxlength="12" autocomplete="off" placeholder="e.g. 6E 2134 or 12017"><button class="btn btn-ghost btn-sm" type="button" id="fCodeClear" hidden>Clear</button><span class="hint" style="margin:0">Find people on the same train or flight.</span></div>
+        <div class="fb-row"><span class="fb-label">Cab type</span><div class="chips" id="fCab"></div></div>
+        <div class="fb-row"><span class="fb-label">Departure</span><div class="chips" id="fSlot"></div><span class="fb-spacer"></span><button class="chip rose" type="button" id="fWomen" aria-pressed="false" data-ic="users">Women-only pools</button></div>
+      </div>
+
+      <div class="sec-head"><div><h2 class="sec-title" id="findCount">Available pools</h2><p class="sec-sub" id="findSub"></p></div><button class="btn btn-ghost btn-sm" type="button" data-act="notify" data-ic="bell">Get notified</button></div>
+      <div class="grid" id="findGrid"></div>
+    </section>
+
+    <!-- START -->
+    <section class="view" data-view="start" hidden aria-labelledby="startTitle">
+      <a class="back-link" href="#explore" data-ic="back">Explore</a>
+      <div class="page-head"><div><h1 class="page-title" id="startTitle" tabindex="-1">Start a cab pool</h1><p class="page-sub">Team up with verified students first. When the pool fills, book one cab together and split the fare the way your group agrees.</p></div></div>
+      <div class="start-layout">
+        <form class="form-card" id="startForm" novalidate>
+          <div class="fs">
+            <h2 class="fs-title" data-ic="pin">Route</h2>
+            <div class="route-pick">
+              <div><label class="flabel" for="sFrom">Pickup</label><div class="pp"><input class="inp" id="sFrom" placeholder="Search a place" maxlength="120"></div><div class="pp-addr" id="sFromAddr"></div></div>
+              <button class="swap-btn light" type="button" id="sSwap" aria-label="Swap pickup and drop-off"></button>
+              <div><label class="flabel" for="sTo">Drop-off</label><div class="pp"><input class="inp" id="sTo" placeholder="Search a place" maxlength="120"></div><div class="pp-addr" id="sToAddr"></div></div>
+            </div>
+            <div id="sMapBox" hidden><div class="map" id="sMap"></div></div>
+            <p class="hint" id="sRouteHint">Search any address, like a hostel gate, a PG or a station entrance.</p>
+          </div>
+          <div class="fs" style="margin-top:16px">
+            <h2 class="fs-title" data-ic="clock">Schedule</h2>
+            <div class="row2">
+              <div class="field"><label class="flabel" for="sDate">Date</label><input class="inp" type="date" id="sDate"></div>
+              <div class="field"><label class="flabel" for="sTime" id="sTimeLbl">Departure time</label><input class="inp" type="time" id="sTime"></div>
+            </div>
+            <div class="field" id="sTripField"><label class="flabel" for="sTrip">Train, bus or flight number (optional)</label><input class="inp" id="sTrip" maxlength="20" placeholder="e.g. 6E 2134 or 12017"><p class="hint trip-match" id="sTripMatch" hidden></p></div>
+          </div>
+          <div class="fs">
+            <h2 class="fs-title" data-ic="car">Cab and fare</h2>
+            <div class="cab-opts" role="radiogroup" aria-label="Cab type" id="sCab"></div>
+            <div class="row2">
+              <div class="field"><label class="flabel" for="sFare">Estimated total fare (optional)</label><div class="money"><span>₹</span><input class="inp" type="number" min="0" step="10" id="sFare" placeholder="e.g. 600"></div></div>
+              <div class="field"><label class="flabel" for="sBags">Luggage</label><select class="inp" id="sBags"><option value="light">Backpacks only</option><option value="one" selected>1 bag each</option><option value="two">2+ bags each</option></select></div>
+            </div>
+            <div class="split-note"><span data-ic="users"></span><span>No automatic split. Your group agrees on who pays what in the pool chat.</span></div>
+          </div>
+          <div class="fs" style="margin-top:16px">
+            <h2 class="fs-title" data-ic="flag">Stops along the way</h2>
+            <div class="stop-row"><input class="inp" id="sStop" maxlength="40" placeholder="e.g. Prem Nagar"><button class="btn btn-ghost" type="button" id="sStopAdd" data-ic="plus">Add</button></div>
+            <div class="stops" id="sStops"></div>
+          </div>
+          <div class="fs" style="margin-top:16px">
+            <h2 class="fs-title" data-ic="shield">Notes and safety</h2>
+            <div class="field"><label class="flabel" for="sNote">Message for co-riders</label><textarea class="inp" id="sNote" maxlength="200" placeholder="Meeting spot, luggage, how strict you are on time…"></textarea></div>
+            <div class="toggle-card"><div><b>Women only</b><small>Only women students can host and join women-only pools.</small></div><label class="switch"><span class="sr">Women only</span><input type="checkbox" id="sWomen"></label></div>
+            <p class="error" id="startErr" hidden></p>
+            <button class="btn btn-primary btn-block" type="submit" data-ic="spark">Publish pool</button>
+          </div>
+        </form>
+        <aside class="preview"><p class="preview-label">Live preview</p><div id="startPreview"></div></aside>
+      </div>
+    </section>
+
+    <!-- MY RIDES -->
+    <section class="view" data-view="rides" hidden aria-labelledby="ridesTitle">
+      <div class="page-head">
+        <div><h1 class="page-title" id="ridesTitle" tabindex="-1">My rides and pools</h1><p class="page-sub">Your pools, your co-riders, and what to do next.</p></div>
+        <div class="cta-row"><a class="btn btn-primary btn-find" href="#find" data-ic="search">Find new pool</a><a class="btn btn-clay" href="#start" data-ic="plus">Start a pool</a></div>
+      </div>
+      <div id="ridesBody"></div>
+    </section>
+
+    <!-- POOL CHAT -->
+    <section class="view" data-view="board" hidden aria-labelledby="boardTitle">
+      <div class="page-head"><div><h1 class="page-title" id="boardTitle" tabindex="-1">Pool chat</h1><p class="page-sub">Your pool’s private group: chat, contacts, fare plan and safety.</p></div></div>
+      <div id="boardBody"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="view" data-view="profile" hidden aria-labelledby="profileTitle">
+      <div class="page-head"><div><h1 class="page-title" id="profileTitle" tabindex="-1">Profile</h1><p class="page-sub">Your details, safety settings and ride history.</p></div></div>
+      <div id="profileBody"></div>
+    </section>
+
+    <!-- PRIVACY / TERMS -->
+    <section class="view" data-view="privacy" hidden aria-labelledby="privacyTitle"><div class="doc" id="privacyBody"></div></section>
+    <section class="view" data-view="terms" hidden aria-labelledby="termsTitle"><div class="doc" id="termsBody"></div></section>
+    <section class="view" data-view="contact" hidden aria-labelledby="contactTitle">
+      <a class="back-link" href="#explore" data-ic="back">Explore</a>
+      <div class="ct">
+        <div class="ct-main">
+          <span class="ct-eyebrow">Contact</span>
+          <h1 class="ct-title" id="contactTitle" tabindex="-1">Let’s <span class="ct-hl">talk.</span></h1>
+          <p class="ct-lede">Questions, bugs, safety worries or collaboration. We read every email.</p>
+          <a class="ct-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
+          <div class="ct-actions">
+            <a class="ct-btn solid" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us <span aria-hidden="true">→</span></a>
+            <button class="ct-btn dashed" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
+          </div>
+        </div>
+        <div class="ct-side">
+          <div class="ct-card"><b>Problem with a pool or a co-rider?</b><span>Open the pool’s chat, tap Safety and send a report. In an emergency, call 112.</span></div>
+          <div class="ct-card"><b>Want your details changed or removed?</b><span>Email us with your name and what to fix or delete.</span></div>
+          <div class="ct-card"><b>Ideas for new features?</b><span>Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer><div class="wrap"><p>Travel Saathi is an independent student project and isn’t affiliated with UPES.</p><p data-demo>Prototype: pools, people and phone numbers are samples, sign-in is simulated, and nothing leaves this page.</p><p class="foot-links"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms</a></p></div></footer>
+</main>
+
+<nav class="tabbar" aria-label="Main" id="tabNav"></nav>
+
+<!-- Sign in -->
+<dialog id="dlgSignin" aria-labelledby="siTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="siTitle">Sign in</h2><button class="dlg-x" type="button" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="dlg-body">
+    <div class="steps-dots" aria-hidden="true"><i id="sd1" class="on"></i><i id="sd2"></i><i id="sd3"></i></div>
+    <form id="siEmailForm" novalidate>
+      <div class="si-aris"><img src="aris-laptop.webp" alt="ARIS with a laptop" width="64" height="123"><p>Hi, I’m ARIS! Sign in with your UPES email and I’ll find you a ride.</p></div>
+      <div class="field"><label class="flabel" for="siEmail">UPES student email</label><input class="inp" id="siEmail" type="email" autocomplete="email" placeholder="yourname@stu.upes.ac.in"></div>
+      <p class="error" id="siEmailErr" hidden></p>
+      <div class="dlg-foot" style="justify-content:space-between;align-items:center"><button class="link-btn" type="button" id="siDemo" data-demo>Use a demo account</button><button class="btn btn-primary" type="submit">Send code</button></div>
+    </form>
+    <form id="siCodeForm" novalidate hidden>
+      <p class="hint" id="siCodeHint" style="margin:0 0 12px"></p>
+      <div class="field"><label class="flabel" for="siCode">Code from the email</label><input class="inp" id="siCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+      <p class="error" id="siCodeErr" hidden></p>
+      <div class="dlg-foot"><button class="btn btn-ghost" type="button" id="siBack">Use another email</button><button class="btn btn-primary" type="submit">Verify</button></div>
+      <p class="hint" style="margin:8px 0 0">Didn’t get it? <button class="link-btn" type="button" id="siResend">Send a new code</button></p>
+      <p class="proto" data-demo>Prototype: any 6 digits work.</p>
+    </form>
+    <form id="siProfileForm" novalidate hidden>
+      <p class="hint" id="siWho" style="margin:0 0 12px"></p>
+      <div class="field"><label class="flabel" for="siName">Your name, as co-riders will see it</label><input class="inp" id="siName" maxlength="30" placeholder="e.g. Priya S."></div>
+      <div class="field"><label class="flabel" for="siPhone">Phone number (WhatsApp)</label><input class="inp" id="siPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210"></div>
+      <p class="hint" style="margin:-6px 0 12px">So co-riders can reach you at the pickup point. It’s shown only to people in your pools, and only when you both turn on number sharing.</p>
+      <div class="row2">
+        <div class="field"><label class="flabel" for="siCampus">Campus</label><select class="inp" id="siCampus"><option value="bidholi">Bidholi</option><option value="kandholi">Kandoli</option></select></div>
+        <div class="field"><label class="flabel" for="siGender">Gender</label><select class="inp" id="siGender"><option value="woman">Woman</option><option value="man">Man</option><option value="other" selected>Prefer not to say</option></select></div>
+      </div>
+      <p class="hint" style="margin:-6px 0 12px">Gender is used only to let women host and join women-only pools.</p>
+      <label class="consent" for="siAgree"><input type="checkbox" id="siAgree"><span>I’m 18 or older, and I agree to the <button class="link-btn" type="button" data-doc="terms">Terms</button> and have read the <button class="link-btn" type="button" data-doc="privacy">Privacy policy</button>.</span></label>
+      <p class="error" id="siNameErr" hidden></p>
+      <div class="dlg-foot"><button class="btn btn-ghost" type="button" id="siRestart">Use another email</button><button class="btn btn-primary" type="submit">Finish</button></div>
+    </form>
+  </div>
+</div></dialog>
+
+<!-- Generic dialog -->
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="dlgTitle"></h2><button class="dlg-x" type="button" data-close aria-label="Close" data-ic="x"></button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</div></dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script>
+(function(){
+"use strict";
+/*@@include js/*.js@@*/})();
+</script>
+</body>
+</html>
