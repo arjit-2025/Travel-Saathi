@@ -3,11 +3,11 @@
 * text=auto eol=lf
 
 # Made by the tools, not written by hand: GitHub leaves them out of the language bar and folds them in pull requests.
-# (site/app.html and site/index.html are built from app/ and landing/ by tools/build.py; the maps and SCHEMA.md by build.py and schema.py.)
+# (site/app.html and site/index.html are built from src/app/ and src/landing/ by tools/build.py; the maps and SCHEMA.md by build.py and schema.py.)
 site/app.html linguist-generated=true
 site/index.html linguist-generated=true
-app/MAP.md linguist-generated=true
-landing/MAP.md linguist-generated=true
+src/app/MAP.md linguist-generated=true
+src/landing/MAP.md linguist-generated=true
 supabase/SCHEMA.md linguist-generated=true
 
 *.png binary

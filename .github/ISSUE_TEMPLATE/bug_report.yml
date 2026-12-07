@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting! Please don't include phone numbers, emails or other personal details.
-        For a security problem, email instead, as described in SECURITY.md.
+        For a security problem, email instead, as described in the security policy (.github/SECURITY.md).
   - type: textarea
     id: what
     attributes:

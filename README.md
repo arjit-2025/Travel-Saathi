@@ -23,13 +23,13 @@ How the pieces work together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | folder | what's inside |
 | --- | --- |
-| `app/` | The app in small pieces: `shell.html` (the page and its markup), `css/` and `js/`. [`app/MAP.md`](app/MAP.md) lists every piece and what it defines. |
-| `landing/` | The home page, the same way. |
-| `site/` | The website as it is served. `app.html` and `index.html` are built from `app/` and `landing/`: never edit them by hand. |
+| `src/app/` | The app in small pieces: `shell.html` (the page and its markup), `css/` and `js/`. [`src/app/MAP.md`](src/app/MAP.md) lists every piece and what it defines. |
+| `src/landing/` | The home page, the same way. |
+| `site/` | The website as it is served. `app.html` and `index.html` are built from `src/app/` and `src/landing/`: never edit them by hand. |
 | `supabase/` | [`SCHEMA.md`](supabase/SCHEMA.md) (the database today, in plain words), `updates/` (every database change, in order) and `functions/` (the Edge Functions). |
 | `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, and the browser checks in `tests/`. |
 | `docs/` | How the app works, and the owner's setup guide. |
-| `.github/` | Automatic checks for every pull request, and forms for issues and pull requests. |
+| `.github/` | The [contributor guide](.github/CONTRIBUTING.md) and [security policy](.github/SECURITY.md), automatic checks for every pull request, and forms for issues and pull requests. |
 
 ## Try it on your computer
 
@@ -55,7 +55,7 @@ Then open http://localhost:8000. It runs with sample data, so you can try every 
 
 ## Contributing
 
-Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you find a security problem, please report it privately as described in [SECURITY.md](SECURITY.md).
+Ideas, bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](.github/CONTRIBUTING.md). If you find a security problem, please report it privately as described in [SECURITY.md](.github/SECURITY.md).
 
 ## License
 

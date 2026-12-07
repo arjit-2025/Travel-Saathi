@@ -63,7 +63,7 @@ def main():
             return str(e).splitlines()[0][:240]
 
     # 2. JavaScript: each piece on its own (precise file and line), then each page and preview as a whole
-    for f in sorted(list((ROOT / "app" / "js").glob("*.js")) + list((ROOT / "landing" / "js").glob("*.js"))):
+    for f in sorted(list((ROOT / "src" / "app" / "js").glob("*.js")) + list((ROOT / "src" / "landing" / "js").glob("*.js"))):
         err = compiles(build.read(f))
         say(err is None, "%s%s" % (f.relative_to(ROOT).as_posix(), "" if err is None else ": " + err))
     pages = [ROOT / "site" / "app.html", ROOT / "site" / "index.html"] + sorted((ROOT / "previews").glob("*.html"))

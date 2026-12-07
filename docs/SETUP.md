@@ -1,9 +1,9 @@
 # Running Travel Saathi: the owner's setup guide
 
-This guide is for whoever runs the live site: the Supabase project, Vercel and the email service. Contributors don't need it; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+This guide is for whoever runs the live site: the Supabase project, Vercel and the email service. Contributors don't need it; see [CONTRIBUTING.md](../.github/CONTRIBUTING.md).
 
 Where things are:
-- The website is in `site/`. Its `app.html` and `index.html` are built from `app/` and `landing/` with `tools/build.py`.
+- The website is in `site/`. Its `app.html` and `index.html` are built from `src/app/` and `src/landing/` with `tools/build.py`.
 - Database files (`supabase-setup.sql`, `supabase-update-N.sql`) are in `supabase/updates/`, and the email and notification functions (`send-emails.ts`, `send-push.ts`) in `supabase/functions/`.
 - What the database holds today is described in [supabase/SCHEMA.md](../supabase/SCHEMA.md).
 
@@ -218,7 +218,7 @@ In Vercel, open the project, then **Settings**, then **Domains**. Click **Edit**
 
 ## Updating the site
 
-1. Change the pieces in `app/` or `landing/` (see [CONTRIBUTING.md](../CONTRIBUTING.md)), then run `tools/build.py`, `tools/check.py` and `tools/test.py`.
+1. Change the pieces in `src/app/` or `src/landing/` (see [CONTRIBUTING.md](../.github/CONTRIBUTING.md)), then run `tools/build.py`, `tools/check.py` and `tools/test.py`.
 2. Commit and push to `main`. Vercel updates the live site by itself.
 3. Pull requests from contributors run the same checks on GitHub automatically. Merge one only when its checks are green.
 4. Database updates are never run automatically: you run each new `supabase/updates/supabase-update-N.sql` yourself, as in the sections above.

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Travel Saathi build: glue the small files in app/ and landing/ back into site/app.html and site/index.html.
+"""Travel Saathi build: glue the small files in src/app/ and src/landing/ back into site/app.html and site/index.html.
 
-    python tools/build.py                 build site/app.html and site/index.html, refresh app/MAP.md and landing/MAP.md
+    python tools/build.py                 build site/app.html and site/index.html, refresh src/app/MAP.md and src/landing/MAP.md
     python tools/build.py --check         only report whether site/ matches the pieces (exit code 1 if not)
     python tools/build.py --previews --app-version 35 --app-url URL --landing-version 32 --landing-url URL
                                           also write the claude.ai preview copies into previews/ (demo data, no maps, no analytics)
@@ -18,7 +18,7 @@ import argparse, pathlib, re, shutil, sys, zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-PAGES = [("app", "app.html"), ("landing", "index.html")]
+PAGES = [("src/app", "app.html"), ("src/landing", "index.html")]
 MARKER = re.compile(r"/\*@@include (.+?)@@\*/")
 
 ANALYTICS = ('<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->\n'

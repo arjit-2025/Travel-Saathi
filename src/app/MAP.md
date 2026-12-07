@@ -1,4 +1,4 @@
-# app/ (builds site/app.html) map
+# src/app/ (builds site/app.html) map
 
 Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in this order into the page.
 

@@ -1,4 +1,4 @@
-# landing/ (builds site/index.html) map
+# src/landing/ (builds site/index.html) map
 
 Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in this order into the page.
 

@@ -20,16 +20,16 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
 
 ## 2. Find your way around
 
-- [`CLAUDE.md`](CLAUDE.md) is a one-page map of where everything is and the rules. It's written for AI coding assistants, but it works for people too.
-- [`app/MAP.md`](app/MAP.md) lists every piece of the app with the functions and variables it defines.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains how the app works.
-- [`supabase/SCHEMA.md`](supabase/SCHEMA.md) describes the database.
+- [`CLAUDE.md`](../CLAUDE.md) is a one-page map of where everything is and the rules. It's written for AI coding assistants, but it works for people too.
+- [`src/app/MAP.md`](../src/app/MAP.md) lists every piece of the app with the functions and variables it defines.
+- [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) explains how the app works.
+- [`supabase/SCHEMA.md`](../supabase/SCHEMA.md) describes the database.
 
 ## 3. Make a change
 
 1. **Run it:** `py tools/serve.py`, then open http://localhost:8000. It uses sample data and rebuilds the pages on every reload, so your edits show straight away.
-2. **Edit the pieces** in `app/` or `landing/`. Never edit `site/app.html` or `site/index.html`, which are built.
-   - A new feature goes in its own new file with a free number, for example `app/js/185-badges.js` and `app/css/155-badges.css`. Pieces are joined in file-name order.
+2. **Edit the pieces** in `src/app/` or `src/landing/`. Never edit `site/app.html` or `site/index.html`, which are built.
+   - A new feature goes in its own new file with a free number, for example `src/app/js/185-badges.js` and `src/app/css/155-badges.css`. Pieces are joined in file-name order.
    - All app pieces share one scope, so they can use each other's functions. Code that runs straight away must come after the code it uses.
    - Pass anything a student typed through `esc()` before it goes into HTML.
    - Use the one shared pop-up box (`openDialog()`, `closeDialog()`), and don't open anything while `dialogBusy()` is true.
@@ -38,16 +38,16 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
    - `py tools/build.py` joins the pieces into `site/`.
    - `py tools/check.py` finds syntax errors in the pages, the functions and the SQL, and notices hand edits to built files.
    - `py tools/test.py` runs the browser checks in headless Chrome or Edge.
-   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
+   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
 4. **Open a pull request** with the pieces and the rebuilt `site/` files. GitHub runs the same build, check and test steps, and a green tick means they passed. Fill in the checklist in the pull request form.
 
 ## Database changes
 
-Never edit an old file in `supabase/updates/`. Add a new `supabase-update-N.sql` (the steps are at the top of [`supabase/SCHEMA.md`](supabase/SCHEMA.md)) and explain it in your pull request. The owner reviews it and runs it on the live database. Until then the app must keep working, so check the update's flag with `featureKnown("flag")` before using it.
+Never edit an old file in `supabase/updates/`. Add a new `supabase-update-N.sql` (the steps are at the top of [`supabase/SCHEMA.md`](../supabase/SCHEMA.md)) and explain it in your pull request. The owner reviews it and runs it on the live database. Until then the app must keep working, so check the update's flag with `featureKnown("flag")` before using it.
 
 ## Rules
 
-- **No secrets.** The Supabase key in `app/js/000-config.js` is the public key and is meant to be there. Never commit a service-role key, API key or password.
+- **No secrets.** The Supabase key in `src/app/js/000-config.js` is the public key and is meant to be there. Never commit a service-role key, API key or password.
 - **No real student data** in examples, tests or screenshots.
 - **Keep it free:** no paid services, and no libraries that need an account.
 - **Ask first** before big changes: open an issue so we can agree on the idea.

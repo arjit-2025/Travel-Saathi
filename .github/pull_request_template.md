@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] I edited the pieces in `app/` or `landing/`, not `site/app.html` or `site/index.html`
+- [ ] I edited the pieces in `src/app/` or `src/landing/`, not `site/app.html` or `site/index.html`
 - [ ] I ran `tools/build.py` and committed the rebuilt `site/` files
 - [ ] `tools/check.py` and `tools/test.py` pass (GitHub's checks are green)
 - [ ] New behaviour has a check in `tools/tests/app-scenarios.js`

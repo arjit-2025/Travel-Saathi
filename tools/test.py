@@ -69,7 +69,7 @@ def make_test_copy(folder):
     parts += ['get %s(){ return typeof %s !== "undefined" ? %s : undefined; }, set %s(v){ %s = v; }' % (n, n, n, n, n) for n in HOOK_VARIABLES]
     hook = "window.__ts = {" + ", ".join(parts) + "};"
     if not HOOK_LINE.search(t):
-        sys.exit("test: the test hook line (window.__ts, in app/js/490-live-startup.js) was not found")
+        sys.exit("test: the test hook line (window.__ts, in src/app/js/490-live-startup.js) was not found")
     t = HOOK_LINE.sub(lambda m: hook, t, count=1)
     scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
     t = t.replace("</body>", "<script>\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)

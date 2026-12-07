@@ -5,7 +5,7 @@
     py tools/serve.py --live       the real site, talking to the real database (signing in needs a UPES email)
     py tools/serve.py --port 8080  another port
 
-The two pages are rebuilt from app/ and landing/ on every reload, so your edits show straight away.
+The two pages are rebuilt from src/app/ and src/landing/ on every reload, so your edits show straight away.
 site/ itself isn't changed: run tools/build.py before you commit. Stop with Ctrl+C.
 """
 import argparse, functools, http.server, pathlib, re, sys
@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build  # noqa: E402
 
-PAGES = {"/": ("landing", "index.html"), "/index.html": ("landing", "index.html"), "/app.html": ("app", "app.html")}
+PAGES = {"/": ("src/landing", "index.html"), "/index.html": ("src/landing", "index.html"), "/app.html": ("src/app", "app.html")}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

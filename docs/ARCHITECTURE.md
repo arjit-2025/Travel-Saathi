@@ -31,12 +31,12 @@ flowchart LR
 
 ## The two pages
 
-- **`index.html`, the home page.** A static page: hero, how it works (a scroll story where a cab drives from UPES to the city), safety promises, contact. Built from `landing/`.
-- **`app.html`, the app.** Everything else, in one page with "hash" addresses: `#explore`, `#find`, `#start`, `#rides`, `#board` (pool chat), `#profile`, `#privacy`, `#terms` and `#contact`. A shared pool link is `app.html#pool=ID`. Built from `app/`.
+- **`index.html`, the home page.** A static page: hero, how it works (a scroll story where a cab drives from UPES to the city), safety promises, contact. Built from `src/landing/`.
+- **`app.html`, the app.** Everything else, in one page with "hash" addresses: `#explore`, `#find`, `#start`, `#rides`, `#board` (pool chat), `#profile`, `#privacy`, `#terms` and `#contact`. A shared pool link is `app.html#pool=ID`. Built from `src/app/`.
 
 ## Inside the app
 
-**Building.** `app/shell.html` holds the page: header, empty sections for each view, the dialogs. The code is one script made of the pieces in `app/js`, joined in file-name order inside a single function, so all pieces share one scope. The styles are `app/css`, joined the same way. `tools/build.py` writes the result to `site/app.html`.
+**Building.** `src/app/shell.html` holds the page: header, empty sections for each view, the dialogs. The code is one script made of the pieces in `src/app/js`, joined in file-name order inside a single function, so all pieces share one scope. The styles are `src/app/css`, joined the same way. `tools/build.py` writes the result to `site/app.html`.
 
 **State.** A few shared objects hold everything on screen:
 
@@ -69,7 +69,7 @@ flowchart LR
 - **Places and maps** (`110-places-maps`): address search with Photon and a draggable pin on an OpenStreetMap map (Leaflet), loaded only when needed. If they're unreachable, students pick from a list of common places.
 - **Pictures for sharing** (`150-story-image`, `180-wrapped`): story-sized images drawn on a canvas in the browser, with a QR code that opens the pool or the site.
 - **Saathi Wrapped** (`180-wrapped`): each student's year in shared rides, from the `my_rides()` database function, which only returns the student's own rides.
-- **Home page story** (`landing/js/story.js`): the cab follows the scroll. On phones it drives down a road beside the steps. With animations off, the finished picture shows.
+- **Home page story** (`src/landing/js/story.js`): the cab follows the scroll. On phones it drives down a road beside the steps. With animations off, the finished picture shows.
 
 ## Security
 
