@@ -1222,15 +1222,6 @@ const pools = [
   mk({from:spot("Bidholi"), to:spot("Rishikesh"), time:inMin(1500), cab:"suv", host:"u8", members:["u8","u4","u6"], fare:2200, bags:"light", note:"Weekend trip. Leaving from the main gate."})
 ];
 
-const activity = [
-  {who:"u2", text:"started a pool from Jolly Grant Airport", at:new Date(now0-300*MIN)},
-  {who:"u13", text:"joined a pool to the railway station", at:new Date(now0-90*MIN)},
-  {who:"u7", text:"filled a pool to Jolly Grant Airport", at:new Date(now0-200*MIN)},
-  {who:"u14", text:"joined a women-only pool", at:new Date(now0-120*MIN)},
-  {who:"u1", text:"started a pool to ISBT Dehradun", at:new Date(now0-40*MIN)},
-  {who:"u4", text:"is arriving on an overnight train", at:new Date(now0-25*MIN)}
-];
-
 const state = {
   womenMode:false, exploreChip:"all",
   find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, hidden:false, code:""},
@@ -1471,7 +1462,7 @@ function poolCard(p, opts){
   const past = !opts.preview && isDeparted(p), e = ends(p), f = free(p), c = cap(p);
   const st = opts.preview ? (f===0 ? "full" : "open") : poolStatus(p);
   const t = fmt12(p.time).split(" ");
-  const status = st==="departed" ? '<span class="seats-pill past">Left '+ago(p.time)+'</span>'
+  const status = st==="departed" ? '<span class="seats-pill past" data-left="'+p.time.getTime()+'">Left '+ago(p.time)+'</span>'
     : st==="full" ? '<span class="seats-pill full">Full</span>'
     : '<span class="seats-pill'+(f===1?" low":"")+'">'+f+(f===1?" seat":" seats")+' left</span>';
   const price = p.fare
@@ -1487,7 +1478,7 @@ function poolCard(p, opts){
   const host = p.host==="me" ? "You’re hosting" : "Hosted by "+esc(firstName(p.host));
   let actions;
   if (opts.preview) actions = '<button class="btn btn-primary btn-sm" type="button" disabled>Join pool</button>';
-  else if (past) actions = '<span class="past-btn">'+ic("clock",15)+'Left '+ago(p.time)+'</span>';
+  else if (past) actions = '<span class="past-btn">'+ic("clock",15)+'<span data-left="'+p.time.getTime()+'">Left '+ago(p.time)+'</span></span>';
   else if (isMember(p)) actions = '<a class="btn btn-soft btn-sm" href="#board" data-board="'+p.id+'">'+ic("chat",15)+(p.host==="me"?"Your pool · open chat":"Joined · open chat")+'</a>';
   else if (f===0) actions = '<button class="btn btn-soft btn-sm" type="button" disabled>Pool is full</button>';
   else if (p.women && me && !canWomen()) actions = '<button class="btn btn-ghost btn-sm" type="button" data-act="womencheck">Women only</button>';
@@ -1502,6 +1493,9 @@ function poolCard(p, opts){
     '<div class="pc-foot"><div class="riders">'+stack+'<div class="pc-who">'+status+'<small>'+host+'</small></div></div></div>'+
     '<div class="pc-actions">'+actions+shareBtn+'</div></article>';
 }
+/* "Left 5 min ago" keeps up with the clock: the minute timer (990-boot) moves these words along
+   instead of redrawing whole pages (v39). */
+function tickLeftWords(){ $$("[data-left]").forEach(el => { el.textContent = "Left " + ago(new Date(+el.dataset.left)); }); }
 function emptyState(icon, title, text, buttons){
   return '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async"><h3>'+title+'</h3><p>'+text+'</p><div class="cta-row">'+(buttons||"")+'</div></div>';
 }
@@ -1915,7 +1909,6 @@ function publishPool(){
   if (LIVE.on){ livePublish(d, fail); return; }
   const p = mk(Object.assign(d, {host:"me", members:["me"], shareMe:!!me.shareDefault, messages:[{type:"sys", text:"You started this pool. Share it to fill seats faster.", at:new Date()}]}));
   pools.push(p);
-  activity.push({who:"me", text:"started a pool to "+ends(p)[1].name, at:new Date()});
   $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
   state.boardPool = p.id;
   go("board");
@@ -1959,7 +1952,6 @@ function doJoin(p){
   if (LIVE.on){ liveJoin(p); return; }
   p.members.push("me"); p.shareMe = !!me.shareDefault;
   p.messages.push({type:"sys", text:me.name+" joined the pool.", at:new Date()});
-  activity.push({who:"me", text:"joined a pool to "+ends(p)[1].name, at:new Date()});
   const full = free(p)===0;
   if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); notify("Your pool to "+ends(p)[1].name+" is full. Book the cab together.", "board", p.id); }
   state.boardPool = p.id;
@@ -2167,14 +2159,15 @@ function sharePool(p, opts){
       const thumb = $("#shThumb", body), story = $("#shStory", body), save = $("#shSave", body);
       const fileName = "travel-saathi-pool-" + fmtDay(p.time).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png";
       const saved = () => toast(isPhone() ? "Story image saved. Open Instagram, add to your story and pick it from your gallery." : "Story image saved. Send it to your phone and post it as your story.");
+      const mine = dlgTicket;  // this box's ticket: a picture that is ready after the box was closed or replaced is dropped
       makeStory(p).then(b => {
-        if (!document.body.contains(thumb)) return;
+        if (!dialogIs(mine)) return;
         if (!b){ thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; return; }
         blob = b; thumbUrl = URL.createObjectURL(b);
         thumb.innerHTML = '<img alt="Story image for this pool, with a QR code that opens it">';
         thumb.firstChild.src = thumbUrl;
         story.disabled = false; save.disabled = false;
-      }, () => { if (document.body.contains(thumb)) thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; });
+      }, () => { if (dialogIs(mine)) thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; });
       story.addEventListener("click", () => {
         if (!blob) return;
         const file = new File([blob], fileName, {type:"image/png"});
@@ -2685,7 +2678,6 @@ function simulateJoin(p){
     const who = pool[Math.floor(Math.random()*pool.length)];
     p.members.push(who);
     p.messages.push({type:"sys", text:nm(who)+" joined the pool.", at:new Date()});
-    activity.push({who:who, text:"joined a pool to "+ends(p)[1].name, at:new Date()});
     const full = free(p)===0;
     if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); }
     notify(nm(who)+" joined your pool to "+ends(p)[1].name+".", "board", p.id);
@@ -3530,10 +3522,6 @@ async function liveLoad(){
   });
 
   pools.length = 0; fresh.forEach(p => pools.push(p));
-  activity.length = 0;
-  rows.slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 8).forEach(r => {
-    activity.push({who:K(r.host_id), text:"started a pool to " + rowEnd(r, "to").name, at:new Date(r.created_at)});
-  });
 
   // what changed since last time, for the bell and the unread dot
   const lastRead = readMap();
@@ -3831,7 +3819,7 @@ async function initLive(){
     });
     liveWatch();
   } catch(e){
-    if (LIVE_FALLBACK === "error"){ pools.length = 0; activity.length = 0; setMode("down"); liveRetry(); }
+    if (LIVE_FALLBACK === "error"){ pools.length = 0; setMode("down"); liveRetry(); }
     else setMode("demo");
   }
   clearTimeout(guard); done();
@@ -3847,10 +3835,13 @@ async function initLive(){
 hydrateIcons(document);
 $("#fSwap").innerHTML = ic("swap",18); $("#sSwap").innerHTML = ic("swap",18);
 route();
-let lastOpen = openPools().length;
+/* Every minute: redraw the page when the number of open pools changed or a new day began ("Tomorrow" becomes
+   "Today"); otherwise just move the time words along: "Left 5 min ago" and the greeting (v39). */
+let lastOpen = openPools().length, lastDay = dayKey(new Date());
 setInterval(() => {
-  const n = openPools().length;
-  if (n !== lastOpen){ lastOpen = n; if (state.view!=="board" && state.view!=="start") renderView(); }
+  const n = openPools().length, day = dayKey(new Date());
+  if (n !== lastOpen || day !== lastDay){ lastOpen = n; lastDay = day; if (state.view!=="board" && state.view!=="start") renderView(); }
+  else { tickLeftWords(); const g = $("#greet"); if (g) g.textContent = greeting(); }
   scheduleDeparture();
 }, 60000);
 scheduleDeparture();

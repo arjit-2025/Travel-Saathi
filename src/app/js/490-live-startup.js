@@ -26,7 +26,7 @@ async function initLive(){
     });
     liveWatch();
   } catch(e){
-    if (LIVE_FALLBACK === "error"){ pools.length = 0; activity.length = 0; setMode("down"); liveRetry(); }
+    if (LIVE_FALLBACK === "error"){ pools.length = 0; setMode("down"); liveRetry(); }
     else setMode("demo");
   }
   clearTimeout(guard); done();

@@ -12,6 +12,9 @@
       go.setAttribute("href", base + "#find-" + from.value + "-" + to.value + (when.value ? "-" + when.value : ""));
     };
     from.addEventListener("change", paint); to.addEventListener("change", paint); when.addEventListener("change", paint);
+    /* A browser that reloads this page on Back puts the student's last picks back into the boxes after this script
+       has run, so paint again when the page shows and on every tap: the link always matches the boxes. */
+    window.addEventListener("pageshow", paint); go.addEventListener("click", paint);
     paint();
   }
 

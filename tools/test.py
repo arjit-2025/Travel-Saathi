@@ -37,7 +37,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderRush", "renderProfile",
-                  "renderExplore", "toast", "makeStory", "makeWrapImage"]
+                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
                   "ridesCache", "rushDir", "rushShown", "sharedPool", "dlgTicket"]
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
@@ -210,6 +210,17 @@ def landing_checks(b, folder, wanted):
         s = p.ev(story)
         R = {"finishedPicture": "is-static" in s["cls"] and "is-live" not in s["cls"] and s["cta"] == "1"}
         results.append(report("storyStill", R, p.errors)); p.close()
+    if any(w in "homeSearchBack" for w in wanted) or not wanted:
+        # v39: a browser that reloads the home page on Back puts the student's picks back into the boxes;
+        # the Search link must match the boxes, whatever they show. (Pages opened from files are always reloaded.)
+        p = b.page(url, 1280, 800); p.wait_loaded()
+        p.ev('var t=document.getElementById("hsTo"); t.value="airport"; t.dispatchEvent(new Event("change")); 1')
+        p.ev('location.href = "aris-peace.webp"; 1'); time.sleep(1.5)
+        p.ev("history.back(); 1"); time.sleep(2.0)
+        match = ('(function(){var f=document.getElementById("hsFrom").value, t=document.getElementById("hsTo").value, '
+                 'w=document.getElementById("hsWhen").value; return document.getElementById("hsGo").getAttribute("href")'
+                 '.slice(-("#find-"+f+"-"+t+(w?"-"+w:"")).length) === "#find-"+f+"-"+t+(w?"-"+w:"");})()')
+        results.append(report("homeSearchBack", {"linkMatchesBoxes": p.ev(match)}, p.errors)); p.close()
     return results
 
 

@@ -33,7 +33,6 @@ function doJoin(p){
   if (LIVE.on){ liveJoin(p); return; }
   p.members.push("me"); p.shareMe = !!me.shareDefault;
   p.messages.push({type:"sys", text:me.name+" joined the pool.", at:new Date()});
-  activity.push({who:"me", text:"joined a pool to "+ends(p)[1].name, at:new Date()});
   const full = free(p)===0;
   if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); notify("Your pool to "+ends(p)[1].name+" is full. Book the cab together.", "board", p.id); }
   state.boardPool = p.id;

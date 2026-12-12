@@ -61,7 +61,6 @@ function publishPool(){
   if (LIVE.on){ livePublish(d, fail); return; }
   const p = mk(Object.assign(d, {host:"me", members:["me"], shareMe:!!me.shareDefault, messages:[{type:"sys", text:"You started this pool. Share it to fill seats faster.", at:new Date()}]}));
   pools.push(p);
-  activity.push({who:"me", text:"started a pool to "+ends(p)[1].name, at:new Date()});
   $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
   state.boardPool = p.id;
   go("board");

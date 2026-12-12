@@ -78,10 +78,6 @@ async function liveLoad(){
   });
 
   pools.length = 0; fresh.forEach(p => pools.push(p));
-  activity.length = 0;
-  rows.slice().sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 8).forEach(r => {
-    activity.push({who:K(r.host_id), text:"started a pool to " + rowEnd(r, "to").name, at:new Date(r.created_at)});
-  });
 
   // what changed since last time, for the bell and the unread dot
   const lastRead = readMap();

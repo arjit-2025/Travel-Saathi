@@ -5,7 +5,7 @@ function poolCard(p, opts){
   const past = !opts.preview && isDeparted(p), e = ends(p), f = free(p), c = cap(p);
   const st = opts.preview ? (f===0 ? "full" : "open") : poolStatus(p);
   const t = fmt12(p.time).split(" ");
-  const status = st==="departed" ? '<span class="seats-pill past">Left '+ago(p.time)+'</span>'
+  const status = st==="departed" ? '<span class="seats-pill past" data-left="'+p.time.getTime()+'">Left '+ago(p.time)+'</span>'
     : st==="full" ? '<span class="seats-pill full">Full</span>'
     : '<span class="seats-pill'+(f===1?" low":"")+'">'+f+(f===1?" seat":" seats")+' left</span>';
   const price = p.fare
@@ -21,7 +21,7 @@ function poolCard(p, opts){
   const host = p.host==="me" ? "You’re hosting" : "Hosted by "+esc(firstName(p.host));
   let actions;
   if (opts.preview) actions = '<button class="btn btn-primary btn-sm" type="button" disabled>Join pool</button>';
-  else if (past) actions = '<span class="past-btn">'+ic("clock",15)+'Left '+ago(p.time)+'</span>';
+  else if (past) actions = '<span class="past-btn">'+ic("clock",15)+'<span data-left="'+p.time.getTime()+'">Left '+ago(p.time)+'</span></span>';
   else if (isMember(p)) actions = '<a class="btn btn-soft btn-sm" href="#board" data-board="'+p.id+'">'+ic("chat",15)+(p.host==="me"?"Your pool · open chat":"Joined · open chat")+'</a>';
   else if (f===0) actions = '<button class="btn btn-soft btn-sm" type="button" disabled>Pool is full</button>';
   else if (p.women && me && !canWomen()) actions = '<button class="btn btn-ghost btn-sm" type="button" data-act="womencheck">Women only</button>';
@@ -36,6 +36,9 @@ function poolCard(p, opts){
     '<div class="pc-foot"><div class="riders">'+stack+'<div class="pc-who">'+status+'<small>'+host+'</small></div></div></div>'+
     '<div class="pc-actions">'+actions+shareBtn+'</div></article>';
 }
+/* "Left 5 min ago" keeps up with the clock: the minute timer (990-boot) moves these words along
+   instead of redrawing whole pages (v39). */
+function tickLeftWords(){ $$("[data-left]").forEach(el => { el.textContent = "Left " + ago(new Date(+el.dataset.left)); }); }
 function emptyState(icon, title, text, buttons){
   return '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async"><h3>'+title+'</h3><p>'+text+'</p><div class="cta-row">'+(buttons||"")+'</div></div>';
 }

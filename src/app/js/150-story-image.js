@@ -169,14 +169,15 @@ function sharePool(p, opts){
       const thumb = $("#shThumb", body), story = $("#shStory", body), save = $("#shSave", body);
       const fileName = "travel-saathi-pool-" + fmtDay(p.time).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".png";
       const saved = () => toast(isPhone() ? "Story image saved. Open Instagram, add to your story and pick it from your gallery." : "Story image saved. Send it to your phone and post it as your story.");
+      const mine = dlgTicket;  // this box's ticket: a picture that is ready after the box was closed or replaced is dropped
       makeStory(p).then(b => {
-        if (!document.body.contains(thumb)) return;
+        if (!dialogIs(mine)) return;
         if (!b){ thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; return; }
         blob = b; thumbUrl = URL.createObjectURL(b);
         thumb.innerHTML = '<img alt="Story image for this pool, with a QR code that opens it">';
         thumb.firstChild.src = thumbUrl;
         story.disabled = false; save.disabled = false;
-      }, () => { if (document.body.contains(thumb)) thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; });
+      }, () => { if (dialogIs(mine)) thumb.innerHTML = "<span>Couldn’t make the image. Use WhatsApp or Copy link.</span>"; });
       story.addEventListener("click", () => {
         if (!blob) return;
         const file = new File([blob], fileName, {type:"image/png"});

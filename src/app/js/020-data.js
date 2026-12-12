@@ -117,15 +117,6 @@ const pools = [
   mk({from:spot("Bidholi"), to:spot("Rishikesh"), time:inMin(1500), cab:"suv", host:"u8", members:["u8","u4","u6"], fare:2200, bags:"light", note:"Weekend trip. Leaving from the main gate."})
 ];
 
-const activity = [
-  {who:"u2", text:"started a pool from Jolly Grant Airport", at:new Date(now0-300*MIN)},
-  {who:"u13", text:"joined a pool to the railway station", at:new Date(now0-90*MIN)},
-  {who:"u7", text:"filled a pool to Jolly Grant Airport", at:new Date(now0-200*MIN)},
-  {who:"u14", text:"joined a women-only pool", at:new Date(now0-120*MIN)},
-  {who:"u1", text:"started a pool to ISBT Dehradun", at:new Date(now0-40*MIN)},
-  {who:"u4", text:"is arriving on an overnight train", at:new Date(now0-25*MIN)}
-];
-
 const state = {
   womenMode:false, exploreChip:"all",
   find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, hidden:false, code:""},

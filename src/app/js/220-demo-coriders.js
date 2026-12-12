@@ -32,7 +32,6 @@ function simulateJoin(p){
     const who = pool[Math.floor(Math.random()*pool.length)];
     p.members.push(who);
     p.messages.push({type:"sys", text:nm(who)+" joined the pool.", at:new Date()});
-    activity.push({who:who, text:"joined a pool to "+ends(p)[1].name, at:new Date()});
     const full = free(p)===0;
     if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); }
     notify(nm(who)+" joined your pool to "+ends(p)[1].name+".", "board", p.id);

@@ -181,4 +181,37 @@
     if (back){ back.click(); await h.wait(200); }
     R.comingBackTab = T.rushDir === "back" && !!document.querySelector('#rush .rush-card.back');
   };
+
+  /* ---------- in-between states found on 13 Dec 2026 (v39) ---------- */
+  /* A story picture that is ready after its share box was closed is dropped, not kept in memory. */
+  S.shareClosedEarly = async (T, R, h) => {
+    signIn(T); T.go("explore"); await h.wait(300);
+    const make = URL.createObjectURL; let made = 0;
+    URL.createObjectURL = function(x){ made++; return make.call(URL, x); };
+    try {
+      const share = () => document.querySelector('#exploreGrid [data-act="share"]');
+      R.shareButton = !!share(); if (!share()) return;
+      share().click(); await h.wait(50);
+      R.boxOpened = document.getElementById("dlg").open;
+      T.closeDialog();
+      share().click();  // a second box: its picture must still arrive, and be the only one made
+      for (let i = 0; i < 100 && !document.querySelector("#shThumb img"); i++) await h.wait(100);
+      R.openBoxGetsPicture = !!document.querySelector("#shThumb img");
+      await h.wait(1500);
+      R.closedBoxPictureDropped = made === 1;
+      T.closeDialog();
+    } finally { URL.createObjectURL = make; }
+  };
+  /* "Left 5 min ago" moves with the clock without redrawing the page. */
+  S.timeWords = async (T, R, h) => {
+    T.state.exploreChip = "left"; T.go("explore"); await h.wait(300);
+    const el = document.querySelector("#exploreGrid [data-left]");
+    R.cardsMarked = !!el;
+    if (el){
+      el.dataset.left = String(Date.now() - 3 * 3600000);
+      T.tickLeftWords();
+      R.wordsMoved = el.textContent === "Left 3 h ago";
+    }
+    T.state.exploreChip = "all";
+  };
 })();
