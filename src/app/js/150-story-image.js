@@ -1,4 +1,4 @@
-/* ---------- Story image: 1080 x 1920, with a big QR code that opens the pool ---------- */
+/* ---------- Story images: 1080 x 1920, with a big QR code that opens the pool (new look v36) ---------- */
 let qrLoading = null;
 function loadQr(){
   if (window.qrcode) return Promise.resolve(window.qrcode);
@@ -21,105 +21,125 @@ function fitText(x, t, maxW, size, min, font){
   while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
   return t + "…";
 }
-async function makeStory(p){
-  const SANS = '"Bricolage Grotesque",system-ui,sans-serif', MONO = '"B612 Mono",ui-monospace,monospace';
-  try { await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('700 30px "B612 Mono"'), document.fonts.load('400 30px "B612 Mono"')]); } catch(e){}
-  const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
-  const C = {cobalt:"#1F4BFF", deep:"#1238E0", ink:"#0A1033", sand:"#F2E6D6", gold:"#F4B13B", lime:"#D4FF2A", pink:"#FF4FA3", clay:"#E0745E"};
-  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
-  const x = c.getContext("2d"), e = ends(p), f = free(p), link = poolLink(p), accent = p.women ? C.pink : C.lime;
-  x.textBaseline = "alphabetic";
-
-  // background: cobalt, two big blobs, dot grid, a dashed "road"
-  x.fillStyle = C.cobalt; x.fillRect(0, 0, W, H);
-  x.fillStyle = C.deep; x.beginPath(); x.arc(W + 40, 300, 430, 0, 7); x.fill(); x.beginPath(); x.arc(-140, 1560, 420, 0, 7); x.fill();
-  x.fillStyle = "rgba(242,230,214,.12)";
-  for (let yy = 24; yy < H; yy += 48) for (let xx = 24; xx < W; xx += 48){ x.beginPath(); x.arc(xx, yy, 3.5, 0, 7); x.fill(); }
-
-  // sticker pill
-  const pillY = 180, pillT = p.women ? "TRAVEL SAATHI · WOMEN ONLY" : "TRAVEL SAATHI · CAB POOL";
-  x.font = "700 30px " + MONO; const pw = x.measureText(pillT).width + 64;
-  x.fillStyle = C.ink; rrect(x, 78, pillY + 8, pw, 70, 35); x.fill();
-  x.fillStyle = accent; rrect(x, 70, pillY, pw, 70, 35); x.fill(); x.lineWidth = 5; x.strokeStyle = C.ink; x.stroke();
-  x.fillStyle = C.ink; x.fillText(pillT, 102, pillY + 46);
-
-  // headline
-  x.font = "800 112px " + SANS; x.fillStyle = C.sand; x.fillText("who’s riding", 66, 385);
-  x.fillStyle = accent; x.fillText("with me?", 66, 495);
-
-  // ticket
-  const ty = 560, tw = 940, th = 560, tx = 70;
-  x.fillStyle = C.gold; rrect(x, tx + 16, ty + 16, tw, th, 44); x.fill();
-  x.fillStyle = C.ink; rrect(x, tx, ty, tw, th, 44); x.fill();
-  x.font = "700 28px " + MONO; x.fillStyle = C.gold; x.fillText("CAB POOL PASS · UPES", tx + 48, ty + 70);
-  const day = p.time.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"}).toUpperCase();
-  x.textAlign = "right"; x.fillText(day, tx + tw - 48, ty + 70); x.textAlign = "left";
-  // route rail
-  const railX = tx + 66;
-  x.strokeStyle = "rgba(242,230,214,.45)"; x.lineWidth = 6; x.setLineDash([14, 12]);
-  x.beginPath(); x.moveTo(railX, ty + 178); x.lineTo(railX, ty + 318); x.stroke(); x.setLineDash([]);
-  x.fillStyle = accent; x.beginPath(); x.arc(railX, ty + 160, 18, 0, 7); x.fill();
-  x.fillStyle = C.clay; x.beginPath(); x.arc(railX, ty + 336, 18, 0, 7); x.fill();
-  const nameX = tx + 112, nameW = tw - 112 - 48;
-  x.font = "400 26px " + MONO; x.fillStyle = "rgba(242,230,214,.7)"; x.fillText("PICKUP", nameX, ty + 128); x.fillText("DROP-OFF", nameX, ty + 304);
-  x.fillStyle = C.sand;
-  let t1 = fitText(x, e[0].name, nameW, 70, 42, "800 #px " + SANS); x.fillText(t1, nameX, ty + 194);
-  let t2 = fitText(x, e[1].name, nameW, 70, 42, "800 #px " + SANS); x.fillText(t2, nameX, ty + 370);
-  // perforation with notches
-  const py = ty + 420;
-  x.strokeStyle = "rgba(242,230,214,.35)"; x.lineWidth = 4; x.setLineDash([18, 14]);
-  x.beginPath(); x.moveTo(tx + 40, py); x.lineTo(tx + tw - 40, py); x.stroke(); x.setLineDash([]);
-  x.fillStyle = C.cobalt; x.beginPath(); x.arc(tx, py, 26, 0, 7); x.fill(); x.beginPath(); x.arc(tx + tw, py, 26, 0, 7); x.fill();
-  // time + seats
-  x.font = "400 26px " + MONO; x.fillStyle = "rgba(242,230,214,.7)"; x.fillText("LEAVES", tx + 48, py + 52);
-  x.font = "800 64px " + SANS; x.fillStyle = C.sand; x.fillText(fmt12(p.time), tx + 48, py + 116);
-  const seatT = f <= 0 ? "FULL" : f + (f === 1 ? " SEAT LEFT" : " SEATS LEFT");
-  x.font = "700 30px " + MONO; const sw = x.measureText(seatT).width + 52, sx = tx + tw - 48 - sw;
-  x.fillStyle = accent; rrect(x, sx, py + 38, sw, 64, 32); x.fill();
-  x.fillStyle = C.ink; x.fillText(seatT, sx + 26, py + 81);
-  x.font = "400 24px " + MONO; x.fillStyle = "rgba(242,230,214,.7)"; x.textAlign = "right";
-  x.fillText((CABS[p.cab] ? CABS[p.cab].name.toUpperCase() : "CAB") + (p.fare ? " · ≈" + rupees(p.fare) + " TOTAL" : " · SPLIT THE FARE"), tx + tw - 48, py + 128);
-  x.textAlign = "left";
-
-  // QR card
-  const qy = 1210, qs = 560, qx = 70;
-  x.fillStyle = C.ink; rrect(x, qx + 14, qy + 14, qs, qs, 40); x.fill();
-  x.fillStyle = "#FFFFFF"; rrect(x, qx, qy, qs, qs, 40); x.fill(); x.lineWidth = 6; x.strokeStyle = C.ink; x.stroke();
-  let qrOk = false;
+/* The look of both story pictures (v36, orange since v38): the brand orange, a soft light in one corner, a faint map grid, white cards, Geist. */
+const STORY = {brand:"#FF6719", ink:"#0B0D12", ink2:"#545966", ink3:"#6B7080", line:"#E6E8EC", gap:"#D5D8DE", green:"#0B7A3B", rose:"#9D174D", roseTint:"#FCE7F3"};
+const STORY_FONT = '"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+function storyFonts(){ return Promise.all(["700 120px", "600 60px", "500 32px"].map(f => document.fonts.load(f + ' "Geist"'))).catch(() => null); }
+function tracking(x, px){ if ("letterSpacing" in x) x.letterSpacing = px + "px"; }
+function storyBackdrop(x, W, H){
+  x.fillStyle = STORY.brand; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W, 0, 0, W, 0, 1100);
+  glow.addColorStop(0, "rgba(255,255,255,.20)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.07)";
+  for (let g = 72; g < W; g += 72) x.fillRect(g, 0, 2, H);
+  for (let g = 72; g < H; g += 72) x.fillRect(0, g, W, 2);
+}
+/* The logo and name at the top, with an optional label on the right. */
+function storyBrand(x, W, label){
+  x.fillStyle = "#FFFFFF"; rrect(x, 70, 128, 76, 76, 20); x.fill();
+  x.strokeStyle = STORY.brand; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath(); x.moveTo(89, 166); x.lineTo(122, 166); x.moveTo(110, 152); x.lineTo(124, 166); x.lineTo(110, 180); x.stroke();
+  x.fillStyle = "#FFFFFF"; x.font = "600 44px " + STORY_FONT; tracking(x, -1); x.fillText("Travel Saathi", 168, 182); tracking(x, 0);
+  if (label){
+    x.font = "600 32px " + STORY_FONT; const pw = x.measureText(label.text).width + 56;
+    x.fillStyle = label.bg; rrect(x, W - 70 - pw, 134, pw, 64, 32); x.fill();
+    x.fillStyle = label.fg; x.fillText(label.text, W - 70 - pw + 28, 177);
+  }
+}
+function storyHeadline(x, a, b){
+  x.fillStyle = "#FFFFFF"; x.font = "700 124px " + STORY_FONT; tracking(x, -5);
+  x.fillText(a, 64, 392); x.fillText(b, 64, 516); tracking(x, 0);
+}
+/* A white card with a soft shadow. */
+function storyCard(x, X, Y, w, h, r){
+  x.save(); x.shadowColor = "rgba(11,13,18,.30)"; x.shadowBlur = 70; x.shadowOffsetY = 28;
+  x.fillStyle = "#FFFFFF"; rrect(x, X, Y, w, h, r); x.fill(); x.restore();
+}
+/* The QR code on a white card, with a label and an arrow above it. Without the QR library it writes the address instead. */
+function storyQr(x, qr, link, X, Y, size, label){
+  x.fillStyle = "#FFFFFF"; x.font = "600 46px " + STORY_FONT; tracking(x, -1); x.fillText(label, X, Y - 34);
+  const ax = X + x.measureText(label).width + 36, ay = Y - 52; tracking(x, 0);
+  x.strokeStyle = "#FFFFFF"; x.lineWidth = 6; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath(); x.moveTo(ax, ay - 17); x.lineTo(ax, ay + 17); x.moveTo(ax - 14, ay + 3); x.lineTo(ax, ay + 17); x.lineTo(ax + 14, ay + 3); x.stroke();
+  storyCard(x, X, Y, size, size, 40);
   if (qr){
     try {
       const q = qr(0, "M"); q.addData(link); q.make();
-      const n = q.getModuleCount(), cell = Math.floor((qs - 100) / n), size = cell * n, ox = qx + (qs - size) / 2, oy = qy + (qs - size) / 2;
-      x.fillStyle = C.ink;
+      const n = q.getModuleCount(), cell = Math.floor((size - 80) / n), s = cell * n, ox = X + Math.round((size - s) / 2), oy = Y + Math.round((size - s) / 2);
+      x.fillStyle = STORY.ink;
       for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
-      qrOk = true;
+      return;
     } catch(err){}
   }
-  if (!qrOk){
-    x.fillStyle = C.ink; x.font = "800 44px " + SANS; x.fillText("Open:", qx + 40, qy + 120);
-    x.font = "700 30px " + MONO; const words = link.replace(/^https?:\/\//, "").match(/.{1,26}/g) || [];
-    words.forEach((w, i) => x.fillText(w, qx + 40, qy + 190 + i * 46));
+  x.fillStyle = STORY.ink; x.font = "600 40px " + STORY_FONT; x.fillText("Open:", X + 40, Y + 110);
+  x.font = "500 30px " + STORY_FONT;
+  (link.replace(/^https?:\/\//, "").match(/.{1,22}/g) || []).forEach((w, i) => x.fillText(w, X + 40, Y + 170 + i * 44));
+}
+/* ARIS at the bottom right, saying something in a white bubble. */
+function storyAris(x, aris, W, H, h, words){
+  if (!aris) return;
+  const aw = aris.width * h / aris.height, ax = W - 36 - aw, ay = H - 16 - h;
+  if (words){
+    x.font = "600 48px " + STORY_FONT; const bw = x.measureText(words).width + 64, bh = 92, bx = ax - bw + 70, by = ay - 40;
+    storyCard(x, bx, by, bw, bh, 46);
+    x.fillStyle = "#FFFFFF"; x.beginPath(); x.moveTo(bx + bw - 92, by + bh - 6); x.lineTo(bx + bw - 34, by + bh + 34); x.lineTo(bx + bw - 46, by + bh - 6); x.closePath(); x.fill();
+    x.fillStyle = STORY.ink; x.fillText(words, bx + 32, by + 62);
   }
-  // "scan to join" sticker, tilted
-  x.save(); x.translate(qx + 40, qy - 58); x.rotate(-0.05);
-  x.font = "800 40px " + SANS; const st = "scan to join ↓", stw = x.measureText(st).width + 52;
-  x.fillStyle = C.ink; rrect(x, 6, 6, stw, 66, 33); x.fill();
-  x.fillStyle = C.gold; rrect(x, 0, 0, stw, 66, 33); x.fill(); x.lineWidth = 4; x.strokeStyle = C.ink; x.stroke();
-  x.fillStyle = C.ink; x.fillText(st, 26, 46); x.restore();
+  x.drawImage(aris, ax, ay, aw, h);
+}
+function storyFooter(x){
+  x.fillStyle = "#FFFFFF"; x.font = "600 40px " + STORY_FONT; tracking(x, -1); x.fillText("travelsaathi.site", 70, 1840); tracking(x, 0);
+  x.fillStyle = "#FFFFFF"; x.font = "500 28px " + STORY_FONT; x.fillText("Cab pools for UPES students", 70, 1882);
+}
+async function makeStory(p){
+  await storyFonts();
+  const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), e = ends(p), f = free(p), n = cap(p), F = STORY_FONT;
+  x.textBaseline = "alphabetic";
+  storyBackdrop(x, W, H);
+  storyBrand(x, W, p.women ? {text:"Women only", bg:STORY.roseTint, fg:STORY.rose} : null);
+  storyHeadline(x, "Who’s riding", "with me?");
 
-  // ARIS + speech bubble
-  if (aris){
-    const ah = 620, aw = aris.width * ah / aris.height, ax = W - 30 - aw, ay = 1910 - ah;
-    x.fillStyle = C.sand; rrect(x, ax - 30, ay - 120, 300, 96, 48); x.fill(); x.lineWidth = 5; x.strokeStyle = C.ink; x.stroke();
-    x.beginPath(); x.moveTo(ax + 120, ay - 26); x.lineTo(ax + 150, ay + 6); x.lineTo(ax + 168, ay - 26); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = C.sand; x.fillRect(ax + 116, ay - 30, 56, 8);
-    x.fillStyle = C.ink; x.font = "800 50px " + SANS; x.textAlign = "center"; x.fillText("hop in!", ax + 120, ay - 56); x.textAlign = "left";
-    x.drawImage(aris, ax, ay, aw, ah);
+  // the pool, as a white card: day and time, fare, route, seats
+  const cx = 70, cy = 590, cw = 940, L = cx + 60, R = cx + cw - 60;
+  storyCard(x, cx, cy, cw, 572, 48);
+  const day = p.time.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"}), hm = fmt12(p.time).split(" ");
+  x.fillStyle = STORY.ink3; x.font = "500 34px " + F; x.fillText(day, L, cy + 96);
+  x.fillStyle = STORY.ink; x.font = "600 108px " + F; tracking(x, -4); x.fillText(hm[0], L, cy + 206);
+  const tw = x.measureText(hm[0]).width; tracking(x, 0);
+  x.fillStyle = STORY.ink3; x.font = "600 40px " + F; x.fillText((hm[1] || "").toUpperCase(), L + tw + 14, cy + 206);
+  x.textAlign = "right";
+  if (p.fare){
+    x.fillStyle = STORY.ink; x.font = "600 64px " + F; x.fillText(rupees(p.fare), R, cy + 150);
+    x.fillStyle = STORY.ink3; x.font = "500 30px " + F; x.fillText("total · ≈ " + rupees(Math.round(p.fare / n)) + " each", R, cy + 198);
+  } else {
+    x.fillStyle = STORY.ink2; x.font = "500 32px " + F; x.fillText("Fare agreed", R, cy + 150); x.fillText("in the pool chat", R, cy + 194);
   }
+  x.textAlign = "left";
+  const r1 = cy + 320, r2 = cy + 420, nameX = L + 66, nameW = R - nameX;
+  x.strokeStyle = STORY.brand; x.lineWidth = 8; x.beginPath(); x.arc(L + 18, r1 - 20, 14, 0, 7); x.stroke();
+  x.fillStyle = STORY.line; x.fillRect(L + 15, r1 + 8, 6, r2 - r1 - 62);
+  x.fillStyle = STORY.ink; rrect(x, L + 4, r2 - 34, 28, 28, 7); x.fill();
+  x.fillText(fitText(x, e[0].name, nameW, 58, 38, "600 #px " + F), nameX, r1);
+  x.fillText(fitText(x, e[1].name, nameW, 58, 38, "600 #px " + F), nameX, r2);
+  x.fillStyle = STORY.line; x.fillRect(L, cy + 472, R - L, 3);
+  const taken = Math.max(0, n - f), sy = cy + 524;
+  for (let i = 0; i < n; i++){
+    const sx = L + 26 + i * 44;
+    x.beginPath(); x.arc(sx, sy, 26, 0, 7);
+    if (i < taken){ x.fillStyle = STORY.brand; x.fill(); x.lineWidth = 5; x.strokeStyle = "#FFFFFF"; x.stroke(); }
+    else { x.fillStyle = "#FFFFFF"; x.fill(); x.setLineDash([7, 6]); x.lineWidth = 3; x.strokeStyle = STORY.gap; x.stroke(); x.setLineDash([]); }
+  }
+  x.font = "600 36px " + F; x.fillStyle = f > 0 ? STORY.green : STORY.ink3;
+  x.fillText(f <= 0 ? "Full" : f + (f === 1 ? " seat left" : " seats left"), L + (n - 1) * 44 + 76, sy + 13);
+  x.textAlign = "right"; x.fillStyle = STORY.ink3; x.font = "500 32px " + F;
+  x.fillText(CABS[p.cab] ? CABS[p.cab].name : "Cab", R, sy + 12); x.textAlign = "left";
 
-  // footer
-  x.font = "700 34px " + MONO; x.fillStyle = C.sand; x.fillText("travelsaathi.site", 70, 1850);
-  x.font = "400 24px " + MONO; x.fillStyle = "rgba(242,230,214,.75)"; x.fillText("split the cab, not the vibe ✦ UPES students", 70, 1890);
+  storyQr(x, qr, poolLink(p), 70, 1290, 440, "Scan to join");
+  storyAris(x, aris, W, H, 660, "Hop in!");
+  storyFooter(x);
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 function saveBlob(blob, name){

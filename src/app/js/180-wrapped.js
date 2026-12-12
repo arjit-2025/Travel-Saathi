@@ -59,7 +59,7 @@ async function renderWrapEntry(){
   if (!document.body.contains(box)) return;
   if (!s){ box.innerHTML = ""; return; }
   const winter = [11, 0].indexOf(new Date().getMonth()) >= 0;
-  box.innerHTML = '<button class="wrap-entry" type="button" data-wrap-open><img src="aris-peace.webp" alt="" width="54" height="114"><span class="t"><small>'+(winter ? "SAATHI WRAPPED " + s.year : "YOUR " + s.year + " SO FAR")+'</small><b>Your year in shared rides</b><em>'+s.rides+(s.rides === 1 ? " ride" : " rides")+' · '+kg(s.co2)+' CO₂ saved</em></span>'+ic("arrow",20)+'</button>';
+  box.innerHTML = '<button class="wrap-entry" type="button" data-wrap-open><img src="aris-peace.webp" alt="" width="54" height="114"><span class="t"><small>'+(winter ? "Saathi Wrapped " + s.year : "Your " + s.year + " so far")+'</small><b>Your year in shared rides</b><em>'+s.rides+(s.rides === 1 ? " ride" : " rides")+' · '+kg(s.co2)+' CO₂ saved</em></span>'+ic("arrow",20)+'</button>';
   $("[data-wrap-open]", box).addEventListener("click", () => openWrap(s));
 }
 function openWrap(s){
@@ -104,16 +104,16 @@ function renderWrap(){
   const bars = '<div class="wrap-bars">'+[0, 1, 2, 3].map(k => '<span class="'+(k <= i ? "on" : "")+'"></span>').join("")+'</div>';
   const x = '<button class="wrap-x" type="button" data-wrap-close aria-label="Close">'+ic("x",22)+'</button>';
   let card;
-  if (i === 0) card = '<div class="wrap-card w0">'+bars+x+'<span class="wrap-kick">SAATHI WRAPPED '+s.year+'</span><h2 class="wrap-big">'+first+', your year on the road.</h2><p class="wrap-p">Every shared cab, every co-rider, every rupee you didn’t spend alone.</p><img class="wrap-aris" src="aris-peace.webp" alt="ARIS showing a peace sign"><span class="wrap-hint">TAP TO START →</span></div>';
+  if (i === 0) card = '<div class="wrap-card w0">'+bars+x+'<span class="wrap-kick">Saathi Wrapped '+s.year+'</span><h2 class="wrap-big">'+first+', your year on the road.</h2><p class="wrap-p">Every shared cab, every co-rider, every rupee you didn’t spend alone.</p><img class="wrap-aris" src="aris-peace.webp" alt="ARIS showing a peace sign"><span class="wrap-hint">Tap to start →</span></div>';
   else if (i === 1) card = '<div class="wrap-card w1">'+bars+x+'<p class="wrap-lead">This year you rode</p><h2 class="wrap-num">'+s.rides+(s.rides === 1 ? " time" : " times")+'</h2><div class="wrap-grid">'+
       '<div><b>'+s.km.toLocaleString("en-IN")+' km</b><small>shared with others</small></div>'+
       '<div><b class="lime">'+kg(s.co2)+'</b><small>CO₂ saved</small></div>'+
       (s.fares ? '<div><b class="gold">≈ '+rupees(s.money)+'</b><small>saved on fares</small></div>' : '')+
-      '<div><b class="pink">'+s.coriders+'</b><small>co-riders shared with</small></div></div><img class="wrap-aris2" src="aris-pointing.webp" alt=""><span class="wrap-hint">TAP FOR MORE →</span></div>';
-  else if (i === 2) card = '<div class="wrap-card w2">'+bars+x+(s.top ? '<div class="wrap-route"><small>YOUR TOP ROUTE</small><b>'+esc(s.top.route)+'</b><span>'+s.top.times+(s.top.times === 1 ? " time" : " times")+'</span></div>' : '')+
+      '<div><b class="pink">'+s.coriders+'</b><small>co-riders shared with</small></div></div><img class="wrap-aris2" src="aris-pointing.webp" alt=""><span class="wrap-hint">Tap for more →</span></div>';
+  else if (i === 2) card = '<div class="wrap-card w2">'+bars+x+(s.top ? '<div class="wrap-route"><small>Your top route</small><b>'+esc(s.top.route)+'</b><span>'+s.top.times+(s.top.times === 1 ? " time" : " times")+'</span></div>' : '')+
       (s.badges.length ? '<p class="wrap-lead">Badges you earned</p><div class="wrap-badges">'+s.badges.map(b => '<div>'+ic(b.icon,24)+'<span><b>'+esc(b.name)+'</b><small>'+esc(b.sub)+'</small></span></div>').join("")+'</div>'
                        : '<p class="wrap-lead">Ride more to earn badges like Night owl and Airport regular.</p>')+
-      '<img class="wrap-aris3" src="aris-laptop.webp" alt=""><span class="wrap-hint">TAP TO SHARE →</span></div>';
+      '<img class="wrap-aris3" src="aris-laptop.webp" alt=""><span class="wrap-hint">Tap to share →</span></div>';
   else card = '<div class="wrap-card w3">'+bars+x+'<p class="wrap-lead">Share your year</p><div class="wrap-shot">'+
       (wrapState.url ? '<img src="'+wrapState.url+'" alt="Your Saathi Wrapped story image">' : '<span>'+(wrapState.failed ? "Couldn’t make the image on this phone." : "Making your story…")+'</span>')+'</div>'+
       '<div class="wrap-btns"><button class="btn btn-ig" type="button" data-wrap-story'+(wrapState.blob ? "" : " disabled")+'>'+IG_ICON+'Share to story</button><button class="btn btn-ghost" type="button" data-wrap-save'+(wrapState.blob ? "" : " disabled")+'>Save image</button></div></div>';
@@ -131,60 +131,40 @@ function wrapShare(toStory){
   saveBlob(blob, name); saved();
 }
 async function makeWrapImage(s){
-  const SANS = '"Bricolage Grotesque",system-ui,sans-serif', MONO = '"B612 Mono",ui-monospace,monospace';
-  try { await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('700 30px "B612 Mono"'), document.fonts.load('400 30px "B612 Mono"')]); } catch(e){}
+  await storyFonts();
   const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
   const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
-  const x = c.getContext("2d"), C = {cobalt:"#1F4BFF", deep:"#1238E0", ink:"#0A1033", sand:"#F2E6D6", gold:"#F4B13B", lime:"#D4FF2A"};
-  x.fillStyle = C.cobalt; x.fillRect(0, 0, W, H);
-  x.fillStyle = C.deep; x.beginPath(); x.arc(W + 40, 300, 430, 0, 7); x.fill(); x.beginPath(); x.arc(-140, 1560, 420, 0, 7); x.fill();
-  x.fillStyle = "rgba(242,230,214,.12)";
-  for (let yy = 24; yy < H; yy += 48) for (let xx = 24; xx < W; xx += 48){ x.beginPath(); x.arc(xx, yy, 3.5, 0, 7); x.fill(); }
-  const pillT = "TRAVEL SAATHI · WRAPPED " + s.year;
-  x.font = "700 30px " + MONO; const pw = x.measureText(pillT).width + 64;
-  x.fillStyle = C.ink; rrect(x, 78, 188, pw, 70, 35); x.fill();
-  x.fillStyle = C.lime; rrect(x, 70, 180, pw, 70, 35); x.fill(); x.lineWidth = 5; x.strokeStyle = C.ink; x.stroke();
-  x.fillStyle = C.ink; x.fillText(pillT, 102, 226);
-  x.font = "800 118px " + SANS; x.fillStyle = C.sand; x.fillText("my year of", 66, 400);
-  x.fillStyle = C.lime; x.fillText("shared rides", 66, 520);
-  const rows = [[String(s.rides), s.rides === 1 ? "shared ride" : "shared rides"], [s.km.toLocaleString("en-IN") + " km", "together"], [kg(s.co2), "CO₂ saved"]];
-  if (s.fares) rows.push(["≈ " + rupees(s.money), "saved"]);
-  rows.push([String(s.coriders), "co-riders"]);
-  const bx = 70, by = 590, bw = 700, rowH = 92, bh = 44 + rows.length * rowH;
-  x.fillStyle = C.gold; rrect(x, bx + 14, by + 14, bw, bh, 36); x.fill();
-  x.fillStyle = C.ink; rrect(x, bx, by, bw, bh, 36); x.fill();
+  const x = c.getContext("2d"), F = STORY_FONT;
+  x.textBaseline = "alphabetic";
+  storyBackdrop(x, W, H);
+  storyBrand(x, W, {text:"Wrapped " + s.year, bg:"#FFFFFF", fg:"#C2410C"});
+  storyHeadline(x, "My year of", "shared rides");
+
+  // the numbers, one per row on a white card; CO₂ in green
+  const rows = [[String(s.rides), s.rides === 1 ? "shared ride" : "shared rides"], [s.km.toLocaleString("en-IN") + " km", "travelled together"], [kg(s.co2), "of CO₂ saved", true]];
+  if (s.fares) rows.push(["≈ " + rupees(s.money), "saved on fares"]);
+  rows.push([String(s.coriders), s.coriders === 1 ? "co-rider" : "co-riders"]);
+  const cx = 70, cy = 590, cw = 940, L = cx + 60, R = cx + cw - 60, rowH = 100, topH = s.top ? 158 : 0;
+  const ch = 36 + rows.length * rowH + topH + 36;
+  storyCard(x, cx, cy, cw, ch, 48);
   rows.forEach((r, i) => {
-    const yy = by + 86 + i * rowH;
-    x.font = "800 64px " + SANS; x.fillStyle = C.lime; x.fillText(r[0], bx + 40, yy);
-    const w = x.measureText(r[0]).width; x.font = "400 32px " + MONO; x.fillStyle = C.sand; x.fillText(r[1], bx + 40 + w + 22, yy);
+    const top = cy + 36 + i * rowH;
+    if (i){ x.fillStyle = STORY.line; x.fillRect(L, top, R - L, 2); }
+    x.font = "600 64px " + F; tracking(x, -2); x.fillStyle = r[2] ? STORY.green : STORY.ink; x.fillText(r[0], L, top + 72);
+    const w = x.measureText(r[0]).width; tracking(x, 0);
+    x.font = "500 32px " + F; x.fillStyle = STORY.ink3; x.fillText(r[1], L + w + 20, top + 72);
   });
-  let ty = by + bh + 92;
   if (s.top){
-    x.font = "700 28px " + MONO; x.fillStyle = C.lime; x.fillText("TOP ROUTE · " + s.top.times + (s.top.times === 1 ? " TIME" : " TIMES"), 70, ty);
-    x.fillStyle = C.sand; x.fillText(fitText(x, s.top.route, 900, 56, 34, "800 #px " + SANS), 70, ty + 66);
-    ty += 110;
+    const by = cy + 36 + rows.length * rowH + 8;
+    x.fillStyle = "#F3F4F6"; rrect(x, L - 20, by, R - L + 40, 150, 28); x.fill();
+    x.fillStyle = STORY.ink3; x.font = "500 30px " + F;
+    x.fillText("Your top route · " + s.top.times + (s.top.times === 1 ? " time" : " times"), L + 10, by + 56);
+    x.fillStyle = STORY.ink; x.fillText(fitText(x, s.top.route, R - L - 20, 48, 30, "600 #px " + F), L + 10, by + 116);
   }
-  const qs = 400, qx = 70, qy = Math.max(ty + 90, 1390);
-  x.fillStyle = C.ink; rrect(x, qx + 14, qy + 14, qs, qs, 40); x.fill();
-  x.fillStyle = "#FFFFFF"; rrect(x, qx, qy, qs, qs, 40); x.fill(); x.lineWidth = 6; x.strokeStyle = C.ink; x.stroke();
-  let qrOk = false;
-  if (qr){
-    try {
-      const q = qr(0, "M"); q.addData("https://travelsaathi.site"); q.make();
-      const n = q.getModuleCount(), cell = Math.floor((qs - 90) / n), size = cell * n, ox = qx + (qs - size) / 2, oy = qy + (qs - size) / 2;
-      x.fillStyle = C.ink;
-      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
-      qrOk = true;
-    } catch(err){}
-  }
-  if (!qrOk){ x.fillStyle = C.ink; x.font = "800 40px " + SANS; x.fillText("travelsaathi.site", qx + 30, qy + qs / 2); }
-  x.save(); x.translate(qx + 30, qy - 58); x.rotate(-0.05);
-  x.font = "800 38px " + SANS; const st = "ride with me ↓", stw = x.measureText(st).width + 52;
-  x.fillStyle = C.ink; rrect(x, 6, 6, stw, 64, 32); x.fill();
-  x.fillStyle = C.gold; rrect(x, 0, 0, stw, 64, 32); x.fill(); x.lineWidth = 4; x.strokeStyle = C.ink; x.stroke();
-  x.fillStyle = C.ink; x.fillText(st, 26, 45); x.restore();
-  if (aris){ const ah = 600, aw = aris.width * ah / aris.height; x.drawImage(aris, W - 40 - aw, 1880 - ah, aw, ah); }
-  x.font = "700 34px " + MONO; x.fillStyle = C.sand; x.fillText("travelsaathi.site", 70, 1858);
+
+  storyQr(x, qr, "https://travelsaathi.site", 70, Math.max(cy + ch + 130, 1420), 320, "Ride with me");
+  storyAris(x, aris, W, H, 600, null);
+  storyFooter(x);
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 

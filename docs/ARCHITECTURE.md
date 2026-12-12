@@ -31,7 +31,7 @@ flowchart LR
 
 ## The two pages
 
-- **`index.html`, the home page.** A static page: hero, how it works (a scroll story where a cab drives from UPES to the city), safety promises, contact. Built from `src/landing/`.
+- **`index.html`, the home page.** A static page: a hero with a route search (its Search button opens the app at `app.html#find-FROM-TO`, plus `-today` or `-tomorrow`), how it works (a scroll story where a cab drives from UPES to the city), safety, popular routes, FAQ and contact. Built from `src/landing/`.
 - **`app.html`, the app.** Everything else, in one page with "hash" addresses: `#explore`, `#find`, `#start`, `#rides`, `#board` (pool chat), `#profile`, `#privacy`, `#terms` and `#contact`. A shared pool link is `app.html#pool=ID`. Built from `src/app/`.
 
 ## Inside the app

@@ -139,6 +139,39 @@
     }
   };
 
+  /* ---------- links from the home page's search open Find with the route picked (v35) ---------- */
+  S.homeLinks = async (T, R, h) => {
+    const key = p => p ? p.key : null;
+    const tomorrow = new Date(Date.now() + 86400000);
+    const iso = tomorrow.getFullYear() + "-" + String(tomorrow.getMonth() + 1).padStart(2, "0") + "-" + String(tomorrow.getDate()).padStart(2, "0");
+    location.hash = "find-bidholi-isbt-tomorrow"; await h.wait(300);
+    R.opensFind = T.state.view === "find";
+    R.routePicked = key(T.state.find.from) === "bidholi" && key(T.state.find.to) === "isbt";
+    R.dayPicked = T.state.find.date === iso;
+    R.cleanAddress = location.hash === "#find";
+    location.hash = "explore"; await h.wait(200);
+    location.hash = "find-any-airport"; await h.wait(300);
+    R.anyStart = T.state.view === "find" && T.state.find.from === null && key(T.state.find.to) === "airport" && T.state.find.date === "";
+    location.hash = "find-isbt-isbt"; await h.wait(300);
+    R.sameEndsIgnored = key(T.state.find.from) === "isbt" && T.state.find.to === null;
+    location.hash = "find-mars-isbt"; await h.wait(300);
+    R.unknownGoesHome = T.state.view === "explore";
+  };
+
+  /* ---------- the story pictures draw at full size (v36) ---------- */
+  S.storyPictures = async (T, R, h) => {
+    signIn(T);
+    const size = blob => new Promise(res => {
+      if (!blob) return res(null);
+      const i = new Image(); i.onload = () => res(i.width + "x" + i.height); i.onerror = () => res(null); i.src = URL.createObjectURL(blob);
+    });
+    const open = T.pools.filter(x => !x.cancelled && !T.isDeparted(x));
+    R.poolPicture = (await size(await T.makeStory(open.find(x => !x.women)))) === "1080x1920";
+    const women = open.find(x => x.women);
+    R.womenPoolPicture = !women || (await size(await T.makeStory(women))) === "1080x1920";
+    R.wrappedPicture = (await size(await T.makeWrapImage(T.wrapStats(T.demoRides())))) === "1080x1920";
+  };
+
   /* ---------- going-home rush board (v33) ---------- */
   S.rush = async (T, R, h) => {
     T.go("explore"); await h.wait(300);

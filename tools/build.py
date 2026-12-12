@@ -24,12 +24,20 @@ MARKER = re.compile(r"/\*@@include (.+?)@@\*/")
 ANALYTICS = ('<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->\n'
              '<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>\n'
              '<script defer src="/_vercel/insights/script.js"></script>\n')
-HEAD_TAGS = ('<meta name="theme-color" content="#1F4BFF">\n'
+HEAD_TAGS = ('<meta name="theme-color" content="#FF6719">\n'
              '<link rel="manifest" href="/manifest.webmanifest">\n'
              '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
              '<meta name="apple-mobile-web-app-capable" content="yes">\n'
              '<meta name="mobile-web-app-capable" content="yes">\n'
              '<meta name="apple-mobile-web-app-title" content="Travel Saathi">\n')
+
+
+SEARCH_APP = ('<meta name="claude:search" content="A working demo of Travel Saathi, a cab-pooling web app for UPES students in Dehradun. '
+              'You search for a ride by destination, browse sample pools as cards, join one, start your own and chat with co-riders. '
+              'A clean white look with one orange accent, a top bar on laptops and a tab bar on phones. Like a carpool or ride-sharing app.">\n')
+SEARCH_LANDING = ('<meta name="claude:search" content="The home page of Travel Saathi, a cab-pooling site for UPES students in Dehradun. '
+                  'It explains how pooling a cab works with a scrolling story, safety points and a mascot, with buttons that open the app. '
+                  'A student website, like a startup landing page.">\n')
 
 
 def read(p):
@@ -57,9 +65,9 @@ def must(text, old, new, what):
 def app_preview(html, landing_url):
     """The app as a claude.ai preview: demo data, common places instead of maps, no analytics or install tags."""
     out = must(html, ANALYTICS, "", "analytics")
-    out = must(out, HEAD_TAGS, '<meta name="theme-color" content="#1F4BFF">\n', "install tags")
-    out = must(out, '<a href="index.html">← Home</a>', '<a href="%s" target="_blank" rel="noopener">← Home</a>' % landing_url, "home link")
-    out = must(out, "<title>Travel Saathi | Find or start a cab pool</title>", "<title>Travel Saathi</title>", "title")
+    out = must(out, HEAD_TAGS, '<meta name="theme-color" content="#FF6719">\n', "install tags")
+    out = must(out, '<a href="index.html">Home page</a>', '<a href="%s" target="_blank" rel="noopener">Home page</a>' % landing_url, "home link")
+    out = must(out, "<title>Travel Saathi | Find or start a cab pool</title>", "<title>Travel Saathi</title>\n" + SEARCH_APP.rstrip("\n"), "title")
     out = must(out, 'LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";', "demo data")
     out = must(out, 'const MAP_MODE = "osm";', 'const MAP_MODE = "off";', "maps off")
     return out
@@ -72,7 +80,7 @@ def landing_preview(html, app_url):
     i = html.find('<link rel="icon"')
     if i < 0:
         sys.exit("build: the icon link was not found in index.html")
-    out = '<title>Travel Saathi Home</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + html[html.index("\n", i) + 1:]
+    out = '<title>Travel Saathi Home</title>\n' + SEARCH_LANDING + '<meta name="claude:viewport-fit-sides" content="cover">\n' + html[html.index("\n", i) + 1:]
     out = must(out, ANALYTICS + "</head>\n<body>\n", "\n", "analytics and body tag")
     out = re.sub(r'href="app\.html#([\w-]+)"', lambda m: 'href="%s#%s" target="_blank" rel="noopener"' % (app_url, m.group(1)), out)
     out = must(out, "</body>\n</html>\n", "", "closing tags")

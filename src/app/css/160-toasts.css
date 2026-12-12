@@ -1,11 +1,14 @@
-/* ---------- Toasts & confetti ---------- */
-.toasts{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:70}
-@media (max-width:760px){.toasts{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
-.toast{background:var(--ink);color:var(--bg);padding:.7em .8em .7em 1.1em;border-radius:14px;font-weight:600;max-width:min(540px,100%);box-shadow:0 14px 34px -12px rgba(0,0,0,.5);animation:toastIn .28s ease-out;display:flex;align-items:center;gap:12px;pointer-events:auto}
-.toast button{border:0;background:var(--signal);color:#0A1033;font-weight:700;border-radius:9px;padding:.4em .75em;cursor:pointer;white-space:nowrap}
-@keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.confetti{position:fixed;width:9px;height:13px;border-radius:2px;pointer-events:none;z-index:90}
-
-footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--ink-2);font-size:.9rem}
-footer p{margin:0 0 4px}
-
+/* ---------- Toasts, confetti, loading ---------- */
+.toasts{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:70}
+@media (max-width:760px){.toasts{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+.toast{background:#0B0D12;color:#F3F4F6;padding:10px 10px 10px 16px;border-radius:12px;font-weight:500;font-size:.94rem;max-width:min(540px,100%);box-shadow:var(--shadow-pop);animation:toastIn .24s ease-out;display:flex;align-items:center;gap:12px;pointer-events:auto}
+:root[data-theme="dark"] .toast{background:#262A35}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .toast{background:#262A35}}
+.toast button{border:0;background:#FFFFFF;color:#0B0D12;font-weight:550;border-radius:8px;height:32px;padding:0 12px;cursor:pointer;white-space:nowrap}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.confetti{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:90}
+html.booting body > *{visibility:hidden}
+html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset:0;display:grid;place-items:center;font-weight:500;font-size:1rem;color:var(--ink-3)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}

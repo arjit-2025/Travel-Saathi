@@ -1,29 +1,55 @@
-/* Layout: one long scroll. Cobalt hero with a live boarding pass, a route tape, three promises, three steps, closing band. */
+/* ---------- Design system (home page v32, orange since v33): the same tokens as the app ----------
+   One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Colour only carries meaning. */
 :root{
-  --cobalt:#1F4BFF; --cobalt-deep:#0B23B8; --gold:#F4B13B; --clay:#E0745E; --sand:#F2E6D6; --navy:#0A1033;
-  --bg:#F2E6D6; --surface:#FFFBF5; --surface-2:#EFE6DA; --ink:#0A1033; --ink-2:#4A5378; --line:#D9CCBC;
-  --edge:#0A1033; --hard:#0A1033; --link:#1F4BFF; --ok:#1E7A4F;
-  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+  --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --ink:#0B0D12; --ink-2:#545966; --ink-3:#6B7080; --line:#E6E8EC; --line-2:#D5D8DE;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
+  --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
+  --dark:#0B0D12; --dark-line:#232733; --on-dark:#F3F4F6; --on-dark-2:#A1A6B5; --on-dark-accent:#FF8A4C;
+  --map:#FFF4ED; --map-grid:rgba(255,103,25,.08); --road:#FFFFFF; --road-edge:rgba(11,13,18,.14);
+  --shadow-1:0 1px 2px rgba(11,13,18,.06),0 1px 1px rgba(11,13,18,.04);
+  --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
+  --shadow-pop:0 30px 70px -24px rgba(11,13,18,.35),0 2px 8px rgba(11,13,18,.06);
+  --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
-    --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+    --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+    --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+    --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+    --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+    --dark:#11141B; --dark-line:#262A35;
+    --map:#17140F; --map-grid:rgba(255,170,120,.06); --road:#232836; --road-edge:rgba(0,0,0,.5);
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+    --shadow-pop:0 30px 70px -24px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4);
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
-  --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+  --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+  --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+  --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+  --dark:#11141B; --dark-line:#262A35;
+  --map:#17140F; --map-grid:rgba(255,170,120,.06); --road:#232836; --road-edge:rgba(0,0,0,.5);
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);
+  --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+  --shadow-pop:0 30px 70px -24px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4);
 }
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1.02rem;line-height:1.55;font-variation-settings:"opsz" 18}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.6;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+p{margin:0}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-variation-settings:"opsz" 96;letter-spacing:-.02em;text-wrap:balance;margin:0}
+button,select{font:inherit;color:inherit}
 .ic{display:block;flex:none}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px}
-
+.accent{color:var(--brand)}
+:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+@media (min-width:720px){.wrap{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}}

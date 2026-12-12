@@ -30,7 +30,7 @@ async function initLive(){
     else setMode("demo");
   }
   clearTimeout(guard); done();
-  renderTop(); renderView(); if (boardReady) renderDeparture(false);
+  renderTop(); renderView();
   sharedReady = true; openSharedPool();
   phoneCheck();
   pushInit();

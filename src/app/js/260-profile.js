@@ -14,7 +14,8 @@ function renderProfile(){
       '<div class="dlg-foot"><button class="btn btn-ghost btn-sm" type="button" id="pfCancel">Cancel</button><button class="btn btn-primary btn-sm" type="submit">Save profile</button></div></form>'
     :
     '<dl class="kv"><dt>Campus</dt><dd>'+PLACES[me.campus].en+'</dd><dt>Email</dt><dd>'+esc(me.email)+'</dd><dt>Phone</dt><dd>'+(me.phone?esc(me.phone):'<span style="color:var(--ink-2)">Not added</span>')+'</dd><dt>Gender</dt><dd>'+genderTxt+'</dd><dt>Age</dt><dd>18+ confirmed</dd><dt>Emergency contact</dt><dd>'+(me.emergency?esc(me.emergency.name):'<span style="color:var(--ink-2)">Not added</span>')+'</dd></dl>'+
-    '<button class="btn btn-ghost btn-sm btn-block" type="button" id="pfEdit">'+ic("edit",15)+'Edit profile</button>';
+    '<button class="btn btn-ghost btn-sm btn-block" type="button" id="pfEdit">'+ic("edit",15)+'Edit profile</button>'+
+    '<button class="btn btn-soft btn-sm btn-block pf-signout" type="button" id="pfSignOut">'+ic("logout",15)+'Sign out</button>';
   body.innerHTML =
     '<div class="profile-layout">'+
       '<div>'+
@@ -70,7 +71,7 @@ function renderProfile(){
       if (LIVE.on){ liveSaveProfile(vals); return; }
       Object.assign(me, vals); if (me.gender!=="woman") state.womenMode = false;
       state.editingProfile = false; renderTop(); renderProfile(); toast("Profile saved."); });
-  } else $("#pfEdit").addEventListener("click", () => { state.editingProfile = true; renderProfile(); });
+  } else { $("#pfEdit").addEventListener("click", () => { state.editingProfile = true; renderProfile(); }); $("#pfSignOut").addEventListener("click", signOut); }
   const ss = $("#sosSave"); if (ss) ss.addEventListener("click", () => { const n = $("#sosName").value.trim(), ph = $("#sosPhone").value.trim(); if (!n || !ph){ toast("Add a name and a phone number."); return; } const old = me.emergency; me.emergency = {name:n, phone:ph}; renderProfile(); if (LIVE.on) liveSavePrefs({emergency_name:n, emergency_phone:ph}, "Emergency contact added.", () => { me.emergency = old; }); else toast("Emergency contact added."); });
   const sr = $("#sosRemove"); if (sr) sr.addEventListener("click", () => { const old = me.emergency; me.emergency = null; renderProfile(); if (LIVE.on) liveSavePrefs({emergency_name:null, emergency_phone:null}, "Emergency contact removed.", () => { me.emergency = old; }); });
 }

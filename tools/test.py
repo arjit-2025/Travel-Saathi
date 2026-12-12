@@ -37,7 +37,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderRush", "renderProfile",
-                  "renderExplore", "toast"]
+                  "renderExplore", "toast", "makeStory", "makeWrapImage"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
                   "ridesCache", "rushDir", "rushShown", "sharedPool", "dlgTicket"]
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
@@ -213,12 +213,56 @@ def landing_checks(b, folder, wanted):
     return results
 
 
+SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"woman", '
+           'phone:"+91 90000 00000", adult:true}); 1')
+
+
 def screenshots(b, folder):
+    """Whole-page pictures of each screen, signed in with a test student, on a phone and a laptop."""
     out = pathlib.Path(tempfile.mkdtemp(prefix="ts-shots-"))
-    pages = [("explore", 390, 844), ("find", 390, 844), ("start", 390, 844), ("rides", 390, 844), ("profile", 390, 844), ("explore", 1280, 800), ("profile", 1280, 800)]
+    pages = [(v, w, h) for v in ("explore", "find", "start", "rides", "board", "profile") for (w, h) in ((390, 844), (1280, 800))]
     for view, w, h in pages:
-        p = b.page((folder / "test.html").as_uri() + "?s=none#" + view, w, h); p.wait_loaded(); time.sleep(0.8)
-        p.shot(out / ("app-%s-%d.png" % (view, w))); p.close()
+        p = b.page((folder / "test.html").as_uri() + "?s=none#explore", w, h); p.wait_loaded(); time.sleep(0.6)
+        p.ev(SIGN_IN); p.ev('window.__ts.go("%s"); 1' % view); time.sleep(1.0)
+        p.ev("window.scrollTo(0, 0); 1"); time.sleep(0.2)
+        height = min(int(p.ev("document.documentElement.scrollHeight") or h), 7000)
+        data = p.call("Page.captureScreenshot", format="png", captureBeyondViewport=True,
+                      clip={"x": 0, "y": 0, "width": w, "height": height, "scale": 1})["data"]
+        (out / ("app-%s-%d.png" % (view, w))).write_bytes(base64.b64decode(data)); p.close()
+    # Pop-up boxes (join, share) and dark mode, at the size of the screen
+    extras = [("join", 'document.querySelector(\'[data-act="join"]\').click()'),
+              ("share", 'document.querySelector(\'[data-act="share"]\').click()'),
+              ("dark", 'document.documentElement.setAttribute("data-theme","dark")')]
+    join_then = ('document.querySelector(\'[data-act="join"]\').click(); setTimeout(function(){ document.getElementById("confirmJoin").click(); '
+                 'setTimeout(function(){ window.__ts.go("%s"); window.scrollTo(0, 0); }, 2500); }, 300)')
+    extras += [("chat", join_then % "board"), ("next-ride", join_then % "explore")]
+    for name, js in extras:
+        for w, h in ((390, 844), (1280, 800)):
+            p = b.page((folder / "test.html").as_uri() + "?s=none#explore", w, h); p.wait_loaded(); time.sleep(0.6)
+            p.ev(SIGN_IN); time.sleep(3.2)  # let the welcome toast go
+            p.ev(js + "; 1"); time.sleep(4.0 if "confirmJoin" in js else 1.2)
+            p.shot(out / ("app-%s-%d.png" % (name, w))); p.close()
+    # The two story pictures students share: a pool (and a women-only pool) and Saathi Wrapped
+    p = b.page((folder / "test.html").as_uri() + "?s=none#explore", 390, 844); p.wait_loaded(); time.sleep(0.6)
+    p.ev(SIGN_IN)
+    to_data = "(%s).then(function(b){return new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b);});})"
+    open_pool = "window.__ts.pools.find(function(x){return !x.cancelled && !window.__ts.isDeparted(x) && %s;})"
+    for name, js in (("story-pool", "window.__ts.makeStory(%s)" % (open_pool % "!x.women")),
+                     ("story-pool-women", "window.__ts.makeStory(%s)" % (open_pool % "x.women")),
+                     ("story-wrapped", "window.__ts.makeWrapImage(window.__ts.wrapStats(window.__ts.demoRides()))")):
+        data = p.ev(to_data % js)
+        if data:
+            (out / ("%s.png" % name)).write_bytes(base64.b64decode(data.split(",", 1)[1]))
+    p.close()
+    # The whole home page (animations off, so the story shows its finished picture), light and dark
+    for w, h in ((390, 844), (1280, 800)):
+        for theme in ("light", "dark"):
+            p = b.page((folder / "index.html").as_uri(), w, h, reduce=True); p.wait_loaded(); time.sleep(0.8)
+            p.ev('document.documentElement.setAttribute("data-theme", "%s"); window.scrollTo(0, 0); 1' % theme); time.sleep(0.3)
+            height = min(int(p.ev("document.documentElement.scrollHeight") or h), 9000)
+            data = p.call("Page.captureScreenshot", format="png", captureBeyondViewport=True,
+                          clip={"x": 0, "y": 0, "width": w, "height": height, "scale": 1})["data"]
+            (out / ("home-%s-%d.png" % (theme, w))).write_bytes(base64.b64decode(data)); p.close()
     for frac, w, h in [(0.0, 1280, 800), (0.5, 1280, 800), (0.95, 1280, 800), (0.0, 390, 844)]:
         p = b.page((folder / "index.html").as_uri(), w, h); p.wait_loaded()
         p.ev("(function(p){var s=document.getElementById('how');var top=s.getBoundingClientRect().top+scrollY;window.scrollTo({top:top+p*Math.max(0,s.offsetHeight-innerHeight),behavior:'instant'});return 1})(%s)" % frac)

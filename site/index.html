@@ -14,285 +14,357 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Travel Saathi: Going the same way? Share the cab. travelsaathi.site">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1F4BFF">
+<meta name="theme-color" content="#FF6719">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Travel Saathi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4BFF'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF6719'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=B612+Mono:wght@400;700&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one long scroll. Cobalt hero with a live boarding pass, a route tape, three promises, three steps, closing band. */
+/* ---------- Design system (home page v32, orange since v33): the same tokens as the app ----------
+   One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Colour only carries meaning. */
 :root{
-  --cobalt:#1F4BFF; --cobalt-deep:#0B23B8; --gold:#F4B13B; --clay:#E0745E; --sand:#F2E6D6; --navy:#0A1033;
-  --bg:#F2E6D6; --surface:#FFFBF5; --surface-2:#EFE6DA; --ink:#0A1033; --ink-2:#4A5378; --line:#D9CCBC;
-  --edge:#0A1033; --hard:#0A1033; --link:#1F4BFF; --ok:#1E7A4F;
-  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+  --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --ink:#0B0D12; --ink-2:#545966; --ink-3:#6B7080; --line:#E6E8EC; --line-2:#D5D8DE;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
+  --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
+  --dark:#0B0D12; --dark-line:#232733; --on-dark:#F3F4F6; --on-dark-2:#A1A6B5; --on-dark-accent:#FF8A4C;
+  --map:#FFF4ED; --map-grid:rgba(255,103,25,.08); --road:#FFFFFF; --road-edge:rgba(11,13,18,.14);
+  --shadow-1:0 1px 2px rgba(11,13,18,.06),0 1px 1px rgba(11,13,18,.04);
+  --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
+  --shadow-pop:0 30px 70px -24px rgba(11,13,18,.35),0 2px 8px rgba(11,13,18,.06);
+  --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
-    --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+    --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+    --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+    --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+    --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+    --dark:#11141B; --dark-line:#262A35;
+    --map:#17140F; --map-grid:rgba(255,170,120,.06); --road:#232836; --road-edge:rgba(0,0,0,.5);
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+    --shadow-pop:0 30px 70px -24px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4);
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#070B24; --surface:#10183F; --surface-2:#18225A; --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E;
-  --edge:#F2E6D6; --hard:#000514; --link:#8FA6FF; --ok:#7FD1A6;
+  --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+  --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+  --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+  --dark:#11141B; --dark-line:#262A35;
+  --map:#17140F; --map-grid:rgba(255,170,120,.06); --road:#232836; --road-edge:rgba(0,0,0,.5);
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);
+  --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+  --shadow-pop:0 30px 70px -24px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4);
 }
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1.02rem;line-height:1.55;font-variation-settings:"opsz" 18}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.6;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+p{margin:0}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-variation-settings:"opsz" 96;letter-spacing:-.02em;text-wrap:balance;margin:0}
+button,select{font:inherit;color:inherit}
 .ic{display:block;flex:none}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px}
+.accent{color:var(--brand)}
+:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+@media (min-width:720px){.wrap{padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}}
+/* ---------- Header ---------- */
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:1.1rem;letter-spacing:-.02em;flex:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;flex:none}
+.toplinks{display:flex;gap:2px}
+.toplinks a{font-size:.94rem;font-weight:500;color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:10px;transition:color .15s,background-color .15s}
+.toplinks a:hover{color:var(--ink);background:var(--surface-2)}
+.bar-end{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
+.icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
+@media (max-width:860px){.toplinks{display:none}}
+/* ---------- Buttons, chips and small labels ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;font-size:.95rem;font-weight:550;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
+.btn:active{transform:translateY(1px)}
+.btn-sm{height:38px;padding:0 14px;font-size:.9rem;border-radius:10px}
+.btn-lg{height:52px;padding:0 22px;font-size:1rem}
+.btn-primary{background:var(--brand);color:#FFFFFF}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-dark{background:var(--ink);color:var(--bg)}
+.btn-dark:hover{background:color-mix(in srgb,var(--ink) 84%,var(--bg))}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-1)}
+.btn-ghost:hover{border-color:var(--line-2)}
+.btn-light{background:#FFFFFF;color:#0B0D12}
+.btn-light:hover{background:#FFEDE3}
+.btn-outline-light{background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.5)}
+.btn-outline-light:hover{background:rgba(255,255,255,.1);border-color:#FFFFFF}
+.chip{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:.88rem;font-weight:500;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s}
+.chip:hover{border-color:var(--line-2);color:var(--ink)}
+.eyebrow{font-size:.92rem;font-weight:550;color:var(--brand-ink)}
+/* ---------- Hero: the headline, a real search and the app on a phone ---------- */
+.hero{padding:clamp(40px,7vw,84px) 0 clamp(56px,7vw,96px);overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(32px,5vw,72px);align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 5px;border-radius:999px;background:var(--brand-tint);color:var(--brand-ink);font-size:.86rem;font-weight:550}
+.badge-dot{width:22px;height:22px;border-radius:50%;background:var(--brand);display:grid;place-items:center}
+.hero h1{margin-top:22px;font-size:clamp(2.6rem,6vw,4.1rem);line-height:1.02;letter-spacing:-.045em}
+.lede{margin-top:20px;font-size:clamp(1.05rem,1.5vw,1.18rem);line-height:1.6;color:var(--ink-2);max-width:33em}
+.hero-search{margin-top:32px;display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-2);padding:6px}
+.hs-field{flex:1 1 0;min-width:0;display:block;padding:8px 14px;border-radius:12px;cursor:pointer;transition:background-color .15s}
+.hs-field:hover{background:var(--bg-2)}
+.hs-field:focus-within{background:var(--bg-2);box-shadow:inset 0 0 0 2px var(--brand)}
+.hs-when{flex:0 0 auto}
+.hs-lbl{display:block;font-size:.76rem;font-weight:550;color:var(--ink-3)}
+.hs-val{display:flex;align-items:center;gap:8px;margin-top:2px;color:var(--ink-2)}
+.hs-val select{-webkit-appearance:none;appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C919E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right center/16px;padding:0 22px 0 0;margin:0;width:100%;min-width:0;height:26px;font-size:1rem;font-weight:550;color:var(--ink);cursor:pointer;text-overflow:ellipsis;outline:none}
+.hs-val select option{color:var(--ink);background:var(--surface)}
+.hs-div{width:1px;align-self:stretch;margin:12px 0;background:var(--line);flex:none}
+.hs-go{flex:none;margin-left:6px}
+.popular{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.popular > span{font-size:.86rem;color:var(--ink-3);margin-right:4px}
+@media (min-width:641px) and (max-width:1199px){.hs-val > svg{display:none}}
+@media (max-width:1040px){.hero-grid{grid-template-columns:minmax(0,1fr)}.hero-copy{max-width:720px}}
+@media (max-width:640px){
+  .hero-search{flex-direction:column;align-items:stretch}
+  .hs-field{padding:10px 14px}
+  .hs-div{width:auto;height:1px;margin:0 14px}
+  .hs-go{margin:6px 0 0}
+}
+/* ---------- The app on a phone: an example drawn in HTML, so it stays sharp and matches the real app ---------- */
+.hero-art{display:flex;justify-content:center}
+.ph-wrap{position:relative;width:300px;max-width:100%}
+.phone{position:relative;height:620px;border-radius:44px;background:var(--surface);border:1px solid var(--line);box-shadow:0 0 0 8px var(--bg-2),0 0 0 9px var(--line),var(--shadow-pop);overflow:hidden;font-size:16px;line-height:1.4}
+.ph-status{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 24px 0 30px;font-size:.78rem;font-weight:600}
+.ph-island{width:86px;height:24px;border-radius:999px;background:#0B0D12}
+.ph-sig{display:flex;align-items:flex-end;gap:2px;height:11px}
+.ph-sig i{width:3px;border-radius:1px;background:var(--ink)}
+.ph-sig i:nth-child(1){height:5px}
+.ph-sig i:nth-child(2){height:8px}
+.ph-sig i:nth-child(3){height:11px}
+.ph-body{padding:8px 16px 0;display:flex;flex-direction:column;gap:12px}
+.ph-top{display:flex;justify-content:space-between;align-items:center}
+.ph-top small{display:block;font-size:.72rem;color:var(--ink-3)}
+.ph-top b{display:block;font-size:1rem;font-weight:600;letter-spacing:-.01em}
+.ph-av{width:34px;height:34px;border-radius:50%;background:#FEF3C7;color:#92400E;display:grid;place-items:center;font-size:.7rem;font-weight:600}
+.ph-h{font-size:1.3rem;font-weight:600;letter-spacing:-.035em;line-height:1.15}
+.ph-search{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow-1);background:var(--surface)}
+.ph-search > span{min-width:0}
+.ph-search b{display:block;font-size:.82rem;font-weight:600}
+.ph-search small{display:block;font-size:.68rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-next{background:#0B0D12;color:#F3F4F6;border-radius:16px;padding:13px 14px;border:1px solid var(--dark-line)}
+.ph-next small{display:block;font-size:.68rem;color:#A1A6B5}
+.ph-next b{display:block;font-size:.96rem;font-weight:600;margin-top:3px}
+.ph-next .r{display:block;font-size:.74rem;color:#C9CCD6;margin-top:1px}
+.ph-next .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.ph-next .open{font-size:.7rem;font-weight:600;background:#FFFFFF;color:#0B0D12;border-radius:8px;padding:5px 9px}
+.av-stack{display:flex}
+.av-stack i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.54rem;font-weight:600;margin-left:-4px;box-shadow:0 0 0 2px #0B0D12}
+.av-stack i:first-child{margin-left:0}
+.av-stack.light i{box-shadow:0 0 0 2px var(--surface)}
+.av-stack i.gap{background:var(--surface);border:1.5px dashed var(--line-2);box-shadow:none}
+.ph-sec{font-size:.8rem;font-weight:600;margin-top:2px}
+.ph-card{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pc-time{display:block;font-size:1.12rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.pc-time small{font-size:.62rem;color:var(--ink-3);font-weight:500;margin-left:3px;letter-spacing:0}
+.pc-day{display:block;font-size:.68rem;color:var(--ink-3)}
+.pc-price{text-align:right;font-weight:600;font-size:.96rem;line-height:1.2}
+.pc-price small{display:block;font-size:.6rem;color:var(--ink-3);font-weight:400;margin-top:2px}
+.pc-route{display:grid;gap:5px;font-size:.78rem;font-weight:500}
+.pc-route span{display:flex;align-items:center;gap:9px}
+.dot-a{width:9px;height:9px;border-radius:50%;border:2.2px solid var(--brand);flex:none}
+.dot-b{width:9px;height:9px;border-radius:2.5px;background:var(--ink);flex:none}
+.pc-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.seats-left{font-size:.7rem;font-weight:600;color:var(--green-ink);margin-right:auto}
+.ph-join{font-size:.7rem;font-weight:600;background:var(--brand);color:#FFFFFF;border-radius:8px;padding:6px 14px}
+.ph-tabs{position:absolute;left:0;right:0;bottom:0;height:70px;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:flex-start;padding:8px 6px 0}
+.ph-tabs > span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.6rem;font-weight:500;color:var(--ink-3)}
+.ph-tabs > span.on{color:var(--brand)}
+.ph-tabs .plus{width:42px;height:42px;border-radius:14px;background:var(--brand);display:grid;place-items:center;margin-top:-3px}
+.float{position:absolute;z-index:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-pop);display:flex;align-items:center;gap:12px;line-height:1.35;animation:floatIn .7s cubic-bezier(.2,.8,.2,1) backwards}
+.f1{left:-56px;top:36px;width:264px;padding:12px 14px;animation-delay:.5s}
+.f2{right:-44px;top:338px;padding:10px 14px;border-radius:14px;gap:10px;animation-delay:.8s}
+.fav{width:38px;height:38px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-size:.78rem;font-weight:600;flex:none}
+.ft{min-width:0}
+.ft b{display:block;font-size:.86rem;font-weight:600}
+.ft small{display:block;font-size:.74rem;color:var(--ink-3)}
+.float .live{width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:auto;flex:none;box-shadow:0 0 0 4px var(--green-tint)}
+.f2 b{font-size:.84rem;font-weight:600;white-space:nowrap}
+@keyframes floatIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@media (max-width:1040px){.hero-art{margin-top:12px}}
+@media (max-width:560px){.phone{height:580px}.f1{left:-18px}.f2{display:none}}
+/* ---------- The basics, in one band under the hero ---------- */
+.trust{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-2)}
+.trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fact{display:flex;gap:14px;padding:28px 24px}
+.fact + .fact{border-left:1px solid var(--line)}
+.fact:first-child{padding-left:0}
+.fact > svg{color:var(--brand);margin-top:1px}
+.fact b{display:block;font-size:.98rem;font-weight:600}
+.fact span{display:block;font-size:.9rem;color:var(--ink-2);margin-top:3px;line-height:1.5}
+@media (max-width:980px){
+  .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fact:nth-child(3){border-left:0;padding-left:0}
+  .fact:nth-child(n+3){border-top:1px solid var(--line)}
+}
+@media (max-width:560px){
+  .trust-grid{grid-template-columns:minmax(0,1fr)}
+  .fact{padding:18px 0}
+  .fact + .fact{border-left:0;border-top:1px solid var(--line)}
+}
+/* ---------- Sections: headings, safety, routes, FAQ and contact, the closing band ---------- */
+.section{padding-top:clamp(72px,10vw,120px)}
+.sec-head{max-width:700px}
+.sec-title{margin-top:10px;font-size:clamp(2rem,4vw,2.85rem);line-height:1.08;letter-spacing:-.035em}
+.sec-head > p:last-child{margin-top:14px;font-size:clamp(1rem,1.4vw,1.12rem);line-height:1.6;color:var(--ink-2)}
+.sec-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 
-/* header */
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2px solid var(--edge)}
-.bar{display:flex;align-items:center;gap:14px;height:70px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-stretch:85%;font-size:1.4rem;font-variation-settings:"opsz" 96;letter-spacing:-.02em}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--cobalt);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;transform:rotate(-8deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.brand:hover .mark{transform:rotate(8deg) scale(1.08)}
-.pop{color:var(--link)}
-.bar-end{margin-left:auto;display:flex;align-items:center;gap:8px}
-.navlink{font-weight:700;text-decoration:none;padding:.5em .9em;border-radius:999px}
-.navlink:hover{background:var(--surface-2)}
+/* Safety: the one dark band */
+.safety{margin-top:clamp(72px,10vw,120px);background:var(--dark);color:var(--on-dark);padding:clamp(72px,10vw,112px) 0}
+.safety .eyebrow{color:var(--on-dark-accent)}
+.safety .sec-head > p:last-child{color:var(--on-dark-2)}
+.safety-grid{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--dark-line);border:1px solid var(--dark-line);border-radius:20px;overflow:hidden}
+.sf{background:var(--dark);padding:28px}
+.sf > svg{color:var(--on-dark-accent)}
+.sf h3{margin-top:18px;font-size:1.06rem;letter-spacing:-.01em}
+.sf p{margin-top:6px;font-size:.93rem;line-height:1.6;color:var(--on-dark-2)}
+@media (max-width:900px){.safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.safety-grid{grid-template-columns:minmax(0,1fr)}.sf{padding:22px}}
 
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:.55em;font:inherit;font-weight:750;font-size:1.02rem;line-height:1;text-decoration:none;white-space:nowrap;padding:.85em 1.35em;border-radius:999px;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--navy);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background-color .15s}
-.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--navy)}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--navy)}
-.btn-gold{background:var(--gold);color:var(--navy)}
-.btn-gold:hover{background:#FFC24F}
-.btn-line{background:rgba(255,255,255,.12);color:#FFFFFF;border-color:#FFFFFF}
-.btn-line:hover{background:rgba(255,255,255,.22)}
-.btn-sm{font-size:.95rem;padding:.7em 1.1em}
-.btn-lg{font-size:1.12rem;padding:1em 1.6em}
-header .btn{border-color:var(--edge);box-shadow:3px 3px 0 var(--hard)}
+/* Routes */
+.route-grid{margin-top:40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.route-card{display:flex;flex-direction:column;gap:18px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);text-decoration:none;transition:border-color .15s,box-shadow .2s,transform .2s}
+.route-card:hover{border-color:var(--line-2);box-shadow:var(--shadow-2);transform:translateY(-2px)}
+.rc-map{display:block;width:100%;height:92px;border-radius:12px;background-color:var(--map);background-image:linear-gradient(var(--map-grid) 1px,transparent 1px),linear-gradient(90deg,var(--map-grid) 1px,transparent 1px);background-size:18px 18px}
+.rc-street{fill:none;stroke:var(--road);stroke-width:9;filter:drop-shadow(0 1px 1px var(--road-edge))}
+.rc-line{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round}
+.rc-a{fill:var(--surface);stroke:var(--brand);stroke-width:3.5}
+.rc-b{fill:var(--ink)}
+.rc-to{font-size:.82rem;font-weight:500;color:var(--ink-3)}
+.route-card h3{margin-top:2px;font-size:1.16rem;letter-spacing:-.015em}
+.rc-why{margin-top:4px;font-size:.9rem;color:var(--ink-2);line-height:1.5}
+.rc-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:var(--ink-3)}
+.rc-go{display:flex;align-items:center;gap:4px;font-size:.9rem;font-weight:550;color:var(--brand-ink);white-space:nowrap}
+.route-card:hover .rc-go svg{transform:translateX(2px)}
+.rc-go svg{transition:transform .15s}
+@media (max-width:1040px){.route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.route-grid{grid-template-columns:minmax(0,1fr)}}
 
-/* hero */
-.hero{margin-top:26px;background:var(--cobalt);color:#FFFFFF;border:2.5px solid var(--edge);box-shadow:8px 8px 0 var(--hard);border-radius:34px;padding:clamp(24px,4.5vw,56px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:center;position:relative;overflow:hidden;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 10% 6%,rgba(244,177,59,.45),transparent 38%),radial-gradient(circle at 94% 100%,rgba(224,116,94,.55),transparent 42%);background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
-@keyframes aurora{to{background-position:100% 60%}}
-@media (max-width:900px){.hero{grid-template-columns:1fr}}
-.hello{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:.95rem;background:rgba(10,16,51,.28);border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:.35em .95em;margin:0 0 20px}
-.hello .dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.hero h1{font-weight:800;font-stretch:78%;font-size:clamp(3rem,7vw,5.6rem);line-height:.9;max-width:11ch;margin-bottom:20px}
-.hl{position:relative;display:inline-block;color:var(--navy);z-index:0;padding:0 .08em}
-.hl::before{content:"";position:absolute;inset:.12em -.06em .02em;background:var(--gold);border-radius:.18em;transform:rotate(-2deg) scaleX(0);transform-origin:left;z-index:-1;animation:mark .7s .35s cubic-bezier(.6,0,.2,1) forwards}
-@keyframes mark{to{transform:rotate(-2deg) scaleX(1)}}
-.lede{font-size:clamp(1.08rem,1.6vw,1.25rem);color:#DCE3FF;max-width:44ch;margin:0 0 28px}
-.ctas{display:flex;flex-wrap:wrap;gap:12px}
-.live{display:flex;align-items:center;gap:10px;margin:24px 0 0;color:#DCE3FF;font-size:.98rem}
-.live b{color:#FFFFFF}
-.pulse{width:10px;height:10px;border-radius:50%;background:#6FD3A6;animation:pulse 1.8s infinite;flex:none}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(111,211,166,.6)}70%{box-shadow:0 0 0 11px rgba(111,211,166,0)}100%{box-shadow:0 0 0 0 rgba(111,211,166,0)}}
+/* FAQ and contact */
+.faq-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:start}
+.faq-list{border-top:1px solid var(--line)}
+.faq-list details{border-bottom:1px solid var(--line)}
+.faq-list summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:1.06rem;font-weight:550;cursor:pointer;border-radius:8px}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary::after{content:"";width:20px;height:20px;flex:none;background:var(--ink-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s ease}
+.faq-list details[open] summary::after{transform:rotate(45deg)}
+.faq-list summary:hover::after{background:var(--ink)}
+.faq-list details p{padding:0 36px 22px 0;margin-top:-6px;color:var(--ink-2);max-width:46em;line-height:1.65}
+.contact-card{margin-top:28px;border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--bg-2)}
+.cc-lbl{font-size:.84rem;font-weight:500;color:var(--ink-3)}
+.cc-mail{display:block;margin-top:2px;font-size:1.12rem;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.cc-mail:hover{color:var(--brand-ink)}
+.cc-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.cc-note{margin-top:16px;font-size:.88rem;color:var(--ink-2)}
+.cc-note a{color:var(--brand-ink);font-weight:500}
+@media (max-width:900px){.faq-grid{grid-template-columns:minmax(0,1fr)}}
 
-/* boarding pass */
-.pass-stage{position:relative;display:grid;place-items:center;min-height:380px}
-.pass-shadow{position:absolute;width:min(330px,88%);height:300px;border-radius:24px;background:var(--clay);border:2.5px solid var(--navy);transform:rotate(6deg) translate(14px,10px)}
-.pass{position:relative;width:min(330px,88%);background:#FFFBF5;color:var(--navy);border:2.5px solid var(--navy);border-radius:24px;box-shadow:6px 6px 0 var(--navy);transform:rotate(-3deg);overflow:hidden}
-.pass-top{background:var(--navy);color:var(--gold);font-family:var(--f-mono);font-size:.8rem;letter-spacing:.12em;padding:12px 18px;display:flex;justify-content:space-between}
-.pass-body{padding:18px 18px 8px}
-.codes{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.code{font-family:var(--f-mono);font-weight:700;font-size:1.9rem;line-height:1}
-.code small{display:block;font-family:var(--f-sans);font-weight:600;font-size:.78rem;color:#4A5378;margin-top:4px;letter-spacing:0}
-.code.r{text-align:right}
-.plane{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--navy) 0 6px,transparent 6px 11px);position:relative}
-.plane span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#FFFBF5;padding:0 6px}
-.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
-.meta div{font-size:.74rem;color:#4A5378;font-weight:600}
-.meta b{display:block;font-family:var(--f-mono);font-size:.98rem;color:var(--navy)}
-.perf{border-top:2.5px dashed var(--navy);margin:12px -18px 0;position:relative}
-.perf::before,.perf::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--cobalt);border:2.5px solid var(--navy)}
-.perf::before{left:-14px}.perf::after{right:-14px}
-.seats{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 18px}
-.seat-row{display:flex;gap:6px}
-.seat{width:30px;height:30px;border-radius:50%;border:2px dashed #4A5378;display:grid;place-items:center;font-size:.72rem;font-weight:800}
-.seat.on{border:2px solid var(--navy);border-style:solid;animation:seatIn .35s cubic-bezier(.3,1.6,.5,1)}
-@keyframes seatIn{from{transform:scale(.4)}to{transform:scale(1)}}
-.co2{font-size:.78rem;font-weight:750;color:#1E7A4F;background:rgba(30,122,79,.12);border-radius:999px;padding:.3em .7em;white-space:nowrap}
-.pass.swap{animation:swap .5s ease}
-@keyframes swap{0%{transform:rotate(-3deg)}40%{transform:rotate(-3deg) translateY(-14px) scale(.97);opacity:.4}100%{transform:rotate(-3deg)}}
-.sticker{position:absolute;font-weight:800;font-size:.88rem;padding:.4em .85em;border-radius:12px;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--navy);color:var(--navy);z-index:2}
-.st1{top:10px;left:0;background:var(--gold);transform:rotate(-7deg)}
-.st2{bottom:12px;right:0;background:var(--sand);transform:rotate(5deg)}
-
-/* route tape */
-.tape{margin:40px 6px 0;background:var(--gold);color:var(--navy);border:2.5px solid var(--edge);box-shadow:4px 4px 0 var(--hard);border-radius:14px;transform:rotate(-.8deg);overflow:hidden}
-.tape-track{display:flex;gap:34px;width:max-content;padding:13px 0;animation:tick 40s linear infinite;font-weight:700}
-.tape:hover .tape-track{animation-play-state:paused}
-.tape-track span{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
-.tape-track small{font-family:var(--f-mono);font-size:.82rem;opacity:.75}
-@keyframes tick{to{transform:translateX(-50%)}}
-
-/* sections */
-section.block{padding:clamp(56px,8vw,96px) 0 0}
-.eyebrow{font-family:var(--f-mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--link);font-weight:700;margin:0 0 10px}
-.sec-title{font-weight:800;font-stretch:80%;font-size:clamp(2.1rem,4.4vw,3.4rem);line-height:.98;max-width:16ch}
-.sec-sub{color:var(--ink-2);max-width:56ch;margin:14px 0 0}
-.promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
-@media (max-width:860px){.promises{grid-template-columns:1fr}}
-.promise{background:var(--surface);border:2px solid var(--edge);border-radius:24px;padding:24px;transition:transform .18s,box-shadow .18s}
-.promise:hover{transform:translate(-3px,-3px) rotate(-.4deg);box-shadow:6px 6px 0 var(--hard)}
-.p-ic{width:52px;height:52px;border-radius:16px;border:2px solid var(--edge);display:grid;place-items:center;margin-bottom:18px;color:var(--navy)}
-.promise:nth-child(1) .p-ic{background:var(--gold)}
-.promise:nth-child(2) .p-ic{background:var(--clay)}
-.promise:nth-child(3) .p-ic{background:var(--cobalt);color:#FFFFFF}
-.promise h3{font-size:1.45rem;font-weight:800;font-stretch:85%;margin-bottom:8px}
-.promise p{margin:0;color:var(--ink-2)}
-.promise ul{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
-.promise li{font-size:.82rem;font-weight:700;padding:.25em .7em;border-radius:999px;border:1.5px solid var(--edge)}
-
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px;counter-reset:s}
-@media (max-width:860px){.steps{grid-template-columns:1fr}}
-.step{position:relative;padding:22px 22px 22px 22px;border-top:2.5px solid var(--edge)}
-.step-n{font-family:var(--f-mono);font-weight:700;font-size:.85rem;background:var(--navy);color:var(--gold);border-radius:8px;padding:.25em .6em;display:inline-block;margin-bottom:14px}
-:root[data-theme="dark"] .step-n{background:var(--gold);color:var(--navy)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .step-n{background:var(--gold);color:var(--navy)}}
-.step h3{font-size:1.3rem;font-weight:800;font-stretch:85%;margin-bottom:6px}
-.step p{margin:0;color:var(--ink-2)}
-
-.closer{margin:clamp(56px,8vw,96px) 0 0;background:var(--navy);color:#FFFFFF;border:2.5px solid var(--edge);box-shadow:8px 8px 0 var(--cobalt);border-radius:34px;padding:clamp(32px,6vw,72px) clamp(20px,4vw,48px);text-align:center;position:relative;overflow:hidden;isolation:isolate}
-.closer::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 15% 120%,rgba(31,75,255,.7),transparent 45%),radial-gradient(circle at 88% -20%,rgba(244,177,59,.35),transparent 40%)}
-.closer h2{font-weight:800;font-stretch:78%;font-size:clamp(2.4rem,6vw,4.4rem);line-height:.95;margin:0 auto 16px;max-width:14ch}
-.closer p{color:#DCE3FF;max-width:46ch;margin:0 auto 28px;font-size:1.1rem}
-.closer .ctas{justify-content:center}
-
-footer{padding:40px 0 calc(40px + env(safe-area-inset-bottom,0px));color:var(--ink-2);font-size:.9rem;text-align:center}
-footer p{margin:0 auto 6px;max-width:70ch}
-.foot-links{display:flex;justify-content:center;gap:18px;margin-top:10px!important}
-.foot-links a{font-weight:700;color:var(--ink);text-underline-offset:3px}
-
-/* theme switch + choice cards */
-.theme-btn{width:42px;height:42px;border-radius:14px;border:2px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;cursor:pointer;transition:transform .12s}
-.theme-btn:active{transform:translate(2px,2px);box-shadow:none}
-.theme-btn svg{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
-.theme-btn:hover svg{transform:rotate(25deg)}
-.choose-q{margin:0 0 12px;font-weight:700;font-size:.95rem;color:#DCE3FF;letter-spacing:.02em}
-.choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px}
-@media (max-width:560px){.choose{grid-template-columns:1fr}}
-.choice{position:relative;display:flex;align-items:center;gap:12px;padding:18px 16px;border-radius:22px;border:2.5px solid var(--navy);box-shadow:4px 4px 0 var(--navy);text-decoration:none;color:var(--navy);transition:transform .12s ease,box-shadow .12s ease}
-.choice:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--navy)}
-.choice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--navy)}
-.choice.primary{background:var(--gold)}
-.choice.secondary{background:#FFFBF5}
-.ch-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--navy);color:var(--gold)}
-.choice.secondary .ch-ic{background:var(--clay);color:var(--navy)}
-.ch-txt{min-width:0}
-.choice b{display:block;font-size:1.22rem;font-weight:800;line-height:1.1}
-.choice small{display:block;font-size:.88rem;font-weight:550;line-height:1.3;margin-top:4px;color:#2B3359}
-.ch-go{margin-left:auto;flex:none;display:grid;transition:transform .2s ease}
-.choice:hover .ch-go{transform:translateX(4px)}
-.badge{position:absolute;top:-13px;left:14px;background:var(--navy);color:var(--gold);font-size:.74rem;font-weight:800;padding:.25em .75em;border-radius:999px;transform:rotate(-3deg);white-space:nowrap}
-/* Find a pool: lime pop card with a hand-drawn "Start here" note */
-.choose-q{margin-bottom:38px}
-.choice.primary{background:#D4FF2A;color:#0A1033;border:3px solid #FFFFFF;box-shadow:0 0 0 3px #0A1033,7px 7px 0 3px #0A1033}
-.choice.primary:hover{transform:translate(-2px,-2px);box-shadow:0 0 0 3px #0A1033,10px 10px 0 3px #0A1033}
-.choice.primary:active{transform:translate(3px,3px);box-shadow:0 0 0 3px #0A1033,2px 2px 0 3px #0A1033}
-.choice.primary .ch-ic{background:#0A1033;color:#D4FF2A}
-.choice.primary small{color:#1E2A12}
-.start-here{position:absolute;top:-50px;right:-4px;display:flex;align-items:flex-start;gap:0;color:#D4FF2A;pointer-events:none}
-.sh-arrow{animation:nudge 1.6s ease-in-out infinite}
-.sh-txt{font-family:"Permanent Marker","Comic Sans MS","Segoe Print",cursive;font-size:1.08rem;line-height:1;transform:rotate(-7deg);margin-top:-4px;white-space:nowrap;letter-spacing:.02em}
-@keyframes nudge{0%,100%{transform:translate(0,0)}50%{transform:translate(-3px,4px)}}
-/* v8: top links, contact */
-[hidden]{display:none!important}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.util{display:none;background:var(--cobalt);color:#FFFFFF;font-size:.88rem;font-weight:700}
-.util-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:36px}
-.util a{color:#FFFFFF;text-decoration:none;padding:.4em 0}
-.toplinks{display:flex;align-items:center;gap:2px;margin-right:6px}
-.navpill{background:var(--cobalt);color:#FFFFFF;border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);margin-left:6px}
-.navpill:hover{background:var(--cobalt-deep)}
-@media (max-width:820px){.util{display:block}.toplinks{display:none}}
-#how,#contact{scroll-margin-top:92px}
-@media (prefers-reduced-motion: no-preference){html{scroll-behavior:smooth}}
-.foot-links{flex-wrap:wrap}
-.choose{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
-.choose-q{margin-bottom:56px}
-.hero > *{min-width:0}
-.ct{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:stretch}
-@media (max-width:860px){.ct{grid-template-columns:1fr}}
-.ct-main{background:var(--cobalt);color:#FFFFFF;border:2.5px solid var(--edge);box-shadow:8px 8px 0 var(--hard);border-radius:30px;padding:clamp(22px,4vw,44px);min-width:0}
-.ct-eyebrow{display:inline-block;background:#FFFFFF;color:#1F4BFF;border:2px solid #0A1033;box-shadow:2px 2px 0 #0A1033;border-radius:999px;padding:.25em .95em;font-family:"B612 Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.ct-title{font-weight:800;font-stretch:78%;font-size:clamp(2.6rem,6vw,4.6rem);line-height:.95;margin:18px 0 14px;font-variation-settings:"opsz" 96;letter-spacing:-.02em;color:#FFFFFF;max-width:none}
-.ct-title:focus{outline:none}
-.ct-hl{display:inline-block;background:var(--gold);color:#0A1033;border-radius:.18em;padding:0 .12em;transform:rotate(-2deg)}
-.ct-lede{color:#DCE3FF;font-size:1.08rem;max-width:40ch;margin:0 0 20px}
-.ct-mail{display:inline-block;color:#FFFFFF;font-weight:800;font-size:clamp(1.2rem,3.2vw,2rem);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;overflow-wrap:anywhere;margin-bottom:24px}
-.ct-actions{display:flex;flex-wrap:wrap;gap:12px}
-.ct-btn{font:inherit;font-weight:750;font-size:1rem;line-height:1;padding:.85em 1.3em;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.5em;transition:transform .12s ease,box-shadow .12s ease,background-color .15s}
-.ct-btn.solid{background:#FFFFFF;color:#0A1033;border:2px solid #0A1033;box-shadow:3px 3px 0 #0A1033}
-.ct-btn.solid:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #0A1033}
-.ct-btn.solid:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0A1033}
-.ct-btn.dashed{background:transparent;color:#FFFFFF;border:2px dashed rgba(255,255,255,.85)}
-.ct-btn.dashed:hover{background:rgba(255,255,255,.14)}
-.ct-side{display:grid;gap:16px;min-width:0}
-.ct-card{background:var(--surface);color:var(--ink);border:2px solid var(--edge);border-radius:22px;padding:18px 20px;box-shadow:5px 5px 0 var(--cobalt)}
-.ct-card b{display:block;font-size:1.15rem;font-weight:800;margin-bottom:4px}
-.ct-card span{color:var(--ink-2)}
-.ct-card a{color:var(--ink);font-weight:700;text-underline-offset:3px}
-@media (max-width:520px){.navlink{display:none}.hero h1{font-size:2.7rem}.pass-stage{min-height:340px}}
-/* How it works: scroll story (v30) */
-.story-pin{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"text scene" "cta scene";column-gap:clamp(20px,3.4vw,44px);align-content:center;align-items:center}
+/* The closing band */
+.cta-band{padding-top:clamp(72px,10vw,120px)}
+.cta-box{position:relative;overflow:hidden;isolation:isolate;background:var(--brand);color:#FFFFFF;border-radius:28px;padding:clamp(36px,6vw,64px) clamp(24px,6vw,72px);display:flex;align-items:center;justify-content:space-between;gap:28px 40px;flex-wrap:wrap}
+.cta-route{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke:#FFFFFF;stroke-opacity:.16;stroke-width:2;stroke-dasharray:2 10;stroke-linecap:round}
+.cta-copy{max-width:600px}
+.cta-box h2{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.08;letter-spacing:-.035em}
+.cta-box p{margin-top:12px;font-size:1.06rem;color:#FFFFFF}
+.cta-btns{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:560px){.cta-btns{width:100%}.cta-btns .btn{flex:1}}
+/* ---------- Footer ---------- */
+.site-foot{margin-top:clamp(72px,10vw,120px);border-top:1px solid var(--line);padding:56px 0 calc(32px + env(safe-area-inset-bottom,0px))}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:48px}
+.foot-brand p{margin-top:14px;font-size:.92rem;line-height:1.6;color:var(--ink-2);max-width:26em}
+.foot-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.foot-cols b{display:block;font-size:.9rem;font-weight:600;margin-bottom:10px}
+.foot-cols a{display:block;width:fit-content;padding:5px 0;font-size:.92rem;color:var(--ink-2);text-decoration:none}
+.foot-cols a:hover{color:var(--ink)}
+.foot-note{margin-top:40px;display:grid;gap:6px;font-size:.84rem;line-height:1.6;color:var(--ink-3);max-width:62em}
+.foot-bottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px;padding-top:24px;border-top:1px solid var(--line);font-size:.84rem;color:var(--ink-3)}
+@media (max-width:760px){.foot-top{grid-template-columns:minmax(0,1fr);gap:32px}}
+@media (max-width:420px){.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- How it works: scroll story (v30, new look v32) ----------
+   A calm map: white roads on a soft orange grid, an orange trail behind the cab, pins that light up step by step. */
+.story-pin{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"text scene" "cta scene";column-gap:clamp(24px,4vw,56px);align-content:center;align-items:center}
 .story-text{grid-area:text;align-self:end}
 .story-scene{grid-area:scene}
-.story-cta{grid-area:cta;align-self:start;display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;transition:opacity .3s ease}
-.story .sec-title{font-size:clamp(2rem,3.5vw,2.9rem)}
-.story-bars{display:flex;gap:6px;max-width:220px;margin:2px 0 16px}
-.story-bars span{flex:1;height:5px;border-radius:5px;background:var(--cobalt);transition:background-color .25s ease}
+.story-cta{grid-area:cta;align-self:start;display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;transition:opacity .3s ease}
+.story .sec-title{font-size:clamp(2rem,3.4vw,2.7rem)}
+.story-count{color:var(--ink-3);font-weight:500}
+.story-bars{display:flex;gap:6px;max-width:200px;margin-top:18px}
+.story-bars span{flex:1;height:4px;border-radius:4px;background:var(--brand);transition:background-color .25s ease}
 .story.is-live .story-bars span:not(.on){background:var(--line)}
 .story-track{position:relative;margin-top:22px}
-.story-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.story-step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:18px;border:2px solid transparent;transition:opacity .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.story-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.story-step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;border:1px solid transparent;transition:opacity .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
 .story-step > div{flex:1;min-width:0;display:grid;grid-template-rows:auto 1fr;transition:grid-template-rows .32s ease}
 .story-step .step-n{display:none}
-.story-step h3{font-size:1.25rem;line-height:1.15;font-weight:800;font-stretch:85%;margin:6px 0 6px}
-.story-step p{margin:0;color:var(--ink-2);overflow:hidden;min-height:0;transition:opacity .25s ease}
-.story-num{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-weight:700;font-size:.9rem;background:var(--surface-2);border:2px solid var(--edge);color:var(--ink);transition:background-color .25s ease}
-.story.is-live .story-step{opacity:.45}
+.story-step h3{font-size:1.1rem;line-height:1.25;margin:5px 0 6px;letter-spacing:-.015em}
+.story-step p{margin:0;color:var(--ink-2);overflow:hidden;min-height:0;font-size:.97rem;transition:opacity .25s ease}
+.story-num{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.88rem;background:var(--surface-2);color:var(--ink-2);transition:background-color .25s ease,color .25s ease}
+.story.is-live .story-step{opacity:.5}
 .story.is-live .story-step.is-active,.story.is-live .story-step.is-done{opacity:1}
-.story.is-live .story-step.is-active{background:var(--surface);border-color:var(--edge);box-shadow:4px 4px 0 var(--hard)}
-.story-step.is-active .story-num{background:var(--gold);color:var(--navy);border-color:var(--navy)}
-.story-step.is-done .story-num{background:#D4FF2A;color:var(--navy);border-color:var(--navy)}
+.story.is-live .story-step.is-active{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-2)}
+.story-step.is-active .story-num{background:var(--brand);color:#FFFFFF}
+.story-step.is-done .story-num{background:var(--green-tint);color:var(--green-ink)}
 .story.is-live:not(.is-arrived) .story-cta{opacity:0;pointer-events:none}
 .story.is-live:not(.is-arrived) .story-cta:focus-within{opacity:1;pointer-events:auto}
-.story-ghost{background:var(--surface);color:var(--ink);border-color:var(--edge);box-shadow:3px 3px 0 var(--hard)}
-.story-ghost:hover{box-shadow:4px 4px 0 var(--hard)}
-.story-ghost:active{box-shadow:1px 1px 0 var(--hard)}
-.story-scene{position:relative;aspect-ratio:3/2;border-radius:24px;background:var(--cobalt);border:2.5px solid var(--navy);box-shadow:6px 6px 0 var(--navy);overflow:hidden}
+
+/* the map */
+.story-scene{position:relative;aspect-ratio:3/2;border-radius:24px;border:1px solid var(--line);overflow:hidden;background-color:var(--map);background-image:linear-gradient(var(--map-grid) 1px,transparent 1px),linear-gradient(90deg,var(--map-grid) 1px,transparent 1px);background-size:32px 32px}
 .story-road,.story-road-m{position:absolute;inset:0;width:100%;height:100%;display:block}
 .story-road-m{display:none}
-.sr-base{fill:none;stroke:#0A1033;stroke-width:32;stroke-linecap:round}
-.sr-dash{fill:none;stroke:#F2E6D6;stroke-opacity:.5;stroke-width:3;stroke-dasharray:10 12}
-.sr-trail{fill:none;stroke:#D4FF2A;stroke-width:6;stroke-linecap:round;stroke-dasharray:100 100}
+.sr-base{fill:none;stroke:var(--road);stroke-width:30;stroke-linecap:round;filter:drop-shadow(0 2px 3px var(--road-edge))}
+.sr-dash{fill:none;stroke:var(--line-2);stroke-width:2;stroke-dasharray:8 10}
+.sr-trail{fill:none;stroke:var(--brand);stroke-width:6;stroke-linecap:round;stroke-dasharray:100 100}
 .story.is-live .sr-trail{stroke-dasharray:0 100}
-.sr-stem{stroke:#F2E6D6;stroke-width:2;stroke-dasharray:4 5}
-.sr-pin circle{fill:#D4FF2A;stroke:#0A1033;stroke-width:2.5;transition:fill .25s ease}
-.story.is-live .sr-pin circle{fill:#F2E6D6}
-.story.is-live .sr-pin.lit circle{fill:#D4FF2A}
-.sr-pin text,.sr-sign text{font-family:var(--f-mono);font-weight:700;font-size:15px;fill:#0A1033;text-anchor:middle}
+.sr-stem{stroke:var(--ink-3);stroke-opacity:.45;stroke-width:1.5;stroke-dasharray:3 4}
+.sr-pin circle{fill:var(--brand);stroke:var(--surface);stroke-width:3;transition:fill .25s ease,stroke .25s ease}
+.sr-pin text{fill:#FFFFFF;transition:fill .25s ease}
+.story.is-live .sr-pin circle{fill:var(--surface);stroke:var(--line-2);stroke-width:1.5}
+.story.is-live .sr-pin text{fill:var(--ink-2)}
+.story.is-live .sr-pin.lit circle{fill:var(--brand);stroke:var(--surface);stroke-width:3}
+.story.is-live .sr-pin.lit text{fill:#FFFFFF}
+.sr-pin text,.sr-sign text{font-family:var(--f-sans);font-weight:600;font-size:14px;text-anchor:middle}
 .sr-sign text.small{font-size:12px}
-.sr-sign rect{fill:#F2E6D6;stroke:#0A1033;stroke-width:2.5}
-.sr-sign.gold rect{fill:#F4B13B}
-.srm-base{fill:none;stroke:#0A1033;stroke-width:26;stroke-linecap:round}
-.srm-trail{fill:none;stroke:#D4FF2A;stroke-width:5;stroke-linecap:round}
+.sr-sign rect{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
+.sr-sign text{fill:var(--ink)}
+.sr-sign.dest rect{fill:#0B0D12;stroke:none}
+.sr-sign.dest text{fill:#FFFFFF}
+.cab-body{fill:var(--brand)}
+.cab-roof{fill:var(--brand-hover)}
+.cab-glass{fill:#FFE7DA}
+.cab-light{fill:#FFFFFF;fill-opacity:.9}
+.cab-wheel{fill:#0B0D12}
+.cab-hub{fill:#9BA1AE}
+.srm-base{fill:none;stroke:var(--road);stroke-width:26;stroke-linecap:round;filter:drop-shadow(0 2px 3px var(--road-edge))}
+.srm-trail{fill:none;stroke:var(--brand);stroke-width:5;stroke-linecap:round}
 .story-aris{position:absolute;right:4%;bottom:-2%;height:74%;width:auto;transition:opacity .35s ease,transform .45s cubic-bezier(.3,1.5,.5,1)}
-.story-bubble{position:absolute;right:27%;bottom:46%;max-width:150px;background:#F2E6D6;color:#0A1033;border:2px solid #0A1033;border-radius:14px 14px 4px 14px;padding:8px 12px;font-weight:700;font-size:.95rem;line-height:1.25;transition:opacity .3s ease .15s,transform .3s ease .15s}
+.story-bubble{position:absolute;right:27%;bottom:46%;max-width:160px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:14px 14px 4px 14px;padding:9px 13px;font-weight:600;font-size:.92rem;line-height:1.3;transition:opacity .3s ease .15s,transform .3s ease .15s}
 .story.is-live:not(.is-cheer) .story-aris{opacity:0;transform:translateY(28px) scale(.9)}
 .story.is-live:not(.is-cheer) .story-bubble{opacity:0;transform:translateY(10px)}
+
+/* the phone's road beside the steps */
 .story-strip,.story-cab-m{display:none}
-.ss-base{fill:none;stroke:#0A1033;stroke-width:20;stroke-linecap:round}
-.ss-dash{fill:none;stroke:#F2E6D6;stroke-opacity:.6;stroke-width:2;stroke-dasharray:8 10}
-.ss-trail{fill:none;stroke:#D4FF2A;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 99999}
+.ss-base{fill:none;stroke:var(--surface-2);stroke-width:18;stroke-linecap:round}
+.ss-dash{fill:none;stroke:var(--line-2);stroke-width:2;stroke-dasharray:6 8}
+.ss-trail{fill:none;stroke:var(--brand);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 99999}
+
 @media not all and (max-width:860px){
   .story.is-live{height:clamp(1500px,250vh,2600px)}
   .story.is-live .story-pin{position:sticky;top:84px;min-height:calc(100vh - 100px)}
@@ -300,8 +372,8 @@ footer p{margin:0 auto 6px;max-width:70ch}
   .story.is-live .story-step:not(.is-active) p{opacity:0}
 }
 @media (min-width:861px) and (max-height:720px){
-  .story .sec-title{font-size:clamp(1.8rem,3vw,2.35rem)}
-  .story-bars{margin-bottom:12px}
+  .story .sec-title{font-size:clamp(1.8rem,3vw,2.3rem)}
+  .story-bars{margin-top:12px}
   .story-track{margin-top:14px}
   .story-step{padding:10px 14px}
   .story-cta{margin-top:16px}
@@ -313,17 +385,16 @@ footer p{margin:0 auto 6px;max-width:70ch}
   .story.is-live .story-strip{display:block;position:absolute;left:0;top:0;overflow:visible}
   .story.is-live .story-cab-m{display:block;position:absolute;left:0;top:0;width:27px;height:41px;margin:-20.5px 0 0 -13.5px;z-index:1;will-change:transform}
   .story-cab-m svg{display:block}
-  .story-scene{aspect-ratio:350/430;width:100%;max-width:420px;justify-self:center;margin-top:24px;box-shadow:5px 5px 0 var(--navy)}
+  .story-scene{aspect-ratio:350/430;width:100%;max-width:420px;justify-self:center;margin-top:24px}
   .story-road{display:none}
   .story-road-m{display:block}
   .story-aris{right:8px;bottom:-8px;height:77%}
   .story-bubble{right:auto;left:49%;bottom:auto;top:12%;max-width:44%;border-radius:14px 14px 14px 4px;font-size:.9rem}
   .story-cta{margin-top:18px;max-width:420px;width:100%;justify-self:center}
-  .story-cta .btn{flex:1;justify-content:center}
+  .story-cta .btn{flex:1}
 }
 @media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .hl::before{transform:rotate(-2deg) scaleX(1)}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 </style>
 <!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
@@ -331,229 +402,281 @@ footer p{margin:0 auto 6px;max-width:70ch}
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div class="util"><nav class="wrap util-row" aria-label="Site"><a href="#how">How it works</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a></nav></div>
-<header>
+<header class="site-head">
   <div class="wrap bar">
     <a class="brand" href="#top" aria-label="Travel Saathi home">
-      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span>Travel <span class="pop">Saathi</span></span>
+      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Travel Saathi</span>
     </a>
+    <nav class="toplinks" aria-label="Sections">
+      <a href="#how">How it works</a><a href="#safety">Safety</a><a href="#routes">Routes</a><a href="#faq">FAQ</a>
+    </nav>
     <div class="bar-end">
-      <nav class="toplinks" aria-label="Site"><a class="navlink" href="#how">How it works</a><a class="navlink" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a class="navlink navpill" href="#contact">Contact</a></nav>
-      <button class="theme-btn" type="button" id="themeBtn" aria-label="Switch to dark mode"></button>
-      <a class="btn btn-gold btn-sm" href="app.html#explore">Open app</a>
+      <button class="icon-btn" type="button" id="themeBtn" aria-label="Change the theme"></button>
+      <a class="btn btn-dark btn-sm" href="app.html#explore">Open app</a>
     </div>
   </div>
 </header>
 
 <main id="top">
-  <div class="wrap">
-    <section class="hero" aria-labelledby="heroTitle">
-      <div>
-        <p class="hello"><span class="dot" aria-hidden="true"></span><span id="hello">Weekend exits, late flights, early trains.</span></p>
-        <h1 id="heroTitle">Heading out? <span class="hl">Ride together.</span></h1>
-        <p class="lede">Share a cab with UPES students going anywhere: ISBT, the railway station, the airport, home or a weekend trip. Pick the exact pickup on the map, and your group decides how to split the fare.</p>
-        <p class="choose-q">What do you want to do?</p>
-        <div class="choose">
-          <a class="choice primary" href="app.html#find">
-            <span class="start-here" aria-hidden="true"><svg class="sh-arrow" width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M50 8 C36 4 20 12 13 33" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 25 L13 35 L21 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sh-txt">Start here!</span></span>
-            <span class="ch-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg></span>
-            <span class="ch-txt"><b>Find a pool</b><small>Need a seat? Join students already going your way.</small></span>
-            <span class="ch-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </a>
-          <a class="choice secondary" href="app.html#start">
-            <span class="ch-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-            <span class="ch-txt"><b>Start a pool</b><small>Nobody going yet? Post your trip and others join you.</small></span>
-            <span class="ch-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </a>
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="badge"><span class="badge-dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Free for every UPES student</p>
+        <h1 id="heroTitle">Going the same way?<br>Share the cab.</h1>
+        <p class="lede">Find UPES students heading to ISBT, the railway station, the airport or home, and split one cab fare. Verified students only.</p>
+        <div class="hero-search" role="search" aria-label="Search pools">
+          <label class="hs-field"><span class="hs-lbl">From</span>
+            <span class="hs-val"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <select id="hsFrom"><option value="bidholi">Bidholi campus</option><option value="kandholi">Kandoli campus</option><option value="isbt">ISBT Dehradun</option><option value="rail">Railway station</option><option value="airport">Jolly Grant Airport</option><option value="any">Anywhere</option></select></span></label>
+          <span class="hs-div" aria-hidden="true"></span>
+          <label class="hs-field"><span class="hs-lbl">To</span>
+            <span class="hs-val"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <select id="hsTo"><option value="any">Anywhere</option><option value="isbt">ISBT Dehradun</option><option value="rail">Railway station</option><option value="airport">Jolly Grant Airport</option><option value="bidholi">Bidholi campus</option><option value="kandholi">Kandoli campus</option></select></span></label>
+          <span class="hs-div" aria-hidden="true"></span>
+          <label class="hs-field hs-when"><span class="hs-lbl">When</span>
+            <span class="hs-val"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <select id="hsWhen"><option value="">Any day</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option></select></span></label>
+          <a class="btn btn-primary btn-lg hs-go" id="hsGo" href="app.html#find"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</a>
         </div>
-        <p class="live"><span class="pulse" aria-hidden="true"></span><span>Pools for weekends, semester breaks and late arrivals, both ways</span></p>
+        <div class="popular"><span>Popular</span><a class="chip" href="app.html#find-any-isbt">ISBT Dehradun</a><a class="chip" href="app.html#find-any-rail">Railway station</a><a class="chip" href="app.html#find-any-airport">Jolly Grant Airport</a><a class="chip" href="app.html#find-airport-any">From the airport</a></div>
       </div>
 
-      <div class="pass-stage" aria-label="Example pool">
-        <span class="sticker st1">Night slot 12–6 am</span>
-        <div class="pass-shadow" aria-hidden="true"></div>
-        <article class="pass" id="pass">
-          <div class="pass-top"><span>CAB POOL</span><span id="pDay">TODAY</span></div>
-          <div class="pass-body">
-            <div class="codes">
-              <div class="code" id="pFrom">BDH<small id="pFromN">Bidholi campus</small></div>
-              <div class="plane" aria-hidden="true"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1033" stroke-width="2"><path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></span></div>
-              <div class="code r" id="pTo">ISBT<small id="pToN">ISBT Dehradun</small></div>
+      <div class="hero-art" aria-hidden="true"><div class="ph-wrap">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-island"></span><span class="ph-sig"><i></i><i></i><i></i></span></div>
+          <div class="ph-body">
+            <div class="ph-top"><div><small id="phGreet">Good evening</small><b>Aarav</b></div><span class="ph-av">AR</span></div>
+            <p class="ph-h">Where are you going?</p>
+            <div class="ph-search"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span><b>Search a destination</b><small>ISBT, the station, the airport or any address</small></span></div>
+            <div class="ph-next">
+              <small>Your next ride</small><b>Today, 5:30 pm</b><span class="r">Bidholi campus → ISBT Dehradun</span>
+              <div class="row"><span class="av-stack"><i style="background:#FFF1EA;color:#C2410C">RK</i><i style="background:#FCE7F3;color:#9D174D">PS</i><i style="background:#FEF3C7;color:#92400E">AR</i></span><span class="open">Open chat</span></div>
             </div>
-            <div class="meta">
-              <div>Leaves<b id="pTime">18:30</b></div>
-              <div>Cab<b id="pCab">SEDAN</b></div>
-              <div>Distance<b id="pKm">23 KM</b></div>
+            <p class="ph-sec">Leaving soon</p>
+            <div class="ph-card">
+              <div class="pc-top"><div><span class="pc-time">6:00<small>AM</small></span><span class="pc-day">Tomorrow</span></div><div class="pc-price">₹1,200<small>total · ≈ ₹300 each</small></div></div>
+              <div class="pc-route"><span><i class="dot-a"></i>Bidholi campus</span><span><i class="dot-b"></i>Jolly Grant Airport</span></div>
+              <div class="pc-foot"><span class="av-stack light"><i style="background:#DCFCE7;color:#0B7A3B">NM</i><i class="gap"></i><i class="gap"></i><i class="gap"></i></span><span class="seats-left">3 seats left</span><span class="ph-join">Join</span></div>
             </div>
           </div>
-          <div class="perf" aria-hidden="true"></div>
-          <div class="seats">
-            <div class="seat-row" id="pSeats" aria-label="Seats"></div>
-            <span class="co2" id="pCo2">Saves ~9 kg CO₂</span>
+          <div class="ph-tabs">
+            <span class="on"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>Home</span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</span>
+            <span><b class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></b></span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>Chats</span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 0 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 0 0-4V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>Rides</span>
           </div>
-        </article>
-        <span class="sticker st2">Split it your way</span>
-      </div>
-    </section>
-
-    <div class="tape" aria-label="Routes and distances">
-      <div class="tape-track" id="tape"></div>
+        </div>
+        <div class="float f1"><span class="fav">PS</span><span class="ft"><b>Priya joined your pool</b><small>Bidholi → ISBT · 3 of 4 seats</small></span><span class="live"></span></div>
+        <div class="float f2"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><b>Verified UPES students only</b></div>
+      </div></div>
     </div>
+  </section>
 
-    <section class="block" aria-labelledby="pTitle">
-      <p class="eyebrow">Why Travel Saathi</p>
-      <h2 class="sec-title" id="pTitle">Easy to find, safe to ride, fair to split.</h2>
-      <div class="promises">
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg></div>
-          <h3>Find your ride</h3>
-          <p>Filter by campus, hub, date and time. Coming back late? Add your train or flight so people on the same one find you.</p>
-          <ul><li>Both directions</li><li>Night slot</li><li>Get notified</li></ul>
-        </article>
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-          <h3>Ride safe</h3>
-          <p>For students 18 and over, verified with a university email. Phone numbers show only when both co-riders opt in.</p>
-          <ul><li>Women-only pools</li><li>Report and block</li><li>112 and 1091</li></ul>
-        </article>
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
-          <h3>Split your way</h3>
-          <p>No formula forced on you. Your group agrees on who pays what in the pool chat, then settles by UPI after the ride.</p>
-          <ul><li>Fare plan</li><li>Group chat</li><li>No money held</li></ul>
-        </article>
+  <section class="trust" aria-label="The basics">
+    <div class="wrap trust-grid">
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><div><b>UPES email sign-in</b><span>Every account uses an @stu.upes.ac.in address.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z"/><circle cx="16" cy="14.5" r="1.2"/></svg><div><b>Free, no commission</b><span>You split the fare. We take nothing.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><div><b>Women-only pools</b><span>Pools that only women students can join.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><b>Your number stays private</b><span>Shared only when both co-riders agree.</span></div></div>
+    </div>
+  </section>
+
+  <section class="section story" id="how" aria-labelledby="sTitle">
+    <div class="wrap story-pin">
+      <div class="story-text">
+        <p class="eyebrow">How it works<span class="story-count" aria-hidden="true"></span></p>
+        <h2 class="sec-title" id="sTitle">From “anyone going?” to one cab in three steps.</h2>
+        <div class="story-bars" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="story-track">
+          <svg class="story-strip" aria-hidden="true" focusable="false"><path class="ss-base"/><path class="ss-dash"/><path class="ss-trail"/></svg>
+          <span class="story-cab-m" aria-hidden="true"><svg viewBox="-1.5 -1.5 27 41" width="27" height="41" focusable="false"><rect class="cab-body" x="0" y="0" width="24" height="38" rx="8"/><rect class="cab-glass" x="4" y="6" width="16" height="7" rx="2"/><rect class="cab-roof" x="5" y="15" width="14" height="8" rx="2"/><rect class="cab-glass" x="4" y="26" width="16" height="6" rx="2"/></svg></span>
+          <ol class="story-steps">
+            <li class="story-step"><span class="story-num" aria-hidden="true">1</span><div><span class="step-n">Step 1</span><h3>Find or start a pool</h3><p>Pick your route and time. If nobody has posted it yet, start the pool and share the link in your hostel group.</p></div></li>
+            <li class="story-step"><span class="story-num" aria-hidden="true">2</span><div><span class="step-n">Step 2</span><h3>Plan in the pool chat</h3><p>Every pool gets a private chat with quick replies, contacts and the fare plan.</p></div></li>
+            <li class="story-step"><span class="story-num" aria-hidden="true">3</span><div><span class="step-n">Step 3</span><h3>Book one cab, ride together</h3><p>When the pool fills, one person books on Uber, Ola or a local taxi. Everyone pays their agreed share.</p></div></li>
+          </ol>
+        </div>
       </div>
-    </section>
+      <div class="story-scene" aria-hidden="true">
+        <svg class="story-road" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" focusable="false">
+          <path class="sr-base" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
+          <path class="sr-dash" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
+          <path class="sr-trail" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70" pathLength="100"/>
+          <line class="sr-stem" x1="150" y1="300" x2="105" y2="250"/><line class="sr-stem" x1="371" y1="200" x2="330" y2="148"/><line class="sr-stem" x1="530" y1="121" x2="470" y2="96"/>
+          <g class="sr-pin"><circle cx="105" cy="250" r="16"/><text x="105" y="255">1</text></g>
+          <g class="sr-pin"><circle cx="330" cy="148" r="16"/><text x="330" y="153">2</text></g>
+          <g class="sr-pin"><circle cx="470" cy="96" r="16"/><text x="470" y="101">3</text></g>
+          <g class="sr-sign"><rect x="8" y="300" width="76" height="28" rx="8"/><text x="46" y="319">UPES</text></g>
+          <g class="sr-sign dest"><rect x="470" y="14" width="122" height="30" rx="8"/><text x="531" y="34" class="small">ISBT · Airport</text></g>
+          <g class="sr-cab" transform="translate(540 70)"><g transform="translate(-27 -24)"><path class="cab-body" d="M8 14 15 5.5Q16.6 3.5 19.2 3.5H34.8Q37.4 3.5 39 5.5L46 14Z"/><rect class="cab-glass" x="18" y="6.5" width="8" height="7" rx="1.5"/><rect class="cab-glass" x="28" y="6.5" width="8" height="7" rx="1.5"/><rect class="cab-body" x="0" y="13" width="54" height="18" rx="7"/><rect class="cab-light" x="47" y="17" width="5" height="4" rx="1.5"/><circle class="cab-wheel" cx="13" cy="31" r="6"/><circle class="cab-hub" cx="13" cy="31" r="2.2"/><circle class="cab-wheel" cx="41" cy="31" r="6"/><circle class="cab-hub" cx="41" cy="31" r="2.2"/></g></g>
+        </svg>
+        <svg class="story-road-m" viewBox="0 0 350 430" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <path class="srm-base" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
+          <path class="srm-trail" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
+          <g class="sr-sign dest"><rect x="34" y="18" width="128" height="30" rx="8"/><text x="98" y="38" class="small">ISBT · Airport</text></g>
+          <g transform="translate(78 62)"><rect class="cab-body" x="0" y="0" width="24" height="38" rx="8"/><rect class="cab-glass" x="4" y="6" width="16" height="7" rx="2"/><rect class="cab-roof" x="5" y="15" width="14" height="8" rx="2"/><rect class="cab-glass" x="4" y="26" width="16" height="6" rx="2"/></g>
+        </svg>
+        <img class="story-aris" src="aris-peace.webp" alt="" width="303" height="642" loading="lazy" decoding="async">
+        <span class="story-bubble">You made it, together!</span>
+      </div>
+      <div class="story-cta"><a class="btn btn-primary" href="app.html#find">Find a pool</a><a class="btn btn-ghost" href="app.html#start">Start a pool</a></div>
+    </div>
+  </section>
 
-    <section class="block story" id="how" aria-labelledby="sTitle">
-      <div class="story-pin">
-        <div class="story-text">
-          <p class="eyebrow">How it works<span class="story-count" aria-hidden="true"></span></p>
-          <div class="story-bars" aria-hidden="true"><span></span><span></span><span></span></div>
-          <h2 class="sec-title" id="sTitle">From “anyone going?” to one cab in three steps.</h2>
-          <div class="story-track">
-            <svg class="story-strip" aria-hidden="true" focusable="false"><path class="ss-base"/><path class="ss-dash"/><path class="ss-trail"/></svg>
-            <span class="story-cab-m" aria-hidden="true"><svg viewBox="-1.5 -1.5 27 41" width="27" height="41" focusable="false"><rect x="0" y="0" width="24" height="38" rx="7" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><rect x="4" y="6" width="16" height="8" rx="2" fill="#BFD0FF"/><rect x="4" y="26" width="16" height="6" rx="2" fill="#BFD0FF"/><rect x="8" y="16" width="8" height="5" rx="1" fill="#0A1033"/></svg></span>
-            <ol class="story-steps">
-              <li class="story-step"><span class="story-num" aria-hidden="true">1</span><div><span class="step-n">STEP 1</span><h3>Find or start a pool</h3><p>Pick your route and time. If nobody has posted it yet, start the pool and share the link in your hostel group.</p></div></li>
-              <li class="story-step"><span class="story-num" aria-hidden="true">2</span><div><span class="step-n">STEP 2</span><h3>Plan in the pool chat</h3><p>Every pool gets a private chat with quick replies, contacts and the fare plan.</p></div></li>
-              <li class="story-step"><span class="story-num" aria-hidden="true">3</span><div><span class="step-n">STEP 3</span><h3>Book one cab, ride together</h3><p>When the pool fills, one person books on Uber, Ola or a local taxi. Everyone pays their agreed share.</p></div></li>
-            </ol>
+  <section class="safety" id="safety" aria-labelledby="safetyTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Safety</p>
+        <h2 class="sec-title" id="safetyTitle">Built for safety from day one.</h2>
+        <p>Travel Saathi is only for UPES students, and it’s designed around the worries students and parents actually have.</p>
+      </div>
+      <div class="safety-grid">
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><h3>Verified students only</h3><p>Sign-in needs your @stu.upes.ac.in email and a one-time code. Travel Saathi is for students 18 and over.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><h3>Women-only pools</h3><p>Women can start pools that only women can join. Gender is self-declared in the profile.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Private by default</h3><p>Your phone number shows only to your co-riders, and only if you both turn sharing on.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg><h3>Safety centre in every chat</h3><p>One tap to call 112 or the women’s helpline 1091, plus the emergency contact you saved.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h13l-2 5 2 5H5"/></svg><h3>Report and block</h3><p>Report a co-rider in seconds. Blocked students can’t join pools you’re in.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Old data deleted</h3><p>Pools, chats and fare plans are deleted 30 days after the trip.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section routes" id="routes" aria-labelledby="routesTitle">
+    <div class="wrap">
+      <div class="sec-row">
+        <div class="sec-head">
+          <p class="eyebrow">Routes</p>
+          <h2 class="sec-title" id="routesTitle">Where students are going.</h2>
+          <p>The trips that fill up first, especially before weekends and breaks.</p>
+        </div>
+        <a class="btn btn-ghost" href="app.html#find">All pools<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="route-grid">
+        <a class="route-card" href="app.html#find-any-isbt">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 70H260M60 0V92M190 0V92M0 24H120"/><path class="rc-line" d="M22 66C70 66 80 30 130 32S200 62 238 26"/><circle class="rc-a" cx="22" cy="66" r="6"/><rect class="rc-b" x="232" y="20" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>ISBT Dehradun</h3><p class="rc-why">Buses to Delhi, Chandigarh and beyond</p></div>
+          <div class="rc-foot"><span>23 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find-any-airport">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 30H260M90 0V92M210 0V92M140 92V50H260"/><path class="rc-line" d="M22 28C80 30 90 70 150 66S220 30 238 66"/><circle class="rc-a" cx="22" cy="28" r="6"/><rect class="rc-b" x="232" y="60" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>Jolly Grant Airport</h3><p class="rc-why">Early flights and late-night arrivals</p></div>
+          <div class="rc-foot"><span>48 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find-any-rail">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 56H260M40 0V92M150 0V92M150 20H260"/><path class="rc-line" d="M22 74C60 40 110 74 150 46S210 22 238 22"/><circle class="rc-a" cx="22" cy="74" r="6"/><rect class="rc-b" x="232" y="16" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>Railway station</h3><p class="rc-why">Shatabdi, Nanda Devi and more</p></div>
+          <div class="rc-foot"><span>18 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 40H260M110 0V92M0 80H260"/><path class="rc-line" d="M22 46C70 20 100 80 150 60S210 40 238 52"/><circle class="rc-a" cx="22" cy="46" r="6"/><rect class="rc-b" x="232" y="46" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">Or anywhere else</p><h3>Home, a trip, any address</h3><p class="rc-why">Pick the exact pickup and drop-off on the map</p></div>
+          <div class="rc-foot"><span>Both directions</span><span class="rc-go">Search<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section faq" id="faq" aria-labelledby="faqTitle">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="sec-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 class="sec-title" id="faqTitle">Questions, answered.</h2>
+          <p>Can’t find yours? Write to us. We read every email.</p>
+        </div>
+        <div class="contact-card" id="contact">
+          <p class="cc-lbl">Email</p>
+          <a class="cc-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
+          <div class="cc-btns">
+            <a class="btn btn-dark btn-sm" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us</a>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
           </div>
+          <p class="cc-note">Ideas for new features? Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>
         </div>
-        <div class="story-scene" aria-hidden="true">
-          <svg class="story-road" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" focusable="false">
-            <path class="sr-base" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
-            <path class="sr-dash" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
-            <path class="sr-trail" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70" pathLength="100"/>
-            <line class="sr-stem" x1="150" y1="300" x2="105" y2="250"/><line class="sr-stem" x1="371" y1="200" x2="330" y2="148"/><line class="sr-stem" x1="530" y1="121" x2="470" y2="96"/>
-            <g class="sr-pin"><circle cx="105" cy="250" r="17"/><text x="105" y="256">1</text></g>
-            <g class="sr-pin"><circle cx="330" cy="148" r="17"/><text x="330" y="154">2</text></g>
-            <g class="sr-pin"><circle cx="470" cy="96" r="17"/><text x="470" y="102">3</text></g>
-            <g class="sr-sign"><rect x="8" y="300" width="76" height="28" rx="8"/><text x="46" y="319">UPES</text></g>
-            <g class="sr-sign gold"><rect x="470" y="14" width="122" height="30" rx="8"/><text x="531" y="34" class="small">ISBT · AIRPORT</text></g>
-            <g class="sr-cab" transform="translate(540 70)"><g transform="translate(-27 -24)"><rect x="21" y="0" width="12" height="5" rx="1.5" fill="#0A1033"/><path d="M10 15 L17 5 H37 L44 15 Z" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5" stroke-linejoin="round"/><rect x="19" y="7" width="7" height="7" rx="1.5" fill="#BFD0FF"/><rect x="29" y="7" width="7" height="7" rx="1.5" fill="#BFD0FF"/><rect x="0" y="14" width="54" height="18" rx="6" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><circle cx="13" cy="33" r="6" fill="#0A1033"/><circle cx="41" cy="33" r="6" fill="#0A1033"/></g></g>
-          </svg>
-          <svg class="story-road-m" viewBox="0 0 350 430" preserveAspectRatio="xMidYMid slice" focusable="false">
-            <path class="srm-base" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
-            <path class="srm-trail" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
-            <g class="sr-sign gold"><rect x="34" y="18" width="128" height="30" rx="8"/><text x="98" y="38" class="small">ISBT · AIRPORT</text></g>
-            <g transform="translate(78 62)"><rect x="0" y="0" width="24" height="38" rx="7" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><rect x="4" y="6" width="16" height="8" rx="2" fill="#BFD0FF"/><rect x="4" y="26" width="16" height="6" rx="2" fill="#BFD0FF"/><rect x="8" y="16" width="8" height="5" rx="1" fill="#0A1033"/></g>
-          </svg>
-          <img class="story-aris" src="aris-peace.webp" alt="" width="303" height="642" loading="lazy" decoding="async">
-          <span class="story-bubble">You made it, together!</span>
-        </div>
-        <div class="story-cta"><a class="btn btn-gold" href="app.html#find">Find a pool</a><a class="btn story-ghost" href="app.html#start">Start a pool</a></div>
       </div>
-    </section>
+      <div class="faq-list">
+        <details open><summary>Who can use Travel Saathi?</summary><p>UPES students aged 18 or over. You sign in with your @stu.upes.ac.in email and a one-time code, so there’s no password to remember.</p></details>
+        <details><summary>How is the fare split?</summary><p>Your pool decides. Agree in the pool chat and write it down in the fare plan. One person books the cab on Uber, Ola or a local taxi, and the others pay their share by UPI after the ride. Travel Saathi never holds any money.</p></details>
+        <details><summary>Is it really free?</summary><p>Yes. There are no fees and no commission. Travel Saathi is an independent student project and isn’t affiliated with UPES.</p></details>
+        <details><summary>How do women-only pools work?</summary><p>A woman can make her pool women-only, and then only students whose profile says woman can join it. Gender is self-declared, so if anything feels wrong, use the Safety centre in the pool chat.</p></details>
+        <details><summary>Who can see my phone number?</summary><p>Only your co-riders, and only if you both turn on sharing for that pool. Until then, you talk in the pool chat.</p></details>
+        <details><summary>What if my plans change?</summary><p>Leave the pool from My rides so the seat opens up for someone else. If you started the pool, you can cancel it. Let your co-riders know in the chat.</p></details>
+        <details><summary>How do I report a problem?</summary><p>Open the pool’s chat and tap Safety to report or block someone. In an emergency, call 112, or 1091 for the women’s helpline.</p></details>
+        <details><summary>Can I get my data deleted?</summary><p>Yes. Email us and we’ll delete your account and data within 30 days. Pools, chats and fare plans are deleted on their own 30 days after the trip.</p></details>
+      </div>
+    </div>
+  </section>
 
-    <section class="block" id="contact" aria-labelledby="contactTitle">
-      <div class="ct">
-        <div class="ct-main">
-          <span class="ct-eyebrow">Contact</span>
-          <h2 class="ct-title" id="contactTitle">Let’s <span class="ct-hl">talk.</span></h2>
-          <p class="ct-lede">Questions, bugs, safety worries or collaboration. We read every email.</p>
-          <a class="ct-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
-          <div class="ct-actions">
-            <a class="ct-btn solid" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us <span aria-hidden="true">→</span></a>
-            <button class="ct-btn dashed" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
-          </div>
+  <section class="cta-band" aria-labelledby="ctaTitle">
+    <div class="wrap">
+      <div class="cta-box">
+        <svg class="cta-route" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 228C120 228 200 196 330 206S520 226 610 150"/></svg>
+        <div class="cta-copy">
+          <h2 id="ctaTitle">Your next trip home is cheaper with company.</h2>
+          <p>Free for UPES students. Takes a minute to set up.</p>
         </div>
-        <div class="ct-side">
-          <div class="ct-card"><b>Problem with a pool or a co-rider?</b><span>Open the pool’s chat, tap Safety and send a report. In an emergency, call 112.</span></div>
-          <div class="ct-card"><b>Want your details changed or removed?</b><span>Email us with your name and what to fix or delete.</span></div>
-          <div class="ct-card"><b>Ideas for new features?</b><span>Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</span></div>
-        </div>
+        <div class="cta-btns"><a class="btn btn-light btn-lg" href="app.html#find">Find a pool</a><a class="btn btn-outline-light btn-lg" href="app.html#start">Start a pool</a></div>
       </div>
-    </section>
-
-    <section class="closer" aria-labelledby="cTitle">
-      <h2 id="cTitle">Ready to ride together?</h2>
-      <p>Weekends and semester breaks fill up fast. Grab a seat or start a pool for your route.</p>
-      <div class="ctas">
-        <a class="btn btn-gold btn-lg" href="app.html#explore">Open app</a>
-        <a class="btn btn-line btn-lg" href="app.html#start">Start a pool</a>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </main>
 
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <p>Travel Saathi is an independent student project and isn’t affiliated with UPES. Email verification confirms a university address; it doesn’t guarantee identity or ride safety.</p>
-    <p>Prototype: pools and numbers on this page are examples.</p>
-    <p class="foot-links"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="app.html#privacy">Privacy policy</a><a href="app.html#terms">Terms</a></p>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="Travel Saathi, back to the top"><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Travel Saathi</span></a>
+        <p>Cab pooling for UPES Dehradun students, both ways: to the bus stand, the station and the airport, and back to campus.</p>
+      </div>
+      <nav class="foot-cols" aria-label="More links">
+        <div><b>App</b><a href="app.html#find">Find a pool</a><a href="app.html#start">Start a pool</a><a href="app.html#rides">My rides</a><a href="app.html#board">Pool chat</a></div>
+        <div><b>Help</b><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a></div>
+        <div><b>Legal</b><a href="app.html#privacy">Privacy policy</a><a href="app.html#terms">Terms</a></div>
+      </nav>
+    </div>
+    <div class="foot-note">
+      <p>Travel Saathi is an independent student project and isn’t affiliated with UPES. Email verification confirms a university address; it doesn’t guarantee identity or ride safety.</p>
+      <p>People and pools shown on this page are examples.</p>
+    </div>
+    <div class="foot-bottom"><span>© <span id="year">2026</span> Travel Saathi</span><span>travelsaathi.site</span></div>
   </div>
 </footer>
 
 <script>
 (function(){
   "use strict";
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var EF = {AUTO:0.11, SEDAN:0.13, SUV:0.18}, SEATS = {AUTO:3, SEDAN:4, SUV:6};
-  var trips = [
-    {from:"BDH", fromN:"Bidholi campus", to:"ISBT", toN:"ISBT Dehradun", time:"18:30", day:"TODAY", cab:"SEDAN", km:23, filled:3},
-    {from:"DED", fromN:"Jolly Grant Airport", to:"BDH", toN:"Bidholi campus", time:"01:40", day:"TONIGHT", cab:"SUV", km:48, filled:4},
-    {from:"KDL", fromN:"Kandoli campus", to:"DDN", toN:"Railway station", time:"06:10", day:"TOMORROW", cab:"AUTO", km:17, filled:2},
-    {from:"DDN", fromN:"Railway station", to:"KDL", toN:"Kandoli campus", time:"21:15", day:"FRIDAY", cab:"SEDAN", km:17, filled:4}
-  ];
-  var cols = ["#F4B13B","#E0745E","#A9B8FF","#8FD8FF","#E9C99A","#F2A58F"];
-  var i = 0, pass = document.getElementById("pass");
-  function set(id, html){ document.getElementById(id).innerHTML = html; }
-  function render(t){
-    set("pFrom", t.from+'<small>'+t.fromN+'</small>');
-    set("pTo", t.to+'<small>'+t.toN+'</small>');
-    set("pTime", t.time); set("pDay", t.day); set("pCab", t.cab); set("pKm", t.km+" KM");
-    var n = SEATS[t.cab], s = "";
-    for (var k=0;k<n;k++) s += k<t.filled ? '<span class="seat on" style="background:'+cols[k%cols.length]+';animation-delay:'+(k*90)+'ms">'+"ARMSTP".charAt(k)+'</span>' : '<span class="seat" aria-hidden="true"></span>';
-    set("pSeats", s);
-    document.getElementById("pSeats").setAttribute("aria-label", t.filled+" of "+n+" seats taken");
-    var co2 = (n-1)*t.km*EF[t.cab];
-    set("pCo2", "Saves ~"+Math.round(co2)+" kg CO₂ when full");
+  function $(id){ return document.getElementById(id); }
+
+  /* Hero search. The Search button is a real link, so it also works in previews: it opens the app's Find page
+     with the route and day already picked (#find-FROM-TO, plus -today or -tomorrow). */
+  var from = $("hsFrom"), to = $("hsTo"), when = $("hsWhen"), go = $("hsGo");
+  if (from && to && when && go){
+    var base = go.getAttribute("href").split("#")[0];
+    var paint = function(){
+      if (from.value === to.value && to.value !== "any") to.value = "any";
+      go.setAttribute("href", base + "#find-" + from.value + "-" + to.value + (when.value ? "-" + when.value : ""));
+    };
+    from.addEventListener("change", paint); to.addEventListener("change", paint); when.addEventListener("change", paint);
+    paint();
   }
-  render(trips[0]);
-  if (!reduce) setInterval(function(){
-    if (document.hidden) return;
-    i = (i+1) % trips.length;
-    pass.classList.remove("swap"); void pass.offsetWidth; pass.classList.add("swap");
-    setTimeout(function(){ render(trips[i]); }, 200);
-  }, 3600);
 
-  var routes = [["Bidholi","ISBT",23],["Bidholi","Railway station",18],["Bidholi","Jolly Grant Airport",48],["Kandoli","ISBT",20],["Kandoli","Railway station",17],["Kandoli","Jolly Grant Airport",45]];
-  var items = routes.map(function(r){ return '<span>'+r[0]+' ⇄ '+r[1]+' <small>'+r[2]+' km</small></span>'; }).join("");
-  document.getElementById("tape").innerHTML = items + items;
-
+  /* Theme: follows the device, or light, or dark. Remembered on this device only. */
   var ICONS = {
     light:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     dark:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     auto:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'
   };
   var NEXT = {auto:"light", light:"dark", dark:"auto"}, NAME = {auto:"follows your device", light:"light", dark:"dark"};
-  var root = document.documentElement, tb = document.getElementById("themeBtn");
+  var root = document.documentElement, tb = $("themeBtn");
   function themeMode(){ var t = root.getAttribute("data-theme"); return (t === "light" || t === "dark") ? t : "auto"; }
-  function paintTheme(){ var m = themeMode(); tb.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[m]+'</svg>'; tb.setAttribute("aria-label", "Theme: "+NAME[m]+". Tap to change."); tb.title = "Theme: "+NAME[m]; }
-  try { var saved = localStorage.getItem("ts-theme"); if (saved==="dark"||saved==="light") root.setAttribute("data-theme", saved); } catch(e){}
+  function paintTheme(){
+    var m = themeMode();
+    tb.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[m]+'</svg>';
+    tb.setAttribute("aria-label", "Theme: "+NAME[m]+". Tap to change."); tb.title = "Theme: "+NAME[m];
+  }
+  try { var saved = localStorage.getItem("ts-theme"); if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved); } catch(e){}
   tb.addEventListener("click", function(){
     var n = NEXT[themeMode()];
     if (n === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", n);
@@ -561,20 +684,25 @@ footer p{margin:0 auto 6px;max-width:70ch}
     paintTheme();
   });
   paintTheme();
+
+  /* Copy email: uses the clipboard when allowed, otherwise selects the address so it can be copied by hand. */
   document.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("[data-copy-email]") : null; if (!b) return;
     var addr = b.getAttribute("data-copy-email");
     function flash(text, ms){ b.textContent = text; setTimeout(function(){ b.textContent = "Copy email"; }, ms); }
     function selectIt(){
-      var m = b.closest(".ct-main").querySelector(".ct-mail"), s = window.getSelection && window.getSelection();
+      var card = b.closest(".contact-card"), m = card && card.querySelector(".cc-mail"), s = window.getSelection && window.getSelection();
       if (m && s){ var r = document.createRange(); r.selectNodeContents(m); s.removeAllRanges(); s.addRange(r); }
       flash("Selected. Now copy it", 2600);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(function(){ flash("Copied", 1800); }, selectIt);
     else selectIt();
   });
-  var h = new Date().getHours();
-  document.getElementById("hello").textContent = h<5 ? "Up late? Night pools run 12–6 am." : h<12 ? "Good morning. Weekend exits, late flights, early trains." : h<17 ? "Good afternoon. Weekend exits, late flights, early trains." : "Good evening. Weekend exits, late flights, early trains.";
+
+  /* The greeting inside the phone picture, and this year in the footer. */
+  var h = new Date().getHours(), g = $("phGreet"), y = $("year");
+  if (g) g.textContent = h < 5 ? "Up late?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  if (y) y.textContent = String(new Date().getFullYear());
 })();
 </script>
 <script>

@@ -1,0 +1,12 @@
+/* ---------- Footer ---------- */
+.site-foot{margin-top:clamp(72px,10vw,120px);border-top:1px solid var(--line);padding:56px 0 calc(32px + env(safe-area-inset-bottom,0px))}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:48px}
+.foot-brand p{margin-top:14px;font-size:.92rem;line-height:1.6;color:var(--ink-2);max-width:26em}
+.foot-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.foot-cols b{display:block;font-size:.9rem;font-weight:600;margin-bottom:10px}
+.foot-cols a{display:block;width:fit-content;padding:5px 0;font-size:.92rem;color:var(--ink-2);text-decoration:none}
+.foot-cols a:hover{color:var(--ink)}
+.foot-note{margin-top:40px;display:grid;gap:6px;font-size:.84rem;line-height:1.6;color:var(--ink-3);max-width:62em}
+.foot-bottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px;padding-top:24px;border-top:1px solid var(--line);font-size:.84rem;color:var(--ink-3)}
+@media (max-width:760px){.foot-top{grid-template-columns:minmax(0,1fr);gap:32px}}
+@media (max-width:420px){.foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}

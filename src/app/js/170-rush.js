@@ -33,8 +33,8 @@ function renderRush(){
   const dayName = d => d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
   const n = busiest ? daysUntil(busiest.date) : 0;
   const title = out ? (winter ? "Going home for winter break?" : "Busiest days ahead") : (winter ? "Coming back after the break?" : "Coming back to campus");
-  const kick = out ? (winter ? "GOING HOME RUSH" : "BUSIEST DAYS") : "BACK TO CAMPUS";
-  const verb = out ? "going" : "arriving", dots = ["#F4B13B", "#FF4FA3", "#D4FF2A"];
+  const kick = out ? (winter ? "Going-home rush" : "Busiest days") : "Back to campus";
+  const verb = out ? "going" : "arriving", dots = ["#FF6719", "#FF8F57", "#FFB088"];
   const seats = k => k === 0 ? "full" : k + (k === 1 ? " seat" : " seats") + " open";
   box.innerHTML =
     '<div class="rush-card'+(out ? "" : " back")+'"><span class="rush-kick">'+kick+'</span><h2 class="rush-title">'+title+'</h2>'+
@@ -44,7 +44,7 @@ function renderRush(){
         : '<p class="rush-small" style="margin:0">No pools '+(out ? "leaving campus" : "coming back")+' in the next 3 weeks yet. Be the first to post one.</p>')+'</div>'+
     '<div class="rush-tabs" role="group" aria-label="Direction"><button type="button" data-rush-dir="out" aria-pressed="'+out+'">Going home</button><button type="button" data-rush-dir="back" aria-pressed="'+(!out)+'">Coming back</button></div>'+
     (shown.length ? '<div class="rush-days">'+shown.map((d, di) =>
-      '<div><div class="rush-dayhead"><b>'+esc(dayName(d.date).toUpperCase())+'</b><small>'+d.going+' '+verb+' · '+seats(d.open)+'</small></div>'+
+      '<div><div class="rush-dayhead"><b>'+esc(dayName(d.date))+'</b><small>'+d.going+' '+verb+' · '+seats(d.open)+'</small></div>'+
       d.places.slice(0, 3).map((g, gi) => '<button class="rush-row" type="button" data-rush="'+di+':'+gi+'"><span class="rush-dot" style="background:'+dots[gi % dots.length]+'"></span><span class="t"><b>'+esc(out ? g.place.name : g.place.name+" → campus")+'</b><small>'+g.going+' '+verb+' · '+seats(g.open)+'</small></span>'+ic("arrow",18)+'</button>').join("")+'</div>').join("")+'</div>' : '')+
     '<div class="rush-foot"><button class="btn btn-primary" type="button" data-rush-start>'+(out ? "Start a pool for your date" : "Post your return trip")+'</button></div>';
 }

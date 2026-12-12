@@ -1,10 +1,12 @@
-/* ---------- Mobile tab bar ---------- */
+/* ---------- Phone tab bar: Home, Search, Start (centre), Chats, Rides ---------- */
 .tabbar{display:none}
 @media (max-width:760px){
-  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around}
-  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;font-weight:600;color:var(--ink-2);text-decoration:none;padding:4px 6px;border-radius:12px;position:relative;min-width:58px}
-  .tabbar a[aria-current="page"]{color:var(--ink);background:color-mix(in srgb,var(--signal) 24%,transparent)}
-  .tabbar a.start-tab .ic{background:var(--signal);color:var(--on-signal);border-radius:11px;padding:5px;width:34px;height:34px;box-shadow:0 6px 16px -6px var(--glow)}
-  main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));justify-content:space-around;align-items:flex-start}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;font-weight:500;color:var(--ink-3);text-decoration:none;padding:4px 2px;position:relative;min-width:0}
+  .tabbar a .ic{width:23px;height:23px}
+  .tabbar a[aria-current="page"]{color:var(--brand)}
+  .tabbar a.start-tab .ic{width:46px;height:46px;padding:12px;border-radius:15px;background:var(--brand);color:#FFFFFF;margin-top:-4px}
+  .tabbar a.start-tab span{display:none}
+  .tabbar .dot-badge{top:2px;right:calc(50% - 16px)}
+  main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 }
-

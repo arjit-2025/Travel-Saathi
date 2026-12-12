@@ -27,7 +27,7 @@ How the pieces work together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `src/landing/` | The home page, the same way. |
 | `site/` | The website as it is served. `app.html` and `index.html` are built from `src/app/` and `src/landing/`: never edit them by hand. |
 | `supabase/` | [`SCHEMA.md`](supabase/SCHEMA.md) (the database today, in plain words), `updates/` (every database change, in order) and `functions/` (the Edge Functions). |
-| `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, and the browser checks in `tests/`. |
+| `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, `preview_image.py` (the link preview picture), and the browser checks in `tests/`. |
 | `docs/` | How the app works, and the owner's setup guide. |
 | `.github/` | The [contributor guide](.github/CONTRIBUTING.md) and [security policy](.github/SECURITY.md), automatic checks for every pull request, and forms for issues and pull requests. |
 

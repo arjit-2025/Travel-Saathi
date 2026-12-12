@@ -53,7 +53,6 @@ function scheduleDeparture(){
   if (next === Infinity || next - now > 6*3600000) return;
   departTimer = setTimeout(() => {
     if (LIVE.on) liveRender(); else if (state.view !== "start" && state.view !== "board") renderView();
-    if (boardReady) renderDeparture(false);
     scheduleDeparture();
   }, next - now + 500);
 }

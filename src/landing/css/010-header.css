@@ -1,11 +1,12 @@
-/* header */
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2px solid var(--edge)}
-.bar{display:flex;align-items:center;gap:14px;height:70px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-stretch:85%;font-size:1.4rem;font-variation-settings:"opsz" 96;letter-spacing:-.02em}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--cobalt);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;transform:rotate(-8deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.brand:hover .mark{transform:rotate(8deg) scale(1.08)}
-.pop{color:var(--link)}
-.bar-end{margin-left:auto;display:flex;align-items:center;gap:8px}
-.navlink{font-weight:700;text-decoration:none;padding:.5em .9em;border-radius:999px}
-.navlink:hover{background:var(--surface-2)}
-
+/* ---------- Header ---------- */
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:1.1rem;letter-spacing:-.02em;flex:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;flex:none}
+.toplinks{display:flex;gap:2px}
+.toplinks a{font-size:.94rem;font-weight:500;color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:10px;transition:color .15s,background-color .15s}
+.toplinks a:hover{color:var(--ink);background:var(--surface-2)}
+.bar-end{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
+.icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
+@media (max-width:860px){.toplinks{display:none}}

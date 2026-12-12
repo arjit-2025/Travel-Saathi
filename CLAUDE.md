@@ -17,7 +17,7 @@ site/       what Vercel serves. app.html and index.html are BUILT: never edit th
             vercel.json (security headers), sw.js (shows notifications, no caching), manifest, icons, ARIS pictures, preview.png
 supabase/   SCHEMA.md (the database today, made by tools/schema.py), updates/ (setup + update 1..N, never edit old ones),
             functions/ (send-emails.ts, send-push.ts)
-tools/      build.py, check.py, test.py, serve.py, schema.py, tests/app-scenarios.js, requirements.txt; .venv/ is local
+tools/      build.py, check.py, test.py, serve.py, schema.py, preview_image.py, tests/app-scenarios.js, requirements.txt; .venv/ is local
 docs/       ARCHITECTURE.md (how it works), SETUP.md (the owner's hosting and database guide)
 .github/    CONTRIBUTING.md, SECURITY.md, workflows/checks.yml (build check, check, test on every push and pull request), issue and pull request forms
 ```
@@ -32,6 +32,7 @@ Not in the repository (local only): `archive/`, `previews/`, `releases/`, `tools
 5. `py tools/test.py` runs the browser checks (headless Chrome or Edge, sample data). Add a scenario for new behaviour to `tools/tests/app-scenarios.js`; run one with `py tools/test.py <name>`; `--shots` saves screenshots.
 6. `py tools/serve.py` runs the site at http://localhost:8000 with sample data (`--live` uses the real database).
 7. Database changes: read `supabase/SCHEMA.md` (steps at the top), add a new update file, then `py tools/schema.py`. Owner-facing setup steps go in `docs/SETUP.md`.
+8. Changed the home page's look? `py tools/preview_image.py` redraws `site/preview.png`, the picture shown when someone shares a travelsaathi.site link.
 
 ## Where things are in the app (`src/app/js`, joined in this order)
 | what | files |
@@ -40,7 +41,7 @@ Not in the repository (local only): `archive/`, `previews/`, `releases/`, `tools
 | Icons, places and distance helpers, small utilities (`esc`, `cap`, `free`, `featureKnown`, `isDeparted`) | `010-icons`, `020-data`, `030-utils` |
 | Toasts and confetti, the in-app bell | `040-toasts`, `050-notifications` |
 | Top bar and tabs, router (`go`, `route`, `show`: pages are `#explore`, `#find`, …) | `060-topbar-nav`, `070-router` |
-| Pool card, Explore page, departure board, going-home rush board | `080-pool-card`, `090-explore`, `100-departure-board`, `170-rush` |
+| Pool card, Home page of the app (search, next ride, routes, pool grid), going-home rush board | `080-pool-card`, `090-explore`, `170-rush` |
 | Address search and maps (Photon and Leaflet, free) | `110-places-maps` |
 | Find a pool, Start a pool | `120-find`, `130-start` |
 | **The one shared pop-up box** (`openDialog`, `closeDialog`, tickets, `dialogBusy`), join, leave, share | `140-join-leave-share` |
@@ -52,16 +53,16 @@ Not in the repository (local only): `archive/`, `previews/`, `releases/`, `tools
 | Sign-in box, page-wide click actions, age and women-only checks, privacy policy and terms text, contact, theme | `290-sign-in`, `300-global-actions`, `310-age-women-check`, `320-policies`, `330-contact`, `340-theme` |
 | Live data (Supabase): state and modes, sign-in and phone ask, loading the board, realtime, phone numbers, alerts, actions (join, leave, start, …), blocking, settings | `400-live-state`, `410-live-signin`, `420-live-load`, `430-live-realtime`, `440-live-contacts`, `450-live-alerts`, `460-live-actions`, `470-live-blocking`, `480-live-settings` |
 
-CSS in `src/app/css` uses the same names (`130-rush`, `140-aris`, `150-wrapped`, …). `180-style-layer` is the bold sticker look on top of everything; `190-later-additions` holds small later fixes. Markup (header, page sections, dialogs, sign-in form) is in `src/app/shell.html`.
+CSS in `src/app/css` uses the same names (`130-rush`, `140-aris`, `150-wrapped`, …). `000-tokens-base` holds the design tokens (colours, fonts, corners, light and dark) that every other file uses; `050-home` is the app's Home page. Markup (header, page sections, dialogs, sign-in form) is in `src/app/shell.html`.
 
-Home page: the text is all in `src/landing/shell.html`, the styles in `src/landing/css`, plus `src/landing/js/page.js` (theme switch, greeting, copy email) and `src/landing/js/story.js` (the "How it works" scroll story).
+Home page: the text is all in `src/landing/shell.html`, the styles in `src/landing/css`, plus `src/landing/js/page.js` (theme switch, the hero search links, copy email) and `src/landing/js/story.js` (the "How it works" scroll story).
 
 ## Know before editing
 - **One shared scope.** All app pieces run inside one function in `app.html`, joined in file-name order. Code may call anything at run time; code that runs straight away must come after what it uses.
 - **Demo or live.** `LIVE.on` is false with sample data (previews, tests, serve.py) and true on the live site. A feature that needs the database checks `featureKnown("flag")`, which is true only once `db_features()` reports that flag.
 - **Pop-ups.** Use `openDialog`/`closeDialog`. A flow that waits for the network checks `dialogIs(ticket)` before touching the box. Don't open anything while `dialogBusy()` (it also knows Wrapped and ARIS).
 - **Words students see** are plain and friendly. Always pass their text through `esc()`.
-- **Look and tone.** Sand, cobalt, gold, clay and lime, with the mascot ARIS (`aris-peace.webp`, `aris-pointing.webp`, `aris-laptop.webp`). Year-round, not festival-themed. Women-only pools are self-declared.
+- **Look and tone.** One brand orange (`--brand`, Substack's #FF6719) on clean neutrals, Geist font, soft corners, no heavy outlines. Orange buttons carry white writing (the owner's choice, as on Substack); small orange words use the darker `--brand-ink` so they stay readable. Green, yellow, rose and red only carry meaning. The app and the home page share the same tokens (`000-tokens-base.css` in each): use them, not new colours. Mascot ARIS (`aris-peace.webp`, `aris-pointing.webp`, `aris-laptop.webp`). Year-round, not festival-themed. Women-only pools are self-declared.
 - **No secrets.** The key in `src/app/js/000-config.js` is the public publishable key. Never add service-role keys, API keys or passwords anywhere, and never use real student data in examples or tests.
 - **Edge Functions** (`supabase/functions/*.ts`) are deployed by the owner in Supabase > Edge Functions, with "Verify JWT" off. Their code can't be seen from outside.
 - **Line endings.** Text files are LF (`.gitattributes`), which keeps builds identical on every computer.

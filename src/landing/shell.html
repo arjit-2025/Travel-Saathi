@@ -14,16 +14,16 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Travel Saathi: Going the same way? Share the cab. travelsaathi.site">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1F4BFF">
+<meta name="theme-color" content="#FF6719">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Travel Saathi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4BFF'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF6719'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=B612+Mono:wght@400;700&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /*@@include css/*.css@@*/</style>
 <!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
@@ -31,179 +31,245 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div class="util"><nav class="wrap util-row" aria-label="Site"><a href="#how">How it works</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a></nav></div>
-<header>
+<header class="site-head">
   <div class="wrap bar">
     <a class="brand" href="#top" aria-label="Travel Saathi home">
-      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span>Travel <span class="pop">Saathi</span></span>
+      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Travel Saathi</span>
     </a>
+    <nav class="toplinks" aria-label="Sections">
+      <a href="#how">How it works</a><a href="#safety">Safety</a><a href="#routes">Routes</a><a href="#faq">FAQ</a>
+    </nav>
     <div class="bar-end">
-      <nav class="toplinks" aria-label="Site"><a class="navlink" href="#how">How it works</a><a class="navlink" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a class="navlink navpill" href="#contact">Contact</a></nav>
-      <button class="theme-btn" type="button" id="themeBtn" aria-label="Switch to dark mode"></button>
-      <a class="btn btn-gold btn-sm" href="app.html#explore">Open app</a>
+      <button class="icon-btn" type="button" id="themeBtn" aria-label="Change the theme"></button>
+      <a class="btn btn-dark btn-sm" href="app.html#explore">Open app</a>
     </div>
   </div>
 </header>
 
 <main id="top">
-  <div class="wrap">
-    <section class="hero" aria-labelledby="heroTitle">
-      <div>
-        <p class="hello"><span class="dot" aria-hidden="true"></span><span id="hello">Weekend exits, late flights, early trains.</span></p>
-        <h1 id="heroTitle">Heading out? <span class="hl">Ride together.</span></h1>
-        <p class="lede">Share a cab with UPES students going anywhere: ISBT, the railway station, the airport, home or a weekend trip. Pick the exact pickup on the map, and your group decides how to split the fare.</p>
-        <p class="choose-q">What do you want to do?</p>
-        <div class="choose">
-          <a class="choice primary" href="app.html#find">
-            <span class="start-here" aria-hidden="true"><svg class="sh-arrow" width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M50 8 C36 4 20 12 13 33" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 25 L13 35 L21 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sh-txt">Start here!</span></span>
-            <span class="ch-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg></span>
-            <span class="ch-txt"><b>Find a pool</b><small>Need a seat? Join students already going your way.</small></span>
-            <span class="ch-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </a>
-          <a class="choice secondary" href="app.html#start">
-            <span class="ch-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-            <span class="ch-txt"><b>Start a pool</b><small>Nobody going yet? Post your trip and others join you.</small></span>
-            <span class="ch-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          </a>
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="badge"><span class="badge-dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Free for every UPES student</p>
+        <h1 id="heroTitle">Going the same way?<br>Share the cab.</h1>
+        <p class="lede">Find UPES students heading to ISBT, the railway station, the airport or home, and split one cab fare. Verified students only.</p>
+        <div class="hero-search" role="search" aria-label="Search pools">
+          <label class="hs-field"><span class="hs-lbl">From</span>
+            <span class="hs-val"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <select id="hsFrom"><option value="bidholi">Bidholi campus</option><option value="kandholi">Kandoli campus</option><option value="isbt">ISBT Dehradun</option><option value="rail">Railway station</option><option value="airport">Jolly Grant Airport</option><option value="any">Anywhere</option></select></span></label>
+          <span class="hs-div" aria-hidden="true"></span>
+          <label class="hs-field"><span class="hs-lbl">To</span>
+            <span class="hs-val"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <select id="hsTo"><option value="any">Anywhere</option><option value="isbt">ISBT Dehradun</option><option value="rail">Railway station</option><option value="airport">Jolly Grant Airport</option><option value="bidholi">Bidholi campus</option><option value="kandholi">Kandoli campus</option></select></span></label>
+          <span class="hs-div" aria-hidden="true"></span>
+          <label class="hs-field hs-when"><span class="hs-lbl">When</span>
+            <span class="hs-val"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <select id="hsWhen"><option value="">Any day</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option></select></span></label>
+          <a class="btn btn-primary btn-lg hs-go" id="hsGo" href="app.html#find"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</a>
         </div>
-        <p class="live"><span class="pulse" aria-hidden="true"></span><span>Pools for weekends, semester breaks and late arrivals, both ways</span></p>
+        <div class="popular"><span>Popular</span><a class="chip" href="app.html#find-any-isbt">ISBT Dehradun</a><a class="chip" href="app.html#find-any-rail">Railway station</a><a class="chip" href="app.html#find-any-airport">Jolly Grant Airport</a><a class="chip" href="app.html#find-airport-any">From the airport</a></div>
       </div>
 
-      <div class="pass-stage" aria-label="Example pool">
-        <span class="sticker st1">Night slot 12–6 am</span>
-        <div class="pass-shadow" aria-hidden="true"></div>
-        <article class="pass" id="pass">
-          <div class="pass-top"><span>CAB POOL</span><span id="pDay">TODAY</span></div>
-          <div class="pass-body">
-            <div class="codes">
-              <div class="code" id="pFrom">BDH<small id="pFromN">Bidholi campus</small></div>
-              <div class="plane" aria-hidden="true"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1033" stroke-width="2"><path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></span></div>
-              <div class="code r" id="pTo">ISBT<small id="pToN">ISBT Dehradun</small></div>
+      <div class="hero-art" aria-hidden="true"><div class="ph-wrap">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-island"></span><span class="ph-sig"><i></i><i></i><i></i></span></div>
+          <div class="ph-body">
+            <div class="ph-top"><div><small id="phGreet">Good evening</small><b>Aarav</b></div><span class="ph-av">AR</span></div>
+            <p class="ph-h">Where are you going?</p>
+            <div class="ph-search"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span><b>Search a destination</b><small>ISBT, the station, the airport or any address</small></span></div>
+            <div class="ph-next">
+              <small>Your next ride</small><b>Today, 5:30 pm</b><span class="r">Bidholi campus → ISBT Dehradun</span>
+              <div class="row"><span class="av-stack"><i style="background:#FFF1EA;color:#C2410C">RK</i><i style="background:#FCE7F3;color:#9D174D">PS</i><i style="background:#FEF3C7;color:#92400E">AR</i></span><span class="open">Open chat</span></div>
             </div>
-            <div class="meta">
-              <div>Leaves<b id="pTime">18:30</b></div>
-              <div>Cab<b id="pCab">SEDAN</b></div>
-              <div>Distance<b id="pKm">23 KM</b></div>
+            <p class="ph-sec">Leaving soon</p>
+            <div class="ph-card">
+              <div class="pc-top"><div><span class="pc-time">6:00<small>AM</small></span><span class="pc-day">Tomorrow</span></div><div class="pc-price">₹1,200<small>total · ≈ ₹300 each</small></div></div>
+              <div class="pc-route"><span><i class="dot-a"></i>Bidholi campus</span><span><i class="dot-b"></i>Jolly Grant Airport</span></div>
+              <div class="pc-foot"><span class="av-stack light"><i style="background:#DCFCE7;color:#0B7A3B">NM</i><i class="gap"></i><i class="gap"></i><i class="gap"></i></span><span class="seats-left">3 seats left</span><span class="ph-join">Join</span></div>
             </div>
           </div>
-          <div class="perf" aria-hidden="true"></div>
-          <div class="seats">
-            <div class="seat-row" id="pSeats" aria-label="Seats"></div>
-            <span class="co2" id="pCo2">Saves ~9 kg CO₂</span>
+          <div class="ph-tabs">
+            <span class="on"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>Home</span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</span>
+            <span><b class="plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></b></span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>Chats</span>
+            <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 0 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 0 0-4V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>Rides</span>
           </div>
-        </article>
-        <span class="sticker st2">Split it your way</span>
-      </div>
-    </section>
-
-    <div class="tape" aria-label="Routes and distances">
-      <div class="tape-track" id="tape"></div>
+        </div>
+        <div class="float f1"><span class="fav">PS</span><span class="ft"><b>Priya joined your pool</b><small>Bidholi → ISBT · 3 of 4 seats</small></span><span class="live"></span></div>
+        <div class="float f2"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><b>Verified UPES students only</b></div>
+      </div></div>
     </div>
+  </section>
 
-    <section class="block" aria-labelledby="pTitle">
-      <p class="eyebrow">Why Travel Saathi</p>
-      <h2 class="sec-title" id="pTitle">Easy to find, safe to ride, fair to split.</h2>
-      <div class="promises">
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></svg></div>
-          <h3>Find your ride</h3>
-          <p>Filter by campus, hub, date and time. Coming back late? Add your train or flight so people on the same one find you.</p>
-          <ul><li>Both directions</li><li>Night slot</li><li>Get notified</li></ul>
-        </article>
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-          <h3>Ride safe</h3>
-          <p>For students 18 and over, verified with a university email. Phone numbers show only when both co-riders opt in.</p>
-          <ul><li>Women-only pools</li><li>Report and block</li><li>112 and 1091</li></ul>
-        </article>
-        <article class="promise">
-          <div class="p-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
-          <h3>Split your way</h3>
-          <p>No formula forced on you. Your group agrees on who pays what in the pool chat, then settles by UPI after the ride.</p>
-          <ul><li>Fare plan</li><li>Group chat</li><li>No money held</li></ul>
-        </article>
+  <section class="trust" aria-label="The basics">
+    <div class="wrap trust-grid">
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><div><b>UPES email sign-in</b><span>Every account uses an @stu.upes.ac.in address.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2Z"/><circle cx="16" cy="14.5" r="1.2"/></svg><div><b>Free, no commission</b><span>You split the fare. We take nothing.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><div><b>Women-only pools</b><span>Pools that only women students can join.</span></div></div>
+      <div class="fact"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><b>Your number stays private</b><span>Shared only when both co-riders agree.</span></div></div>
+    </div>
+  </section>
+
+  <section class="section story" id="how" aria-labelledby="sTitle">
+    <div class="wrap story-pin">
+      <div class="story-text">
+        <p class="eyebrow">How it works<span class="story-count" aria-hidden="true"></span></p>
+        <h2 class="sec-title" id="sTitle">From “anyone going?” to one cab in three steps.</h2>
+        <div class="story-bars" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="story-track">
+          <svg class="story-strip" aria-hidden="true" focusable="false"><path class="ss-base"/><path class="ss-dash"/><path class="ss-trail"/></svg>
+          <span class="story-cab-m" aria-hidden="true"><svg viewBox="-1.5 -1.5 27 41" width="27" height="41" focusable="false"><rect class="cab-body" x="0" y="0" width="24" height="38" rx="8"/><rect class="cab-glass" x="4" y="6" width="16" height="7" rx="2"/><rect class="cab-roof" x="5" y="15" width="14" height="8" rx="2"/><rect class="cab-glass" x="4" y="26" width="16" height="6" rx="2"/></svg></span>
+          <ol class="story-steps">
+            <li class="story-step"><span class="story-num" aria-hidden="true">1</span><div><span class="step-n">Step 1</span><h3>Find or start a pool</h3><p>Pick your route and time. If nobody has posted it yet, start the pool and share the link in your hostel group.</p></div></li>
+            <li class="story-step"><span class="story-num" aria-hidden="true">2</span><div><span class="step-n">Step 2</span><h3>Plan in the pool chat</h3><p>Every pool gets a private chat with quick replies, contacts and the fare plan.</p></div></li>
+            <li class="story-step"><span class="story-num" aria-hidden="true">3</span><div><span class="step-n">Step 3</span><h3>Book one cab, ride together</h3><p>When the pool fills, one person books on Uber, Ola or a local taxi. Everyone pays their agreed share.</p></div></li>
+          </ol>
+        </div>
       </div>
-    </section>
+      <div class="story-scene" aria-hidden="true">
+        <svg class="story-road" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" focusable="false">
+          <path class="sr-base" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
+          <path class="sr-dash" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
+          <path class="sr-trail" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70" pathLength="100"/>
+          <line class="sr-stem" x1="150" y1="300" x2="105" y2="250"/><line class="sr-stem" x1="371" y1="200" x2="330" y2="148"/><line class="sr-stem" x1="530" y1="121" x2="470" y2="96"/>
+          <g class="sr-pin"><circle cx="105" cy="250" r="16"/><text x="105" y="255">1</text></g>
+          <g class="sr-pin"><circle cx="330" cy="148" r="16"/><text x="330" y="153">2</text></g>
+          <g class="sr-pin"><circle cx="470" cy="96" r="16"/><text x="470" y="101">3</text></g>
+          <g class="sr-sign"><rect x="8" y="300" width="76" height="28" rx="8"/><text x="46" y="319">UPES</text></g>
+          <g class="sr-sign dest"><rect x="470" y="14" width="122" height="30" rx="8"/><text x="531" y="34" class="small">ISBT · Airport</text></g>
+          <g class="sr-cab" transform="translate(540 70)"><g transform="translate(-27 -24)"><path class="cab-body" d="M8 14 15 5.5Q16.6 3.5 19.2 3.5H34.8Q37.4 3.5 39 5.5L46 14Z"/><rect class="cab-glass" x="18" y="6.5" width="8" height="7" rx="1.5"/><rect class="cab-glass" x="28" y="6.5" width="8" height="7" rx="1.5"/><rect class="cab-body" x="0" y="13" width="54" height="18" rx="7"/><rect class="cab-light" x="47" y="17" width="5" height="4" rx="1.5"/><circle class="cab-wheel" cx="13" cy="31" r="6"/><circle class="cab-hub" cx="13" cy="31" r="2.2"/><circle class="cab-wheel" cx="41" cy="31" r="6"/><circle class="cab-hub" cx="41" cy="31" r="2.2"/></g></g>
+        </svg>
+        <svg class="story-road-m" viewBox="0 0 350 430" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <path class="srm-base" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
+          <path class="srm-trail" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
+          <g class="sr-sign dest"><rect x="34" y="18" width="128" height="30" rx="8"/><text x="98" y="38" class="small">ISBT · Airport</text></g>
+          <g transform="translate(78 62)"><rect class="cab-body" x="0" y="0" width="24" height="38" rx="8"/><rect class="cab-glass" x="4" y="6" width="16" height="7" rx="2"/><rect class="cab-roof" x="5" y="15" width="14" height="8" rx="2"/><rect class="cab-glass" x="4" y="26" width="16" height="6" rx="2"/></g>
+        </svg>
+        <img class="story-aris" src="aris-peace.webp" alt="" width="303" height="642" loading="lazy" decoding="async">
+        <span class="story-bubble">You made it, together!</span>
+      </div>
+      <div class="story-cta"><a class="btn btn-primary" href="app.html#find">Find a pool</a><a class="btn btn-ghost" href="app.html#start">Start a pool</a></div>
+    </div>
+  </section>
 
-    <section class="block story" id="how" aria-labelledby="sTitle">
-      <div class="story-pin">
-        <div class="story-text">
-          <p class="eyebrow">How it works<span class="story-count" aria-hidden="true"></span></p>
-          <div class="story-bars" aria-hidden="true"><span></span><span></span><span></span></div>
-          <h2 class="sec-title" id="sTitle">From “anyone going?” to one cab in three steps.</h2>
-          <div class="story-track">
-            <svg class="story-strip" aria-hidden="true" focusable="false"><path class="ss-base"/><path class="ss-dash"/><path class="ss-trail"/></svg>
-            <span class="story-cab-m" aria-hidden="true"><svg viewBox="-1.5 -1.5 27 41" width="27" height="41" focusable="false"><rect x="0" y="0" width="24" height="38" rx="7" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><rect x="4" y="6" width="16" height="8" rx="2" fill="#BFD0FF"/><rect x="4" y="26" width="16" height="6" rx="2" fill="#BFD0FF"/><rect x="8" y="16" width="8" height="5" rx="1" fill="#0A1033"/></svg></span>
-            <ol class="story-steps">
-              <li class="story-step"><span class="story-num" aria-hidden="true">1</span><div><span class="step-n">STEP 1</span><h3>Find or start a pool</h3><p>Pick your route and time. If nobody has posted it yet, start the pool and share the link in your hostel group.</p></div></li>
-              <li class="story-step"><span class="story-num" aria-hidden="true">2</span><div><span class="step-n">STEP 2</span><h3>Plan in the pool chat</h3><p>Every pool gets a private chat with quick replies, contacts and the fare plan.</p></div></li>
-              <li class="story-step"><span class="story-num" aria-hidden="true">3</span><div><span class="step-n">STEP 3</span><h3>Book one cab, ride together</h3><p>When the pool fills, one person books on Uber, Ola or a local taxi. Everyone pays their agreed share.</p></div></li>
-            </ol>
+  <section class="safety" id="safety" aria-labelledby="safetyTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Safety</p>
+        <h2 class="sec-title" id="safetyTitle">Built for safety from day one.</h2>
+        <p>Travel Saathi is only for UPES students, and it’s designed around the worries students and parents actually have.</p>
+      </div>
+      <div class="safety-grid">
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><h3>Verified students only</h3><p>Sign-in needs your @stu.upes.ac.in email and a one-time code. Travel Saathi is for students 18 and over.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><h3>Women-only pools</h3><p>Women can start pools that only women can join. Gender is self-declared in the profile.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Private by default</h3><p>Your phone number shows only to your co-riders, and only if you both turn sharing on.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg><h3>Safety centre in every chat</h3><p>One tap to call 112 or the women’s helpline 1091, plus the emergency contact you saved.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h13l-2 5 2 5H5"/></svg><h3>Report and block</h3><p>Report a co-rider in seconds. Blocked students can’t join pools you’re in.</p></div>
+        <div class="sf"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Old data deleted</h3><p>Pools, chats and fare plans are deleted 30 days after the trip.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section routes" id="routes" aria-labelledby="routesTitle">
+    <div class="wrap">
+      <div class="sec-row">
+        <div class="sec-head">
+          <p class="eyebrow">Routes</p>
+          <h2 class="sec-title" id="routesTitle">Where students are going.</h2>
+          <p>The trips that fill up first, especially before weekends and breaks.</p>
+        </div>
+        <a class="btn btn-ghost" href="app.html#find">All pools<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="route-grid">
+        <a class="route-card" href="app.html#find-any-isbt">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 70H260M60 0V92M190 0V92M0 24H120"/><path class="rc-line" d="M22 66C70 66 80 30 130 32S200 62 238 26"/><circle class="rc-a" cx="22" cy="66" r="6"/><rect class="rc-b" x="232" y="20" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>ISBT Dehradun</h3><p class="rc-why">Buses to Delhi, Chandigarh and beyond</p></div>
+          <div class="rc-foot"><span>23 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find-any-airport">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 30H260M90 0V92M210 0V92M140 92V50H260"/><path class="rc-line" d="M22 28C80 30 90 70 150 66S220 30 238 66"/><circle class="rc-a" cx="22" cy="28" r="6"/><rect class="rc-b" x="232" y="60" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>Jolly Grant Airport</h3><p class="rc-why">Early flights and late-night arrivals</p></div>
+          <div class="rc-foot"><span>48 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find-any-rail">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 56H260M40 0V92M150 0V92M150 20H260"/><path class="rc-line" d="M22 74C60 40 110 74 150 46S210 22 238 22"/><circle class="rc-a" cx="22" cy="74" r="6"/><rect class="rc-b" x="232" y="16" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">From campus to</p><h3>Railway station</h3><p class="rc-why">Shatabdi, Nanda Devi and more</p></div>
+          <div class="rc-foot"><span>18 km from Bidholi</span><span class="rc-go">See pools<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+        <a class="route-card" href="app.html#find">
+          <svg class="rc-map" viewBox="0 0 260 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="rc-street" d="M0 40H260M110 0V92M0 80H260"/><path class="rc-line" d="M22 46C70 20 100 80 150 60S210 40 238 52"/><circle class="rc-a" cx="22" cy="46" r="6"/><rect class="rc-b" x="232" y="46" width="12" height="12" rx="3"/></svg>
+          <div><p class="rc-to">Or anywhere else</p><h3>Home, a trip, any address</h3><p class="rc-why">Pick the exact pickup and drop-off on the map</p></div>
+          <div class="rc-foot"><span>Both directions</span><span class="rc-go">Search<svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section faq" id="faq" aria-labelledby="faqTitle">
+    <div class="wrap faq-grid">
+      <div>
+        <div class="sec-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 class="sec-title" id="faqTitle">Questions, answered.</h2>
+          <p>Can’t find yours? Write to us. We read every email.</p>
+        </div>
+        <div class="contact-card" id="contact">
+          <p class="cc-lbl">Email</p>
+          <a class="cc-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
+          <div class="cc-btns">
+            <a class="btn btn-dark btn-sm" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us</a>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
           </div>
+          <p class="cc-note">Ideas for new features? Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>
         </div>
-        <div class="story-scene" aria-hidden="true">
-          <svg class="story-road" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" focusable="false">
-            <path class="sr-base" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
-            <path class="sr-dash" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70"/>
-            <path class="sr-trail" d="M40 350 C150 350 150 250 260 250 C370 250 380 150 460 150 C540 150 540 100 540 70" pathLength="100"/>
-            <line class="sr-stem" x1="150" y1="300" x2="105" y2="250"/><line class="sr-stem" x1="371" y1="200" x2="330" y2="148"/><line class="sr-stem" x1="530" y1="121" x2="470" y2="96"/>
-            <g class="sr-pin"><circle cx="105" cy="250" r="17"/><text x="105" y="256">1</text></g>
-            <g class="sr-pin"><circle cx="330" cy="148" r="17"/><text x="330" y="154">2</text></g>
-            <g class="sr-pin"><circle cx="470" cy="96" r="17"/><text x="470" y="102">3</text></g>
-            <g class="sr-sign"><rect x="8" y="300" width="76" height="28" rx="8"/><text x="46" y="319">UPES</text></g>
-            <g class="sr-sign gold"><rect x="470" y="14" width="122" height="30" rx="8"/><text x="531" y="34" class="small">ISBT · AIRPORT</text></g>
-            <g class="sr-cab" transform="translate(540 70)"><g transform="translate(-27 -24)"><rect x="21" y="0" width="12" height="5" rx="1.5" fill="#0A1033"/><path d="M10 15 L17 5 H37 L44 15 Z" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5" stroke-linejoin="round"/><rect x="19" y="7" width="7" height="7" rx="1.5" fill="#BFD0FF"/><rect x="29" y="7" width="7" height="7" rx="1.5" fill="#BFD0FF"/><rect x="0" y="14" width="54" height="18" rx="6" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><circle cx="13" cy="33" r="6" fill="#0A1033"/><circle cx="41" cy="33" r="6" fill="#0A1033"/></g></g>
-          </svg>
-          <svg class="story-road-m" viewBox="0 0 350 430" preserveAspectRatio="xMidYMid slice" focusable="false">
-            <path class="srm-base" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
-            <path class="srm-trail" d="M40 430 C40 340 120 330 120 250 S60 150 90 70"/>
-            <g class="sr-sign gold"><rect x="34" y="18" width="128" height="30" rx="8"/><text x="98" y="38" class="small">ISBT · AIRPORT</text></g>
-            <g transform="translate(78 62)"><rect x="0" y="0" width="24" height="38" rx="7" fill="#F4B13B" stroke="#0A1033" stroke-width="2.5"/><rect x="4" y="6" width="16" height="8" rx="2" fill="#BFD0FF"/><rect x="4" y="26" width="16" height="6" rx="2" fill="#BFD0FF"/><rect x="8" y="16" width="8" height="5" rx="1" fill="#0A1033"/></g>
-          </svg>
-          <img class="story-aris" src="aris-peace.webp" alt="" width="303" height="642" loading="lazy" decoding="async">
-          <span class="story-bubble">You made it, together!</span>
-        </div>
-        <div class="story-cta"><a class="btn btn-gold" href="app.html#find">Find a pool</a><a class="btn story-ghost" href="app.html#start">Start a pool</a></div>
       </div>
-    </section>
+      <div class="faq-list">
+        <details open><summary>Who can use Travel Saathi?</summary><p>UPES students aged 18 or over. You sign in with your @stu.upes.ac.in email and a one-time code, so there’s no password to remember.</p></details>
+        <details><summary>How is the fare split?</summary><p>Your pool decides. Agree in the pool chat and write it down in the fare plan. One person books the cab on Uber, Ola or a local taxi, and the others pay their share by UPI after the ride. Travel Saathi never holds any money.</p></details>
+        <details><summary>Is it really free?</summary><p>Yes. There are no fees and no commission. Travel Saathi is an independent student project and isn’t affiliated with UPES.</p></details>
+        <details><summary>How do women-only pools work?</summary><p>A woman can make her pool women-only, and then only students whose profile says woman can join it. Gender is self-declared, so if anything feels wrong, use the Safety centre in the pool chat.</p></details>
+        <details><summary>Who can see my phone number?</summary><p>Only your co-riders, and only if you both turn on sharing for that pool. Until then, you talk in the pool chat.</p></details>
+        <details><summary>What if my plans change?</summary><p>Leave the pool from My rides so the seat opens up for someone else. If you started the pool, you can cancel it. Let your co-riders know in the chat.</p></details>
+        <details><summary>How do I report a problem?</summary><p>Open the pool’s chat and tap Safety to report or block someone. In an emergency, call 112, or 1091 for the women’s helpline.</p></details>
+        <details><summary>Can I get my data deleted?</summary><p>Yes. Email us and we’ll delete your account and data within 30 days. Pools, chats and fare plans are deleted on their own 30 days after the trip.</p></details>
+      </div>
+    </div>
+  </section>
 
-    <section class="block" id="contact" aria-labelledby="contactTitle">
-      <div class="ct">
-        <div class="ct-main">
-          <span class="ct-eyebrow">Contact</span>
-          <h2 class="ct-title" id="contactTitle">Let’s <span class="ct-hl">talk.</span></h2>
-          <p class="ct-lede">Questions, bugs, safety worries or collaboration. We read every email.</p>
-          <a class="ct-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
-          <div class="ct-actions">
-            <a class="ct-btn solid" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us <span aria-hidden="true">→</span></a>
-            <button class="ct-btn dashed" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
-          </div>
+  <section class="cta-band" aria-labelledby="ctaTitle">
+    <div class="wrap">
+      <div class="cta-box">
+        <svg class="cta-route" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 228C120 228 200 196 330 206S520 226 610 150"/></svg>
+        <div class="cta-copy">
+          <h2 id="ctaTitle">Your next trip home is cheaper with company.</h2>
+          <p>Free for UPES students. Takes a minute to set up.</p>
         </div>
-        <div class="ct-side">
-          <div class="ct-card"><b>Problem with a pool or a co-rider?</b><span>Open the pool’s chat, tap Safety and send a report. In an emergency, call 112.</span></div>
-          <div class="ct-card"><b>Want your details changed or removed?</b><span>Email us with your name and what to fix or delete.</span></div>
-          <div class="ct-card"><b>Ideas for new features?</b><span>Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</span></div>
-        </div>
+        <div class="cta-btns"><a class="btn btn-light btn-lg" href="app.html#find">Find a pool</a><a class="btn btn-outline-light btn-lg" href="app.html#start">Start a pool</a></div>
       </div>
-    </section>
-
-    <section class="closer" aria-labelledby="cTitle">
-      <h2 id="cTitle">Ready to ride together?</h2>
-      <p>Weekends and semester breaks fill up fast. Grab a seat or start a pool for your route.</p>
-      <div class="ctas">
-        <a class="btn btn-gold btn-lg" href="app.html#explore">Open app</a>
-        <a class="btn btn-line btn-lg" href="app.html#start">Start a pool</a>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </main>
 
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <p>Travel Saathi is an independent student project and isn’t affiliated with UPES. Email verification confirms a university address; it doesn’t guarantee identity or ride safety.</p>
-    <p>Prototype: pools and numbers on this page are examples.</p>
-    <p class="foot-links"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="app.html#privacy">Privacy policy</a><a href="app.html#terms">Terms</a></p>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="Travel Saathi, back to the top"><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Travel Saathi</span></a>
+        <p>Cab pooling for UPES Dehradun students, both ways: to the bus stand, the station and the airport, and back to campus.</p>
+      </div>
+      <nav class="foot-cols" aria-label="More links">
+        <div><b>App</b><a href="app.html#find">Find a pool</a><a href="app.html#start">Start a pool</a><a href="app.html#rides">My rides</a><a href="app.html#board">Pool chat</a></div>
+        <div><b>Help</b><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a></div>
+        <div><b>Legal</b><a href="app.html#privacy">Privacy policy</a><a href="app.html#terms">Terms</a></div>
+      </nav>
+    </div>
+    <div class="foot-note">
+      <p>Travel Saathi is an independent student project and isn’t affiliated with UPES. Email verification confirms a university address; it doesn’t guarantee identity or ride safety.</p>
+      <p>People and pools shown on this page are examples.</p>
+    </div>
+    <div class="foot-bottom"><span>© <span id="year">2026</span> Travel Saathi</span><span>travelsaathi.site</span></div>
   </div>
 </footer>
 

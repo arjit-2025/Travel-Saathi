@@ -8,6 +8,16 @@ function route(){
   const v = location.hash.slice(1), m = /^pool=([A-Za-z0-9_-]{1,64})$/.exec(v);
   if (m){ sharedPool = m[1]; show("explore"); openSharedPool(); return; }
   sharedPool = null;
+  /* Links from the home page's search (v35): #find-FROM-TO, plus -today or -tomorrow when a day was picked. */
+  const f = /^find-(any|bidholi|kandholi|isbt|rail|airport)-(any|bidholi|kandholi|isbt|rail|airport)(?:-(today|tomorrow))?$/.exec(v);
+  if (f){
+    state.find.from = f[1] === "any" ? null : placeFromKey(f[1]);
+    state.find.to = (f[2] === "any" || f[2] === f[1]) ? null : placeFromKey(f[2]);
+    state.find.date = f[3] ? isoDate(new Date(Date.now() + (f[3] === "tomorrow" ? 86400000 : 0))) : "";
+    syncPickers();
+    try { history.replaceState(history.state, "", "#find"); } catch (e) { /* some previews don't allow it; the page still works */ }
+    show("find"); setTimeout(animateRoute, 60); return;
+  }
   show(VIEWS.indexOf(v)>=0 ? v : "explore");
 }
 function show(v){

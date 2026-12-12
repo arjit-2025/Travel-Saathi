@@ -1,45 +1,68 @@
+/* ---------- Design system (v35 redesign, orange since v38) ----------
+   One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Orange buttons carry white
+   writing; small orange words use --brand-ink, which stays readable. Colour only carries meaning:
+   green = seats open or done, yellow = filling fast, rose = women-only, red = problems. */
 :root{
-  color-scheme: light;
-  /* Layout: sticker-and-ticket neo-brutalism. Chunky ink outlines, hard offset shadows, an electric cobalt hero. */
-  --cobalt:#1F4BFF; --cobalt-deep:#0B23B8; --gold:#F4B13B; --clay:#E0745E; --sand:#F2E6D6; --clay-strong:#B9503B; --on-clay:#FFFFFF;
-  --bg:#F2E6D6; --bg-2:#E8DCCB; --surface:#FFFBF5; --surface-2:#EFE6DA;
-  --ink:#0A1033; --ink-2:#4A5378; --line:#D9CCBC; --edge:#0A1033; --hard:#0A1033;
-  --signal:#F4B13B; --signal-ink:#8A5A08; --on-signal:#0A1033; --glow:rgba(244,177,59,.5);
-  --sky:#1F4BFF; --rose:#BF1363; --on-rose:#FFFFFF; --pink:#FF4FA3; --on-pink:#0A1033; --ok:#1E7A4F; --danger:#A3302A;
-  --panel:#1F4BFF; --panel-2:#3D63FF; --panel-line:rgba(255,255,255,.26); --on-panel:#FFFFFF; --on-panel-2:#DCE3FF;
-  --board:#071447; --tile-a:#14268F; --tile-b:#0F1F7C; --board-ink:#F4B13B; --board-dim:#8D9CDA; --board-label:#AEBBF2;
-  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-board:"B612 Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+  --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --ink:#0B0D12; --ink-2:#545966; --ink-3:#6B7080; --line:#E6E8EC; --line-2:#D5D8DE;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
+  --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
+  --yellow:#CA8A04; --yellow-tint:#FEF9C3; --yellow-ink:#854D0E;
+  --rose:#DB2777; --rose-tint:#FCE7F3; --rose-ink:#9D174D;
+  --red:#DC2626; --red-tint:#FEE2E2; --red-ink:#991B1B;
+  --dark:#0B0D12; --dark-2:#1C1F27; --on-dark:#F3F4F6; --on-dark-2:#A1A6B5;
+  --shadow-1:0 1px 2px rgba(11,13,18,.06),0 1px 1px rgba(11,13,18,.04);
+  --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
+  --shadow-pop:0 24px 60px -18px rgba(11,13,18,.32),0 2px 8px rgba(11,13,18,.06);
+  --r-sm:10px; --r:14px; --r-lg:20px;
+  --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  /* names that older code still uses inline */
+  --sky:var(--brand-ink); --signal:var(--brand); --ok:var(--green-ink); --danger:var(--red);
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --bg:#070B24; --bg-2:#0C1233; --surface:#10183F; --surface-2:#18225A;
-    --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E; --edge:#F2E6D6; --hard:#2B3CB0;
-    --signal-ink:#F4B13B; --glow:rgba(244,177,59,.35);
-    --sky:#8FA6FF; --rose:#FF7AB8; --on-rose:#2A0516; --ok:#7FD1A6; --danger:#F08A80;
-    --panel:#1A3DE6; --panel-2:#3456F0; --board:#050C33; --tile-a:#12217F; --tile-b:#0D1A6C;
+    color-scheme:dark;
+    --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+    --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+    --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+    --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+    --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
+    --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;
+    --red:#F87171; --red-tint:rgba(248,113,113,.14); --red-ink:#FCA5A5;
+    --dark:#1C202A; --dark-2:#262A35;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4);
+    --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+    --shadow-pop:0 24px 60px -18px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
   }
 }
 :root[data-theme="dark"]{
-  color-scheme: dark;
-    --bg:#070B24; --bg-2:#0C1233; --surface:#10183F; --surface-2:#18225A;
-    --ink:#F2E6D6; --ink-2:#B4BCE0; --line:#27316E; --edge:#F2E6D6; --hard:#2B3CB0;
-    --signal-ink:#F4B13B; --glow:rgba(244,177,59,.35);
-    --sky:#8FA6FF; --rose:#FF7AB8; --on-rose:#2A0516; --ok:#7FD1A6; --danger:#F08A80;
-    --panel:#1A3DE6; --panel-2:#3456F0; --board:#050C33; --tile-a:#12217F; --tile-b:#0D1A6C;
+  color-scheme:dark;
+  --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
+  --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+  --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
+  --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
+  --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;
+  --red:#F87171; --red-tint:rgba(248,113,113,.14); --red-ink:#FCA5A5;
+  --dark:#1C202A; --dark-2:#262A35;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);
+  --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
+  --shadow-pop:0 24px 60px -18px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
 }
 *,*::before,*::after{box-sizing:inherit}
-html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.5}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
+h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
 button{font:inherit;color:inherit}
 a{color:inherit}
 .ic{display:block;flex:none}
-:focus-visible{outline:3px solid var(--sky);outline-offset:2px;border-radius:8px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(14px,3.5vw,36px)}
+:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
+[hidden]{display:none!important}

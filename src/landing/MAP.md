@@ -6,22 +6,20 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| js/page.js | 68 | - |
+| js/page.js | 59 | - |
 | js/story.js | 98 | - |
 
 ## css
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 29 | Layout: one long scroll. Cobalt hero with a live boarding pass, a route tape, three promises, three steps, closing band. |
-| css/010-header.css | 11 | header |
-| css/020-buttons.css | 12 | buttons |
-| css/030-hero.css | 18 | hero |
-| css/040-boarding-pass.css | 30 | boarding pass |
-| css/050-route-tape.css | 8 | route tape |
-| css/060-sections.css | 38 | sections |
-| css/070-theme-choices.css | 21 | theme switch + choice cards |
-| css/080-find-card.css | 11 | Find a pool: lime pop card with a hand-drawn "Start here" note |
-| css/090-later-additions.css | 38 | v8: top links, contact |
-| css/100-story.css | 80 | How it works: scroll story (v30) |
-| css/110-reduced-motion.css | 4 | - |
+| css/000-tokens-base.css | 55 | - |
+| css/010-header.css | 12 | Header |
+| css/020-buttons.css | 18 | Buttons, chips and small labels |
+| css/030-hero.css | 28 | Hero: the headline, a real search and the app on a phone |
+| css/040-phone.css | 63 | The app on a phone: an example drawn in HTML, so it stays sharp and matches the real app |
+| css/050-trust.css | 19 | The basics, in one band under the hero |
+| css/060-sections.css | 66 | Sections: headings, safety, routes, FAQ and contact, the closing band; Safety: the one dark band; Routes; FAQ and contact; The closing band |
+| css/070-footer.css | 12 | Footer |
+| css/100-story.css | 95 | the map; the phone's road beside the steps |
+| css/110-reduced-motion.css | 3 | - |

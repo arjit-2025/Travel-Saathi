@@ -1,0 +1,19 @@
+/* ---------- The basics, in one band under the hero ---------- */
+.trust{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-2)}
+.trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fact{display:flex;gap:14px;padding:28px 24px}
+.fact + .fact{border-left:1px solid var(--line)}
+.fact:first-child{padding-left:0}
+.fact > svg{color:var(--brand);margin-top:1px}
+.fact b{display:block;font-size:.98rem;font-weight:600}
+.fact span{display:block;font-size:.9rem;color:var(--ink-2);margin-top:3px;line-height:1.5}
+@media (max-width:980px){
+  .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fact:nth-child(3){border-left:0;padding-left:0}
+  .fact:nth-child(n+3){border-top:1px solid var(--line)}
+}
+@media (max-width:560px){
+  .trust-grid{grid-template-columns:minmax(0,1fr)}
+  .fact{padding:18px 0}
+  .fact + .fact{border-left:0;border-top:1px solid var(--line)}
+}

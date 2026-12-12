@@ -23,7 +23,7 @@ function joinPool(p){
   if (p.women && !canWomen()){ openWomenCheck(); return; }
   if (free(p)===0){ toast("This pool just filled up."); return; }
   openDialog("Join this pool",
-    '<div class="summary"><p class="big">'+esc(routeText(p))+'</p><p>'+fmtDay(p.time)+', '+fmt12(p.time)+'. Hosted by '+esc(nm(p.host))+'.</p><p>'+CABS[p.cab].name+', '+free(p)+' of '+cap(p)+' seats free'+(p.fare?', est. total '+rupees(p.fare):'')+'.</p></div>'+
+    '<div class="summary"><p class="big">'+esc(routeText(p))+'</p><p>'+fmtDay(p.time)+', '+fmt12(p.time)+'. Hosted by '+esc(nm(p.host).replace(/\.$/, ""))+'.</p><p>'+CABS[p.cab].name+', '+free(p)+' of '+cap(p)+' seats free'+(p.fare?', est. total '+rupees(p.fare):'')+'.</p></div>'+
     '<p class="hint">You’ll get the pool chat: group messages, contacts (only if both opt in) and a fare plan your group agrees on.</p>'+
     '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="confirmJoin">'+ic("users",16)+'Join pool</button></div>',
     body => $("#confirmJoin", body).addEventListener("click", () => { closeDialog(); doJoin(p); }));

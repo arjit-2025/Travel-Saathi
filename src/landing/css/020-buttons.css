@@ -1,12 +1,18 @@
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:.55em;font:inherit;font-weight:750;font-size:1.02rem;line-height:1;text-decoration:none;white-space:nowrap;padding:.85em 1.35em;border-radius:999px;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--navy);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background-color .15s}
-.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--navy)}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--navy)}
-.btn-gold{background:var(--gold);color:var(--navy)}
-.btn-gold:hover{background:#FFC24F}
-.btn-line{background:rgba(255,255,255,.12);color:#FFFFFF;border-color:#FFFFFF}
-.btn-line:hover{background:rgba(255,255,255,.22)}
-.btn-sm{font-size:.95rem;padding:.7em 1.1em}
-.btn-lg{font-size:1.12rem;padding:1em 1.6em}
-header .btn{border-color:var(--edge);box-shadow:3px 3px 0 var(--hard)}
-
+/* ---------- Buttons, chips and small labels ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;font-size:.95rem;font-weight:550;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
+.btn:active{transform:translateY(1px)}
+.btn-sm{height:38px;padding:0 14px;font-size:.9rem;border-radius:10px}
+.btn-lg{height:52px;padding:0 22px;font-size:1rem}
+.btn-primary{background:var(--brand);color:#FFFFFF}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-dark{background:var(--ink);color:var(--bg)}
+.btn-dark:hover{background:color-mix(in srgb,var(--ink) 84%,var(--bg))}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-1)}
+.btn-ghost:hover{border-color:var(--line-2)}
+.btn-light{background:#FFFFFF;color:#0B0D12}
+.btn-light:hover{background:#FFEDE3}
+.btn-outline-light{background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.5)}
+.btn-outline-light:hover{background:rgba(255,255,255,.1);border-color:#FFFFFF}
+.chip{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:.88rem;font-weight:500;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s}
+.chip:hover{border-color:var(--line-2);color:var(--ink)}
+.eyebrow{font-size:.92rem;font-weight:550;color:var(--brand-ink)}

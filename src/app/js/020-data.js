@@ -57,7 +57,7 @@ function co2Full(p){ return co2For(p, CABS[p.cab].seats); }
 function co2Now(p){ return co2For(p, p.members.length); }
 function myCo2(p){ const n = p.members.length; return n>1 ? distOf(p)*EF[p.cab]*(1-1/n) : 0; }
 function kg(x){ return (x<10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-IN"))+" kg"; }
-const COLORS = ["#F4B13B","#E0745E","#A9B8FF","#E9C99A","#8FD8FF","#F2A58F"];
+const COLORS = ["#E0E7FF","#FCE7F3","#DCFCE7","#FEF3C7","#E0F2FE","#EDE9FE"];  /* soft tints, dark initials (v35) */
 
 const users = {
   u1:{name:"Aman K.", gender:"man", phone:"+91 98xxx x4521", share:true, hosted:3},

@@ -1,9 +1,10 @@
 /* ---------- Top bar & nav ---------- */
-const NAV = [["explore","compass","Explore"],["find","search","Find a pool"],["start","pluscircle","Start a pool"],["rides","ticket","My rides"],["board","chat","Pool chat"],["profile","user","Profile"]];
+const NAV = [["explore","home","Home"],["find","search","Find a pool"],["start","pluscircle","Start a pool"],["rides","ticket","My rides"],["board","chat","Pool chat"]];
 function renderTop(){
   const unreadChat = myPools().some(p => p.unread > 0);
   $("#topNav").innerHTML = NAV.map(n => '<a href="#'+n[0]+'"'+(state.view===n[0]?' aria-current="page"':'')+'>'+ic(n[1],18)+'<span class="lbl">'+n[2]+'</span>'+(n[0]==="board"&&unreadChat?'<span class="dot-badge" aria-label="new messages"></span>':'')+'</a>').join("");
-  $("#tabNav").innerHTML = NAV.filter(n=>n[0]!=="profile").map(n => '<a href="#'+n[0]+'"'+(n[0]==="start"?' class="start-tab"':'')+(state.view===n[0]?' aria-current="page"':'')+'>'+ic(n[1],20)+'<span>'+(n[0]==="find"?"Find":n[0]==="start"?"Start":n[0]==="board"?"Chat":n[2].replace("My rides","Rides"))+'</span>'+(n[0]==="board"&&unreadChat?'<span class="dot-badge"></span>':'')+'</a>').join("");
+  const TABS = [["explore","home","Home"],["find","search","Search"],["start","plus","Start a pool"],["board","chat","Chats"],["rides","ticket","Rides"]];
+  $("#tabNav").innerHTML = TABS.map(n => '<a href="#'+n[0]+'"'+(n[0]==="start"?' class="start-tab" aria-label="Start a pool"':'')+(state.view===n[0]?' aria-current="page"':'')+'>'+ic(n[1],22)+'<span>'+n[2]+'</span>'+(n[0]==="board"&&unreadChat?'<span class="dot-badge"></span>':'')+'</a>').join("");
   const wb = $("#womenBtn");
   wb.innerHTML = ic("users",16)+'<span class="lbl">Women only</span>';
   wb.setAttribute("aria-pressed", String(state.womenMode));

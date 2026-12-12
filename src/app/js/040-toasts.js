@@ -10,7 +10,7 @@ function toast(msg, action){
 }
 function burst(x, y){
   if (reduce || !document.body.animate) return;
-  const cols = ["#F4B13B","#E0745E","#F2E6D6","#1F4BFF","#A9B8FF"];
+  const cols = ["#FF6719","#FFB088","#12A150","#EAB308","#F472B6"];
   for (let i=0;i<26;i++){
     const c = document.createElement("span"); c.className = "confetti";
     c.style.left = x+"px"; c.style.top = y+"px"; c.style.background = cols[i%cols.length];

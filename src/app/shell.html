@@ -13,16 +13,16 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1F4BFF">
+<meta name="theme-color" content="#FF6719">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Travel Saathi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4BFF'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF6719'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=B612+Mono:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /*@@include css/*.css@@*/</style>
 <!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
@@ -32,7 +32,6 @@
 <body>
 <script>document.documentElement.classList.add("booting");</script>
 
-<div class="util"><div class="wrap util-row"><a href="index.html">← Home</a><nav class="util-end" aria-label="Help"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a></nav></div></div>
 <header class="topbar">
   <div class="wrap topbar-row">
     <a class="brand" href="#explore" aria-label="Travel Saathi, go to Explore">
@@ -58,88 +57,29 @@
   <div class="wrap">
     <!-- EXPLORE -->
     <section class="view" data-view="explore" aria-labelledby="exploreTitle">
-      <div class="hero on-panel">
-        <div>
+      <div class="home-top">
+        <div class="home-main">
           <p class="greet" id="greet"></p>
-          <h1 id="exploreTitle" tabindex="-1">Same ride? <span class="hl">Split the cab.</span></h1>
-          <p class="lede">Find UPES students heading your way: ISBT, the station, the airport, or any place you pick on the map. Any day of the year. One cab, split your way.</p>
-          <p class="choose-q">What do you want to do?</p>
-          <div class="choose">
-            <a class="choice primary" href="#find">
-              <span class="start-here" aria-hidden="true"><svg class="sh-arrow" width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M50 8 C36 4 20 12 13 33" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 25 L13 35 L21 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sh-txt">Start here!</span></span>
-              <span class="ch-ic" data-ic="search"></span>
-              <span class="ch-txt"><b>Find a pool</b><small>Need a seat? Join students already going your way.</small></span>
-              <span class="ch-go" data-ic="arrow"></span>
-            </a>
-            <a class="choice secondary" href="#start">
-              <span class="ch-ic" data-ic="plus"></span>
-              <span class="ch-txt"><b>Start a pool</b><small>Nobody going yet? Post your trip and others join you.</small></span>
-              <span class="ch-go" data-ic="arrow"></span>
-            </a>
+          <h1 id="exploreTitle" tabindex="-1">Where are you going?</h1>
+          <a class="home-search" href="#find" data-home-search>
+            <span class="hs-ic" data-ic="search"></span>
+            <span class="hs-txt"><b>Search a destination</b><small>ISBT, the railway station, the airport or any address</small></span>
+            <span class="hs-go">Search</span>
+          </a>
+          <div class="quick-go" role="group" aria-label="Popular destinations">
+            <span class="qg-lbl">Popular</span>
+            <button class="qchip" type="button" data-qroute="any>isbt">ISBT Dehradun</button>
+            <button class="qchip" type="button" data-qroute="any>rail">Railway station</button>
+            <button class="qchip" type="button" data-qroute="any>airport">Jolly Grant Airport</button>
+            <button class="qchip" type="button" data-qroute="airport>any">From the airport</button>
           </div>
-          <div class="quick-go" role="group" aria-label="Jump to pools for a place">
-            <span class="qg-lbl">Or tap where you’re going:</span>
-            <button class="qchip" type="button" data-qroute="any>isbt">To ISBT</button>
-            <button class="qchip" type="button" data-qroute="any>rail">To station</button>
-            <button class="qchip" type="button" data-qroute="any>airport">To airport</button>
-            <button class="qchip" type="button" data-qroute="airport>any">Back from airport</button>
-          </div>
-          <a class="board-link" href="#board">Already in a pool? Open your pool chat →</a>
-          <p class="live"><span class="pulse" aria-hidden="true"></span><span id="liveCount"></span></p>
-          <p class="live eco-live"><span class="leaf-dot" data-ic="leaf"></span><span id="liveCo2"></span></p>
-        </div>
-        <div class="hero-right">
-          <div class="scene" aria-hidden="true">
-            <svg viewBox="0 0 600 250" id="sceneSvg">
-              <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop id="skyTop" offset="0" stop-color="#071447"/>
-                  <stop id="skyBot" offset="1" stop-color="#2A49E0"/>
-                </linearGradient>
-              </defs>
-              <rect width="600" height="250" fill="url(#sky)"/>
-              <g id="stars" fill="#fff">
-                <circle class="twinkle" cx="60" cy="30" r="1.4"/><circle class="twinkle" style="animation-delay:.8s" cx="150" cy="58" r="1.1"/>
-                <circle class="twinkle" style="animation-delay:1.4s" cx="250" cy="24" r="1.5"/><circle class="twinkle" style="animation-delay:.3s" cx="380" cy="44" r="1.2"/>
-                <circle class="twinkle" style="animation-delay:2s" cx="470" cy="20" r="1.3"/><circle class="twinkle" style="animation-delay:1.1s" cx="540" cy="62" r="1"/>
-              </g>
-              <circle id="orb" cx="505" cy="52" r="17" fill="#F2E6D6"/>
-              <path d="M0 150 L70 92 L120 128 L190 70 L265 132 L330 88 L410 140 L470 96 L540 132 L600 104 L600 250 L0 250Z" fill="#6F8BFF" opacity=".6"/>
-              <path d="M0 176 C70 140 120 158 180 136 C250 112 300 160 370 146 C440 132 500 162 600 140 L600 250 L0 250Z" fill="#2E4FE8"/>
-              <path d="M0 208 C90 186 160 204 240 192 C330 178 420 210 600 188 L600 250 L0 250Z" fill="#0A1033"/>
-              <g fill="#06103D" opacity=".9">
-                <path d="M28 182 l8 -22 l8 22z"/><path d="M44 186 l7 -18 l7 18z"/><path d="M560 168 l8 -22 l8 22z"/><path d="M578 172 l6 -16 l6 16z"/><path d="M300 198 l6 -16 l6 16z"/>
-              </g>
-              <path id="rIsbt" d="M86 128 C150 150 170 196 250 214" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
-              <path id="rRail" d="M86 128 C190 120 300 170 392 174" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
-              <path id="rAir" d="M86 128 C220 92 420 100 530 132" fill="none" stroke="#F4B13B" stroke-opacity=".75" stroke-width="2.5" stroke-dasharray="5 6"/>
-              <g>
-                <circle class="pin-pulse" cx="86" cy="128" r="7" fill="#F2E6D6"/><circle cx="86" cy="128" r="7" fill="#F2E6D6" stroke="#06103D" stroke-width="2"/>
-                <circle class="pin-pulse" style="animation-delay:.6s" cx="250" cy="214" r="6" fill="#F4B13B"/><circle cx="250" cy="214" r="6" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
-                <circle class="pin-pulse" style="animation-delay:1.2s" cx="392" cy="174" r="6" fill="#E0745E"/><circle cx="392" cy="174" r="6" fill="#E0745E" stroke="#06103D" stroke-width="2"/>
-                <circle class="pin-pulse" style="animation-delay:1.8s" cx="530" cy="132" r="6" fill="#F4B13B"/><circle cx="530" cy="132" r="6" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
-              </g>
-              <g font-size="13" fill="#FFFFFF">
-                <text x="62" y="112">Campus</text><text x="232" y="240">ISBT</text><text x="370" y="200">Station</text><text x="500" y="158">Airport</text>
-              </g>
-              <g id="cab1"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#F4B13B"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#F4B13B"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
-                <animateMotion dur="8s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rIsbt"/></animateMotion></g>
-              <g id="cab2"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#E0745E"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#E0745E"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
-                <animateMotion dur="10s" begin="-3s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rRail"/></animateMotion></g>
-              <g id="cab3"><rect x="-9" y="-5" width="18" height="10" rx="4" fill="#F2E6D6"/><rect x="-5" y="-9" width="10" height="5" rx="2" fill="#F2E6D6"/><circle cx="-5" cy="5" r="2.2" fill="#06103D"/><circle cx="5" cy="5" r="2.2" fill="#06103D"/>
-                <animateMotion dur="13s" begin="-6s" repeatCount="indefinite" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" calcMode="linear"><mpath href="#rAir"/></animateMotion></g>
-            </svg>
-          </div>
-          <div class="board" aria-hidden="true">
-            <div class="board-top"><p class="board-title">Next departures</p><span class="board-clock" id="clock">--:--</span></div>
-            <div class="board-grid"><span class="board-label">Time</span><span class="board-label">Route</span><span class="board-label">Seats</span></div>
-            <div id="boardRows"></div>
-            <div class="board-foot"><span id="boardCount"></span><span data-live-text="Live pools">Sample pools</span></div>
+          <div class="home-stats">
+            <p class="live"><span class="pulse" aria-hidden="true"></span><span id="liveCount"></span></p>
+            <p class="live eco-live"><span class="leaf-dot" data-ic="leaf"></span><span id="liveCo2"></span></p>
           </div>
         </div>
+        <aside class="home-side" id="homeSide" aria-label="Your next ride"></aside>
       </div>
-
-      <div class="ticker" aria-label="Recent activity"><div class="ticker-track" id="ticker"></div></div>
 
       <section class="rush" id="rush" hidden aria-label="Busiest days ahead"></section>
 
@@ -196,11 +136,11 @@
         <svg class="route-svg" id="rvSvg" viewBox="0 0 600 130">
           <path id="rvBase" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="2.5" stroke-dasharray="4 7" class="rv-base" opacity=".5"/>
           <path id="rvLine" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="4" stroke-linecap="round" class="rv-line"/>
-          <circle class="rv-start" cx="50" cy="92" r="9" fill="#0A1033" stroke="#06103D" stroke-width="2"/>
-          <circle cx="550" cy="92" r="9" fill="#F4B13B" stroke="#06103D" stroke-width="2"/>
+          <circle class="rv-start" cx="50" cy="92" r="8" fill="#FFFFFF" stroke="#FF6719" stroke-width="4"/>
+          <rect class="rv-end" x="541" y="83" width="18" height="18" rx="4" fill="#0B0D12"/>
           <text id="rvFromT" x="50" y="122" text-anchor="start" font-size="14"></text>
           <text id="rvToT" x="550" y="122" text-anchor="end" font-size="14"></text>
-          <g id="rvCab" opacity="0"><rect x="-11" y="-6" width="22" height="12" rx="5" fill="#F4B13B" stroke="#06103D" stroke-width="1.5"/><rect x="-6" y="-11" width="12" height="6" rx="2" fill="#F4B13B" stroke="#06103D" stroke-width="1.5"/>
+          <g id="rvCab" class="rv-cab" opacity="0"><rect x="-11" y="-6" width="22" height="12" rx="5" fill="#FF6719" stroke="#FFFFFF" stroke-width="1.5"/><rect x="-6" y="-11" width="12" height="6" rx="2" fill="#FF6719" stroke="#FFFFFF" stroke-width="1.5"/>
             <animateMotion id="rvAnim" dur="2.2s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rvBase"/></animateMotion></g>
         </svg>
       </div>
@@ -217,7 +157,7 @@
 
     <!-- START -->
     <section class="view" data-view="start" hidden aria-labelledby="startTitle">
-      <a class="back-link" href="#explore" data-ic="back">Explore</a>
+      <a class="back-link" href="#explore" data-ic="back">Home</a>
       <div class="page-head"><div><h1 class="page-title" id="startTitle" tabindex="-1">Start a cab pool</h1><p class="page-sub">Team up with verified students first. When the pool fills, book one cab together and split the fare the way your group agrees.</p></div></div>
       <div class="start-layout">
         <form class="form-card" id="startForm" novalidate>
@@ -290,7 +230,7 @@
     <section class="view" data-view="privacy" hidden aria-labelledby="privacyTitle"><div class="doc" id="privacyBody"></div></section>
     <section class="view" data-view="terms" hidden aria-labelledby="termsTitle"><div class="doc" id="termsBody"></div></section>
     <section class="view" data-view="contact" hidden aria-labelledby="contactTitle">
-      <a class="back-link" href="#explore" data-ic="back">Explore</a>
+      <a class="back-link" href="#explore" data-ic="back">Home</a>
       <div class="ct">
         <div class="ct-main">
           <span class="ct-eyebrow">Contact</span>
@@ -310,7 +250,7 @@
       </div>
     </section>
   </div>
-  <footer><div class="wrap"><p>Travel Saathi is an independent student project and isn’t affiliated with UPES.</p><p data-demo>Prototype: pools, people and phone numbers are samples, sign-in is simulated, and nothing leaves this page.</p><p class="foot-links"><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms</a></p></div></footer>
+  <footer><div class="wrap"><p>Travel Saathi is an independent student project and isn’t affiliated with UPES.</p><p data-demo>Prototype: pools, people and phone numbers are samples, sign-in is simulated, and nothing leaves this page.</p><p class="foot-links"><a href="index.html">Home page</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms</a></p></div></footer>
 </main>
 
 <nav class="tabbar" aria-label="Main" id="tabNav"></nav>

@@ -1,27 +1,27 @@
-/* Going-home rush board (v33) */
-.rush{margin:6px 0 30px;display:grid;gap:14px}
-.rush[hidden]{display:none}
-.rush-card{background:var(--panel);color:#F2E6D6;border:2.5px solid var(--edge);box-shadow:6px 6px 0 #D4FF2A;border-radius:24px;padding:18px 20px;display:grid;gap:10px}
-.rush-card.back{background:var(--clay);color:#0A1033}
-.rush-kick{font-family:var(--f-board);font-size:.78rem;font-weight:700;letter-spacing:.05em;color:#D4FF2A}
-.rush-card.back .rush-kick{color:#0A1033}
-.rush-title{font-size:clamp(1.5rem,3.6vw,2.1rem);font-weight:800;line-height:1.08;margin:0}
-.rush-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-.rush-day{font-size:clamp(1.6rem,4.4vw,2.2rem);font-weight:800;color:#D4FF2A;line-height:1}
-.rush-card.back .rush-day{color:#0A1033}
-.rush-count{font-family:var(--f-board);font-size:1.3rem;font-weight:700;line-height:1;text-align:right}
-.rush-small{font-size:.86rem;opacity:.92}
-.rush-tabs{display:flex;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;max-width:420px}
-.rush-tabs button{flex:1;font:inherit;font-weight:700;font-size:.92rem;border:0;border-radius:999px;padding:9px;background:transparent;color:var(--ink-2);cursor:pointer;min-height:40px}
-.rush-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+/* ---------- Going-home rush board ---------- */
+.rush{margin:36px 0 0;display:grid;gap:14px}
+.rush-card{background:var(--dark);color:var(--on-dark);border-radius:var(--r-lg);padding:22px;display:grid;gap:10px}
+.rush-card.back{background:var(--brand-tint);color:var(--ink)}
+.rush-kick{font-size:.82rem;font-weight:550;color:#FF8A4C}
+.rush-card.back .rush-kick{color:var(--brand-ink)}
+.rush-title{font-size:clamp(1.4rem,3vw,1.8rem);font-weight:650;letter-spacing:-.03em;line-height:1.15;margin:0}
+.rush-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:6px}
+.rush-day{font-size:clamp(1.4rem,3.4vw,1.9rem);font-weight:650;letter-spacing:-.02em;line-height:1.1}
+.rush-count{font-size:1.15rem;font-weight:600;line-height:1.1;text-align:right}
+.rush-small{font-size:.86rem;color:var(--on-dark-2)}
+.rush-card.back .rush-small{color:var(--ink-2)}
+.rush-tabs{display:flex;gap:4px;background:var(--surface-2);border-radius:12px;padding:4px;max-width:420px}
+.rush-tabs button{flex:1;font:inherit;font-weight:550;font-size:.9rem;border:0;border-radius:9px;height:36px;background:transparent;color:var(--ink-2);cursor:pointer}
+.rush-tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
 .rush-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .rush-dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
-.rush-dayhead b{font-family:var(--f-board);font-size:.8rem;color:var(--signal-ink)}
-.rush-dayhead small{color:var(--ink-2);font-size:.8rem}
-.rush-row{width:100%;font:inherit;color:var(--ink);text-align:left;display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;min-height:52px;cursor:pointer}
-.rush-row:hover{border-color:var(--ink-2)}
-.rush-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.rush-dayhead b{font-size:.84rem;font-weight:600;color:var(--ink)}
+.rush-dayhead small{color:var(--ink-3);font-size:.8rem}
+.rush-row{width:100%;font:inherit;color:var(--ink);text-align:left;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;min-height:52px;cursor:pointer;transition:border-color .15s}
+.rush-row:hover{border-color:var(--line-2)}
+.rush-dot{width:9px;height:9px;border-radius:50%;flex:none}
 .rush-row .t{flex:1;display:grid;gap:2px;min-width:0}
-.rush-row b{font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rush-row small{font-size:.8rem;color:var(--ink-2)}
+.rush-row b{font-size:.96rem;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rush-row small{font-size:.8rem;color:var(--ink-3)}
+.rush-row .ic{color:var(--ink-3)}
 .rush-foot{display:flex;gap:10px;flex-wrap:wrap}
