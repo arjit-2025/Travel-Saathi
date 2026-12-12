@@ -35,8 +35,8 @@ function renderPreview(){
 $("#sSwap").addEventListener("click", () => { const t = startForm.from; startForm.from = startForm.to; startForm.to = t; syncPickers(); renderStart(); });
 PICK.sFrom = picker($("#sFrom"), {get:() => startForm.from, set:pl => { startForm.from = pl; renderStart(); if (pl) startMap(true); }});
 PICK.sTo = picker($("#sTo"), {get:() => startForm.to, set:pl => { startForm.to = pl; renderStart(); if (pl) startMap(true); }});
-PICK.fFrom = picker($("#fFrom"), {get:() => state.find.from, set:pl => { state.find.from = pl; renderFind(); if (pl && state.find.to) animateRoute(); }});
-PICK.fTo = picker($("#fTo"), {get:() => state.find.to, set:pl => { state.find.to = pl; renderFind(); if (pl && state.find.from) animateRoute(); }});
+PICK.fFrom = picker($("#fFrom"), {get:() => state.find.from, set:pl => { state.find.from = pl; renderFind(); }});
+PICK.fTo = picker($("#fTo"), {get:() => state.find.to, set:pl => { state.find.to = pl; renderFind(); }});
 $("#sCab").addEventListener("click", e => { const b = e.target.closest("[data-cabopt]"); if (b){ startForm.cab = b.dataset.cabopt; renderStart(); } });
 $("#sStopAdd").addEventListener("click", addStop);
 $("#sStop").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); addStop(); } });

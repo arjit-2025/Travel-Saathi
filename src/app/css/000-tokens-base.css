@@ -1,12 +1,14 @@
 /* ---------- Design system (v35 redesign, orange since v38) ----------
    One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Orange buttons carry white
    writing; small orange words use --brand-ink, which stays readable. Colour only carries meaning:
-   green = seats open or done, yellow = filling fast, rose = women-only, red = problems. */
+   green = seats open or done, yellow = filling fast, rose = women-only (always pink), red = problems.
+   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of Home. */
 :root{
   color-scheme:light;
   --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
-  --ink:#0B0D12; --ink-2:#545966; --ink-3:#6B7080; --line:#E6E8EC; --line-2:#D5D8DE;
+  --ink:#0B0D12; --ink-2:#3F4350; --ink-3:#555B68; --line:#D5D8DE; --line-2:#C4C9D1;
   --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
+  --ride:#1F4BFF; --warm-1:#FFE5D6; --warm-2:#FFF4EE;
   --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
   --yellow:#CA8A04; --yellow-tint:#FEF9C3; --yellow-ink:#854D0E;
   --rose:#DB2777; --rose-tint:#FCE7F3; --rose-ink:#9D174D;
@@ -28,8 +30,9 @@
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
-    --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+    --ink:#F3F4F6; --ink-2:#CDD0D8; --ink-3:#A6ABB7; --line:#323745; --line-2:#444A59;
     --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+    --ride:#1F4BFF; --warm-1:rgba(255,103,25,.26); --warm-2:rgba(255,103,25,.07);
     --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
     --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
     --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;
@@ -43,8 +46,9 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
-  --ink:#F3F4F6; --ink-2:#B6BAC5; --ink-3:#8C919E; --line:#262A35; --line-2:#343946;
+  --ink:#F3F4F6; --ink-2:#CDD0D8; --ink-3:#A6ABB7; --line:#323745; --line-2:#444A59;
   --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
+    --ride:#1F4BFF; --warm-1:rgba(255,103,25,.26); --warm-2:rgba(255,103,25,.07);
   --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
   --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
   --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;

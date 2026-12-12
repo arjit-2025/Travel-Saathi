@@ -47,6 +47,9 @@ function dayKey(d){ return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(); }
 function fmtDay(d){ const t = new Date(), tm = new Date(Date.now()+86400000), y = new Date(Date.now()-86400000);
   if (dayKey(d)===dayKey(t)) return "Today"; if (dayKey(d)===dayKey(tm)) return "Tomorrow"; if (dayKey(d)===dayKey(y)) return "Yesterday";
   return d.toLocaleDateString("en-IN",{weekday:"short", day:"numeric", month:"short"}); }
+/* Directions between two places in Google Maps (the pool chat links to it). */
+function mapsUrl(a, b){ const pt = x => encodeURIComponent((+x.lat).toFixed(6)+","+(+x.lng).toFixed(6)); return "https://www.google.com/maps/dir/?api=1&origin="+pt(a)+"&destination="+pt(b)+"&travelmode=driving"; }
+function fullDay(d){ return d.toLocaleDateString("en-IN",{weekday:"short", day:"numeric", month:"short"}); }
 function ago(d){ const m = Math.round((Date.now()-d.getTime())/MIN); if (m<1) return "just now"; if (m<60) return m+" min ago"; const h=Math.round(m/60); if (h<24) return h+" h ago"; if (h<48) return "yesterday"; return Math.round(h/24)+" days ago"; }
 function rupees(n){ return "₹"+Number(n).toLocaleString("en-IN"); }
 function isoDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }

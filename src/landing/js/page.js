@@ -55,8 +55,7 @@
     else selectIt();
   });
 
-  /* The greeting inside the phone picture, and this year in the footer. */
-  var h = new Date().getHours(), g = $("phGreet"), y = $("year");
-  if (g) g.textContent = h < 5 ? "Up late?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  /* This year in the footer. (The phone picture says "Hello," like the app does since v40.) */
+  var y = $("year");
   if (y) y.textContent = String(new Date().getFullYear());
 })();

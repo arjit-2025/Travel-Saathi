@@ -14,3 +14,10 @@
 .history-item small{color:var(--ink-3)}
 .pf-signout{margin-top:8px}
 .blocked-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0}
+/* Appearance (v40): follow the phone, light or dark */
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface-2);flex:none}
+.seg button{font:inherit;font-size:.86rem;font-weight:550;height:32px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+.pf-help{flex-wrap:wrap}
+.pf-theme{flex-wrap:wrap}
+.pf-theme > div:first-child{flex:1 1 auto}

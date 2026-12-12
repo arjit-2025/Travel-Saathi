@@ -73,7 +73,6 @@ def main():
     try:
         p = b.page(src.as_uri(), 1200, 630)
         p.wait_loaded()
-        p.ev('document.getElementById("phGreet").textContent = "Good evening"; 1')
         time.sleep(0.3)
         out = ROOT / "site" / "preview.png"
         p.shot(out)

@@ -16,7 +16,7 @@ function route(){
     state.find.date = f[3] ? isoDate(new Date(Date.now() + (f[3] === "tomorrow" ? 86400000 : 0))) : "";
     syncPickers();
     try { history.replaceState(history.state, "", "#find"); } catch (e) { /* some previews don't allow it; the page still works */ }
-    show("find"); setTimeout(animateRoute, 60); return;
+    show("find"); return;
   }
   show(VIEWS.indexOf(v)>=0 ? v : "explore");
 }

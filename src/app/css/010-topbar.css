@@ -1,5 +1,5 @@
 /* ---------- Top bar ---------- */
-.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line-2)}
 .topbar-row{display:flex;align-items:center;gap:16px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:650;font-size:1.08rem;letter-spacing:-.02em;line-height:1;flex:none;color:var(--ink)}
 .brand-mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;flex:none}
@@ -11,9 +11,9 @@
 .nav a[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
 .dot-badge{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 2px var(--bg)}
 .top-end{margin-left:auto;display:flex;align-items:center;gap:8px}
-.women-pill{display:inline-flex;align-items:center;gap:6px;height:36px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);border-radius:999px;padding:0 12px;font-weight:500;font-size:.88rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
-.women-pill:hover{border-color:var(--line-2);color:var(--ink)}
-.women-pill[aria-pressed="true"]{background:var(--rose-tint);color:var(--rose-ink);border-color:color-mix(in srgb,var(--rose) 45%,transparent)}
+.women-pill{display:inline-flex;align-items:center;gap:6px;height:36px;border:1px solid color-mix(in srgb,var(--rose) 35%,transparent);color:var(--rose-ink);background:var(--rose-tint);border-radius:999px;padding:0 12px;font-weight:500;font-size:.88rem;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.women-pill:hover{border-color:color-mix(in srgb,var(--rose) 60%,transparent)}
+.women-pill[aria-pressed="true"]{background:var(--rose);color:#FFFFFF;border-color:var(--rose)}  /* pink all the time, solid when on (v40) */
 .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;position:relative;color:var(--ink);flex:none;transition:background-color .15s,border-color .15s}
 .icon-btn:hover{background:var(--surface-2);border-color:var(--line-2)}
 .count-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--rose);color:#FFFFFF;font-size:.7rem;font-weight:600;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px var(--bg)}
@@ -32,9 +32,9 @@
 .bell-empty{padding:16px 10px;color:var(--ink-3);margin:0;font-size:.92rem}
 .demo-note{background:var(--brand-tint);color:var(--brand-ink);font-size:.84rem;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--brand) 18%,transparent)}
 .demo-note p{margin:0;padding:8px 0}
-.net-note{background:var(--yellow-tint);color:var(--yellow-ink);border-bottom-color:color-mix(in srgb,var(--yellow) 25%,transparent)}
 .theme-btn .ic{transition:transform .3s ease}
 .theme-btn:hover .ic{transform:rotate(20deg)}
+.net-note{background:var(--yellow-tint);color:var(--yellow-ink);border-bottom-color:color-mix(in srgb,var(--yellow) 25%,transparent)}
 @media (max-width:1360px){.women-pill .lbl,.me-chip .txt{display:none}.women-pill{padding:0 10px}.me-chip{padding:3px;width:40px}}
 @media (max-width:1080px){.nav a .lbl{display:none}.nav a{padding:0 10px}}
 @media (max-width:760px){

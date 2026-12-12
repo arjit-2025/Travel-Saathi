@@ -6,7 +6,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| js/page.js | 62 | - |
+| js/page.js | 61 | - |
 | js/story.js | 98 | - |
 
 ## css

@@ -9,20 +9,19 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/000-config.js | 7 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, MAP_MODE, LIVE, reduce, MIN |
 | js/010-icons.js | 50 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 127 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, sameRoute, shortName, clip, roadKm, distOf, co2For, co2Full, co2Now, myCo2, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
-| js/030-utils.js | 61 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureOn, featureKnown, emailsReady, joinEmailsReady, loadFeatures, hasFeature, timing, chatGrace, chatOpen, isDeparted, ends, slotOf, fmt12, fmt24, dayKey, fmtDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, pastPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
+| js/030-utils.js | 64 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureOn, featureKnown, emailsReady, joinEmailsReady, loadFeatures, hasFeature, timing, chatGrace, chatOpen, isDeparted, ends, slotOf, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, pastPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
 | js/040-toasts.js | 38 | toast, burst, burstCenter, countUp, countUpKg |
 | js/050-notifications.js | 65 | notify, readKey, readMap, markRead, saveNotifs, loadNotifs, bellItems, renderBell |
 | js/060-topbar-nav.js | 27 | renderTop; vars: NAV |
 | js/070-router.js | 34 | go, route, show, renderView; vars: VIEWS |
-| js/080-pool-card.js | 44 | poolCard, tickLeftWords, emptyState |
-| js/090-explore.js | 53 | greeting, renderHomeSide, renderExplore; vars: routeGroups |
+| js/080-pool-card.js | 43 | poolCard, tickLeftWords, emptyState |
+| js/090-explore.js | 33 | greeting, renderHomeSide, renderExplore |
 | js/110-places-maps.js | 232 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, SMAP |
-| js/120-find.js | 62 | chipRow, mapsUrl, renderFind, animateRoute |
+| js/120-find.js | 40 | chipRow, dayIso, renderFind |
 | js/130-start.js | 71 | renderStart, readStart, renderPreview, addStop, publishPool |
 | js/140-join-leave-share.js | 71 | openDialog, closeDialog, dialogIs, dialogStillMine, dialogBusy, joinPool, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, WA_ICON, IG_ICON |
 | js/150-story-image.js | 200 | loadQr, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
-| js/160-push.js | 147 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
-| js/170-rush.js | 71 | nearCampus, rushDays, daysUntil, renderRush; vars: rushDir, rushShown |
+| js/160-push.js | 146 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
 | js/180-wrapped.js | 170 | wrapYear, demoRides, loadMyRides, wrapStats, renderWrapEntry, openWrap, closeWrap, wrapGo, renderWrap, wrapShare, makeWrapImage; vars: wrapState, ridesCache |
 | js/190-aris.js | 43 | celebrateFull, closeArisPop, flushAris, checkNewlyFull; vars: arisPopPool, fullSeen, fullSeenUid, arisWaiting |
 | js/200-shared-links.js | 17 | openSharedPool; vars: sharedPool, sharedReady |
@@ -31,7 +30,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/230-my-rides.js | 45 | renderRides, rideCard |
 | js/240-pool-chat.js | 178 | currentBoardPool, renderBoardView, renderChat, paintSending, sendMsg, planState, planKey, draftDiffers, renderSplit; vars: sendBusy |
 | js/250-contacts-safety.js | 42 | openContacts, openSafety |
-| js/260-profile.js | 79 | renderProfile |
+| js/260-profile.js | 83 | renderProfile |
 | js/270-notify-alerts.js | 18 | openNotify |
 | js/280-co2.js | 13 | openCo2Info |
 | js/290-sign-in.js | 51 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
@@ -39,7 +38,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/310-age-women-check.js | 16 | ageFrom, canWomen, openWomenCheck |
 | js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
-| js/340-theme.js | 28 | themeMode, setTheme, paintThemeBtn; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
+| js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/400-live-state.js | 84 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
 | js/410-live-signin.js | 116 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
 | js/420-live-load.js | 158 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
@@ -56,20 +55,19 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 68 | - |
+| css/000-tokens-base.css | 72 | - |
 | css/010-topbar.css | 44 | Top bar |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 36 | Buttons; Chips |
 | css/040-views.css | 64 | Pages; Empty state; Footer; Policies; Contact |
-| css/050-home.css | 82 | Home (Explore): search first, then your next ride, then what's leaving; Your next ride; Popular routes; CO2 estimate; Trust strip; Feedback |
-| css/060-pool-cards.css | 72 | Pool card: when and the fare on top, the route, a few tags, then who's in and the action; Shared parts other screens still use |
-| css/070-find.css | 30 | Find a pool |
+| css/050-home.css | 50 | Home (Explore): search first, then your next ride, then what's leaving; The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide screens; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: the blue of t |
+| css/060-pool-cards.css | 77 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; Shared par |
+| css/070-find.css | 28 | - |
 | css/080-forms-start.css | 89 | Forms; Start a pool |
 | css/090-rides.css | 23 | My rides |
 | css/100-pool-chat.css | 64 | Pool chat |
-| css/110-profile.css | 16 | Profile |
+| css/110-profile.css | 23 | Profile; Appearance (v40): follow the phone, light or dark |
 | css/120-dialogs.css | 53 | Dialogs; CO2 method |
-| css/130-rush.css | 27 | Going-home rush board |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
 | css/150-wrapped.css | 40 | Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose |
 | css/160-toasts.css | 14 | Toasts, confetti, loading |

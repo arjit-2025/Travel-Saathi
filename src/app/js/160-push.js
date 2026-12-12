@@ -119,18 +119,17 @@ async function pushTest(){
 }
 function pushCardHtml(){
   const s = pushState();
-  if (s === "na") return LIVE.on ? "" : '<div class="toggle-card"><div><b>Phone notifications</b><small>On travelsaathi.site you can get a pop-up on your phone when someone joins your pool.</small></div></div>';
+  if (s === "na") return "";
+  // Only a problem gets a line of explanation (v41): otherwise the title and its buttons say it all.
   const msg = {
     "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
     "ios-install": "On iPhone: tap the Share button, then “Add to Home Screen”. Open Travel Saathi from your Home Screen and turn this on there.",
-    "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.",
-    "off": "Get a pop-up on this phone when someone joins or leaves your pool, a pool is cancelled, or there’s a new fare plan.",
-    "on": "On for this device. Everything that appears under the bell also pops up here."
-  }[s];
+    "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back."
+  }[s] || "";
   let btns = "";
   if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
   if (s === "on") btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button><button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>';
-  return '<div class="toggle-card push-card"><div><b>Phone notifications</b><small>'+msg+'</small>'+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>';
+  return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>';
 }
 function bindPushCard(root){
   const on = $("#pushOn", root), off = $("#pushOff", root), test = $("#pushTest", root);

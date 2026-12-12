@@ -2,7 +2,7 @@
 """Travel Saathi browser checks in headless Chrome or Edge (sample data, no real database).
 
     tools\\.venv\\Scripts\\python tools\\test.py              run every check
-    tools\\.venv\\Scripts\\python tools\\test.py wrap rush    run only checks whose name contains "wrap" or "rush"
+    tools\\.venv\\Scripts\\python tools\\test.py wrap home    run only checks whose name contains "wrap" or "home"
     tools\\.venv\\Scripts\\python tools\\test.py --shots      also save screenshots of the main pages (phone and laptop)
 
 App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html.
@@ -36,10 +36,10 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 # What the checks can reach inside the app. Getters, so a name that no longer exists just reads as undefined.
 HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
-                  "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderRush", "renderProfile",
-                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords"]
+                  "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
+                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "rushDir", "rushShown", "sharedPool", "dlgTicket"]
+                  "ridesCache", "sharedPool", "dlgTicket"]
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
 RUNNER = r'''<script>

@@ -19,10 +19,10 @@
 .ph-search > span{min-width:0}
 .ph-search b{display:block;font-size:.82rem;font-weight:600}
 .ph-search small{display:block;font-size:.68rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-next{background:#0B0D12;color:#F3F4F6;border-radius:16px;padding:13px 14px;border:1px solid var(--dark-line)}
-.ph-next small{display:block;font-size:.68rem;color:#A1A6B5}
+.ph-next{background:var(--ride);color:#FFFFFF;border-radius:16px;padding:13px 14px}
+.ph-next small{display:block;font-size:.68rem;color:rgba(255,255,255,.88)}
 .ph-next b{display:block;font-size:.96rem;font-weight:600;margin-top:3px}
-.ph-next .r{display:block;font-size:.74rem;color:#C9CCD6;margin-top:1px}
+.ph-next .r{display:block;font-size:.74rem;color:rgba(255,255,255,.88);margin-top:1px}
 .ph-next .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .ph-next .open{font-size:.7rem;font-weight:600;background:#FFFFFF;color:#0B0D12;border-radius:8px;padding:5px 9px}
 .av-stack{display:flex}

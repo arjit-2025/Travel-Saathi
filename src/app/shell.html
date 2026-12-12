@@ -41,7 +41,7 @@
     <nav class="nav" aria-label="Main" id="topNav"></nav>
     <div class="top-end">
       <button class="women-pill" type="button" id="womenBtn" aria-pressed="false"></button>
-      <button class="icon-btn theme-btn" type="button" id="themeBtn" aria-label="Switch to dark mode"></button>
+      <button class="icon-btn theme-btn" type="button" id="themeBtn" aria-label="Theme: follows your phone. Tap to change."></button>
       <div class="bell-wrap">
         <button class="icon-btn" type="button" id="bellBtn" aria-label="Notifications" aria-expanded="false"></button>
         <div class="bell-menu" id="bellMenu" hidden></div>
@@ -63,7 +63,7 @@
           <h1 id="exploreTitle" tabindex="-1">Where are you going?</h1>
           <a class="home-search" href="#find" data-home-search>
             <span class="hs-ic" data-ic="search"></span>
-            <span class="hs-txt"><b>Search a destination</b><small>ISBT, the railway station, the airport or any address</small></span>
+            <span class="hs-txt"><b>Search a destination</b></span>
             <span class="hs-go">Search</span>
           </a>
           <div class="quick-go" role="group" aria-label="Popular destinations">
@@ -73,82 +73,36 @@
             <button class="qchip" type="button" data-qroute="any>airport">Jolly Grant Airport</button>
             <button class="qchip" type="button" data-qroute="airport>any">From the airport</button>
           </div>
-          <div class="home-stats">
-            <p class="live"><span class="pulse" aria-hidden="true"></span><span id="liveCount"></span></p>
-            <p class="live eco-live"><span class="leaf-dot" data-ic="leaf"></span><span id="liveCo2"></span></p>
-          </div>
         </div>
         <aside class="home-side" id="homeSide" aria-label="Your next ride"></aside>
       </div>
 
-      <section class="rush" id="rush" hidden aria-label="Busiest days ahead"></section>
-
       <div class="sec-head">
-        <div><h2 class="sec-title">Popular campus routes</h2><p class="sec-sub">Tap a route to see its pools.</p></div>
-      </div>
-      <div class="routes" id="routes"></div>
-
-      <div class="sec-head">
-        <div><h2 class="sec-title">Explore pools</h2><p class="sec-sub">Live pools you can join, plus ones that recently left.</p></div>
-        <div class="chips" id="exploreChips" role="group" aria-label="Filter pools"></div>
+        <div><h2 class="sec-title">Leaving soon</h2><p class="sec-sub">The next pools you can join.</p></div>
       </div>
       <div class="grid" id="exploreGrid"></div>
-
-      <section class="impact" aria-labelledby="impactTitle">
-        <span class="impact-leaf" data-ic="leaf"></span>
-        <div>
-          <h2 class="impact-title" id="impactTitle"><span class="big" id="impactKg">0 kg</span> of CO₂ kept out of the valley air</h2>
-          <p id="impactSub"></p>
-        </div>
-        <button class="btn btn-cobalt" type="button" data-act="co2info">How we estimate</button>
-      </section>
-
-      <div class="sec-head"><div><h2 class="sec-title">Ride with people you can trust</h2></div></div>
-      <div class="strip">
-        <div class="strip-item"><div class="si" data-ic="check"></div><b>UPES students only</b><span>Every account is verified with an @stu.upes.ac.in email.</span></div>
-        <div class="strip-item"><div class="si" data-ic="lock"></div><b>Numbers stay private</b><span>Phone numbers show only when both people on a ride opt in.</span></div>
-        <div class="strip-item"><div class="si" data-ic="users"></div><b>Women-only pools</b><span>Hosted and joined only by women students.</span></div>
-        <div class="strip-item"><div class="si" data-ic="shield"></div><b>Report and block</b><span>Flag anyone from the Safety centre in your pool chat.</span></div>
-      </div>
-      <div class="fb-cta"><div><b>Help shape Travel Saathi</b><span>Tell us what to add, fix or change. It takes a minute.</span></div><div class="cta-row"><a class="btn btn-cobalt" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener" data-ic="external">Suggestions form</a><a class="btn btn-ghost" href="#contact" data-ic="mail">Contact us</a></div></div>
+      <a class="btn btn-ghost btn-block see-all" href="#find">See all pools</a>
     </section>
 
     <!-- FIND -->
     <section class="view" data-view="find" hidden aria-labelledby="findTitle">
       <div class="search-panel on-panel">
         <h1 class="page-title" id="findTitle" tabindex="-1">Find a pool</h1>
-        <p class="page-sub">Students pooling cabs and autos together. Pick where you’re going and when.</p>
-        <div class="search-row">
-          <div><label class="flabel" for="fFrom">From</label><div class="pp"><input class="inp" id="fFrom" placeholder="Anywhere" maxlength="120"></div></div>
+        <div class="route-box">
+          <div class="rb-field"><label class="rb-label" for="fFrom">From</label><div class="pp"><input class="inp" id="fFrom" placeholder="Anywhere" maxlength="120"></div></div>
+          <div class="rb-field"><label class="rb-label" for="fTo">To</label><div class="pp"><input class="inp" id="fTo" placeholder="Anywhere" maxlength="120"></div></div>
           <button class="swap-btn" type="button" id="fSwap" aria-label="Swap from and to"></button>
-          <div><label class="flabel" for="fTo">To</label><div class="pp"><input class="inp" id="fTo" placeholder="Anywhere" maxlength="120"></div></div>
-          <div class="date-f"><label class="flabel" for="fDate">Date of journey</label><input class="inp" type="date" id="fDate">
-            <div class="date-chips"><button type="button" data-d="0">Today</button><button type="button" data-d="1">Tomorrow</button><button type="button" data-d="">Any date</button></div></div>
-          <div class="go-f"><button class="btn btn-primary btn-block btn-find" type="button" id="fSearch" data-ic="search">Search pools</button></div>
+        </div>
+        <div class="date-row" role="group" aria-label="Day of the trip">
+          <div class="date-chips"><button type="button" data-d="0" aria-pressed="false">Today</button><button type="button" data-d="1" aria-pressed="false">Tomorrow</button></div>
+          <label class="sr" for="fDate">Date of journey</label><input class="inp date-inp" type="date" id="fDate">
         </div>
       </div>
 
-      <div class="route-viz" id="routeViz">
-        <div class="rv-head">
-          <div><span class="rv-tag" data-ic="pin">Route preview</span><b id="rvTitle">Choose a route</b><small id="rvSub">Pick a From and To to preview the trip.</small></div>
-          <div class="cta-row"><a class="btn btn-ghost btn-sm" id="rvMaps" target="_blank" rel="noopener" data-ic="external">Open in Google Maps</a><button class="btn btn-soft btn-sm" type="button" id="rvToggle">Hide preview</button></div>
-        </div>
-        <svg class="route-svg" id="rvSvg" viewBox="0 0 600 130">
-          <path id="rvBase" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="2.5" stroke-dasharray="4 7" class="rv-base" opacity=".5"/>
-          <path id="rvLine" d="M50 92 C190 6 410 6 550 92" fill="none" stroke-width="4" stroke-linecap="round" class="rv-line"/>
-          <circle class="rv-start" cx="50" cy="92" r="8" fill="#FFFFFF" stroke="#FF6719" stroke-width="4"/>
-          <rect class="rv-end" x="541" y="83" width="18" height="18" rx="4" fill="#0B0D12"/>
-          <text id="rvFromT" x="50" y="122" text-anchor="start" font-size="14"></text>
-          <text id="rvToT" x="550" y="122" text-anchor="end" font-size="14"></text>
-          <g id="rvCab" class="rv-cab" opacity="0"><rect x="-11" y="-6" width="22" height="12" rx="5" fill="#FF6719" stroke="#FFFFFF" stroke-width="1.5"/><rect x="-6" y="-11" width="12" height="6" rx="2" fill="#FF6719" stroke="#FFFFFF" stroke-width="1.5"/>
-            <animateMotion id="rvAnim" dur="2.2s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"><mpath href="#rvBase"/></animateMotion></g>
-        </svg>
-      </div>
-
-      <div class="filter-bar">
-        <div class="fb-row"><label class="fb-label" for="fCode">Train or flight</label><input class="inp code-inp" id="fCode" maxlength="12" autocomplete="off" placeholder="e.g. 6E 2134 or 12017"><button class="btn btn-ghost btn-sm" type="button" id="fCodeClear" hidden>Clear</button><span class="hint" style="margin:0">Find people on the same train or flight.</span></div>
-        <div class="fb-row"><span class="fb-label">Cab type</span><div class="chips" id="fCab"></div></div>
-        <div class="fb-row"><span class="fb-label">Departure</span><div class="chips" id="fSlot"></div><span class="fb-spacer"></span><button class="chip rose" type="button" id="fWomen" aria-pressed="false" data-ic="users">Women-only pools</button></div>
+      <div class="filter-bar" role="group" aria-label="Filters">
+        <div class="fb-row"><label class="sr" for="fCode">Train or flight number</label><input class="inp code-inp" id="fCode" maxlength="12" autocomplete="off" placeholder="Train or flight number"><button class="btn btn-ghost btn-sm" type="button" id="fCodeClear" hidden>Clear</button></div>
+        <div class="fb-row" role="group" aria-label="Cab type"><div class="chips" id="fCab"></div></div>
+        <div class="fb-row" role="group" aria-label="Departure time"><div class="chips" id="fSlot"></div><button class="chip rose" type="button" id="fWomen" aria-pressed="false" data-ic="users">Women-only pools</button></div>
       </div>
 
       <div class="sec-head"><div><h2 class="sec-title" id="findCount">Available pools</h2><p class="sec-sub" id="findSub"></p></div><button class="btn btn-ghost btn-sm" type="button" data-act="notify" data-ic="bell">Get notified</button></div>
@@ -209,7 +163,6 @@
     <section class="view" data-view="rides" hidden aria-labelledby="ridesTitle">
       <div class="page-head">
         <div><h1 class="page-title" id="ridesTitle" tabindex="-1">My rides and pools</h1><p class="page-sub">Your pools, your co-riders, and what to do next.</p></div>
-        <div class="cta-row"><a class="btn btn-primary btn-find" href="#find" data-ic="search">Find new pool</a><a class="btn btn-clay" href="#start" data-ic="plus">Start a pool</a></div>
       </div>
       <div id="ridesBody"></div>
     </section>

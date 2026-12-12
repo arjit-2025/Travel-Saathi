@@ -118,8 +118,8 @@ const pools = [
 ];
 
 const state = {
-  womenMode:false, exploreChip:"all",
-  find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, hidden:false, code:""},
+  womenMode:false,
+  find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, code:""},
   ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
   notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false
 };

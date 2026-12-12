@@ -110,7 +110,8 @@
     T.openWrap(s); await h.wait(300);
     for (let i = 0; i < 3; i++){ T.wrapGo(1); await h.wait(150); }
     R.lastCard = T.wrapState && T.wrapState.i === 3 && !!document.querySelector(".wrap-card.w3");
-    for (let i = 0; i < 40 && T.wrapState && !T.wrapState.url && !T.wrapState.failed; i++) await h.wait(150);
+    // the picture loads fonts, ARIS and the QR helper from the internet: allow up to 12 seconds
+    for (let i = 0; i < 80 && T.wrapState && !T.wrapState.url && !T.wrapState.failed; i++) await h.wait(150);
     R.imageReady = !!(T.wrapState && T.wrapState.url);
     T.closeWrap(); await h.wait(300);
   };
@@ -172,16 +173,6 @@
     R.wrappedPicture = (await size(await T.makeWrapImage(T.wrapStats(T.demoRides())))) === "1080x1920";
   };
 
-  /* ---------- going-home rush board (v33) ---------- */
-  S.rush = async (T, R, h) => {
-    T.go("explore"); await h.wait(300);
-    const box = document.getElementById("rush");
-    R.boardShown = !!box && !box.hidden && !!box.querySelector(".rush-card");
-    const back = box && box.querySelector('[data-rush-dir="back"]');
-    if (back){ back.click(); await h.wait(200); }
-    R.comingBackTab = T.rushDir === "back" && !!document.querySelector('#rush .rush-card.back');
-  };
-
   /* ---------- in-between states found on 13 Dec 2026 (v39) ---------- */
   /* A story picture that is ready after its share box was closed is dropped, not kept in memory. */
   S.shareClosedEarly = async (T, R, h) => {
@@ -204,14 +195,67 @@
   };
   /* "Left 5 min ago" moves with the clock without redrawing the page. */
   S.timeWords = async (T, R, h) => {
-    T.state.exploreChip = "left"; T.go("explore"); await h.wait(300);
-    const el = document.querySelector("#exploreGrid [data-left]");
+    const gone = T.pools.find(x => !x.cancelled && T.isDeparted(x));
+    R.departedPool = !!gone; if (!gone) return;
+    const box = document.createElement("div"); box.innerHTML = T.poolCard(gone, {}); document.body.appendChild(box);
+    const el = box.querySelector("[data-left]");
     R.cardsMarked = !!el;
     if (el){
       el.dataset.left = String(Date.now() - 3 * 3600000);
       T.tickLeftWords();
       R.wordsMoved = el.textContent === "Left 3 h ago";
     }
-    T.state.exploreChip = "all";
+    box.remove();
+  };
+
+  /* ---------- the calmer look (v40) ---------- */
+  /* Home does one job: Hello and your name, your next ride, and up to 4 pools you can still join. */
+  S.homeOneJob = async (T, R, h) => {
+    signIn(T); T.go("explore"); await h.wait(300);
+    R.helloName = document.getElementById("greet").textContent === "Hello, Test";
+    R.noGoingHomeBoard = !document.getElementById("rush") && !document.getElementById("routes") && !document.getElementById("exploreChips");
+    const join = document.querySelector('#exploreGrid [data-act="join"]');
+    R.joinButton = !!join; if (!join) return;
+    const id = join.dataset.id;
+    join.click(); await h.wait(300);
+    document.getElementById("confirmJoin").click(); await h.wait(600);
+    T.go("explore"); await h.wait(300);
+    const cards = [...document.querySelectorAll("#exploreGrid .pcard")].filter(c => c.offsetParent !== null);  // on a phone: up to 4 show
+    R.atMostFour = cards.length > 0 && cards.length <= 4;
+    R.ownPoolNotRepeated = !document.getElementById("card-" + id) && !!document.querySelector("#homeSide .next-ride");
+    R.seeAllPools = !!document.querySelector('.see-all[href="#find"]');
+  };
+  /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
+  S.findDays = async (T, R, h) => {
+    T.go("find"); await h.wait(300);
+    const today = document.querySelector('.date-chips [data-d="0"]');
+    today.click(); await h.wait(100);
+    R.todayPicked = !!T.state.find.date && today.getAttribute("aria-pressed") === "true";
+    today.click(); await h.wait(100);
+    R.tapAgainClears = T.state.find.date === "" && today.getAttribute("aria-pressed") === "false";
+    R.compact = !document.getElementById("routeViz") && !document.getElementById("fSearch");
+  };
+  /* Profile > Appearance picks Phone, Light or Dark directly. */
+  S.themeInProfile = async (T, R, h) => {
+    signIn(T); T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300);
+    const dark = document.querySelector('[data-theme-set="dark"]');
+    R.inProfile = !!dark; if (!dark) return;
+    dark.click(); await h.wait(100);
+    R.darkOn = document.documentElement.getAttribute("data-theme") === "dark" && dark.getAttribute("aria-pressed") === "true";
+    document.querySelector('[data-theme-set="auto"]').click(); await h.wait(100);
+    R.backToPhone = !document.documentElement.hasAttribute("data-theme");
+  };
+  /* The top-bar button is back (v42): one tap cycles Phone → Light → Dark, and Profile shows the same choice. */
+  S.themeButton = async (T, R, h) => {
+    const b = document.getElementById("themeBtn");
+    R.buttonInTopBar = !!b && !!b.closest(".topbar"); if (!b) return;
+    signIn(T); T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300);
+    document.querySelector('[data-theme-set="auto"]').click(); await h.wait(100);
+    b.click(); await h.wait(100);
+    R.light = document.documentElement.getAttribute("data-theme") === "light" && document.querySelector('[data-theme-set="light"]').getAttribute("aria-pressed") === "true";
+    b.click(); await h.wait(100);
+    R.dark = document.documentElement.getAttribute("data-theme") === "dark" && /dark/.test(b.getAttribute("aria-label"));
+    b.click(); await h.wait(100);
+    R.backToPhone = !document.documentElement.hasAttribute("data-theme") && /phone/.test(b.getAttribute("aria-label"));
   };
 })();
