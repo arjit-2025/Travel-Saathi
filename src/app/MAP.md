@@ -14,10 +14,10 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/050-notifications.js | 65 | notify, readKey, readMap, markRead, saveNotifs, loadNotifs, bellItems, renderBell |
 | js/060-topbar-nav.js | 27 | renderTop; vars: NAV |
 | js/070-router.js | 34 | go, route, show, renderView; vars: VIEWS |
-| js/080-pool-card.js | 43 | poolCard, tickLeftWords, emptyState |
+| js/080-pool-card.js | 46 | poolCard, tickLeftWords, emptyState |
 | js/090-explore.js | 33 | greeting, renderHomeSide, renderExplore |
 | js/110-places-maps.js | 232 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, SMAP |
-| js/120-find.js | 40 | chipRow, dayIso, renderFind |
+| js/120-find.js | 43 | chipRow, dayIso, renderFind |
 | js/130-start.js | 71 | renderStart, readStart, renderPreview, addStop, publishPool |
 | js/140-join-leave-share.js | 71 | openDialog, closeDialog, dialogIs, dialogStillMine, dialogBusy, joinPool, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, WA_ICON, IG_ICON |
 | js/150-story-image.js | 200 | loadQr, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
@@ -36,19 +36,19 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/290-sign-in.js | 51 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
 | js/300-global-actions.js | 20 | - |
 | js/310-age-women-check.js | 16 | ageFrom, canWomen, openWomenCheck |
-| js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, OFFICER, DRAFT |
+| js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/400-live-state.js | 84 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
 | js/410-live-signin.js | 116 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
-| js/420-live-load.js | 158 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
-| js/430-live-realtime.js | 21 | rtOk, liveWatch |
+| js/420-live-load.js | 167 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
+| js/430-live-realtime.js | 23 | rtOk, liveWatch |
 | js/440-live-contacts.js | 37 | liveContacts |
 | js/450-live-alerts.js | 46 | alertText, liveAlerts; vars: SLOT_NAMES |
 | js/460-live-actions.js | 50 | livePublish, liveJoin, liveLeave, liveSend |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
 | js/480-live-settings.js | 13 | liveSavePrefs, liveReport |
-| js/490-live-startup.js | 40 | initLive |
+| js/490-live-startup.js | 42 | initLive |
 | js/990-boot.js | 15 | ; vars: lastOpen, lastDay |
 
 ## css

@@ -1380,11 +1380,14 @@ function poolCard(p, opts){
   const price = p.fare
     ? '<div class="pc-price"><b>'+rupees(p.fare)+'</b><small>total · ≈ '+rupees(Math.round(p.fare / c))+' each</small></div>'
     : '<div class="pc-price"><small>Fare agreed<br>in the chat</small></div>';
-  // the host first and in bold (v41): students look for who is driving the plan
-  let facts = p.host==="me" ? '<li class="host"><b>You’re hosting</b></li>' : '<li class="host">Hosted by <b>'+esc(firstName(p.host))+'</b></li>';
+  // the host first and in bold (v41): students look for who is driving the plan.
+  // Signed out (v44): no host name, exact address or train or flight number, as on the live site since update 14.
+  let facts = p.host==="me" ? '<li class="host"><b>You’re hosting</b></li>'
+    : !me ? '<li class="host">Hosted by a UPES student</li>'
+    : '<li class="host">Hosted by <b>'+esc(firstName(p.host))+'</b></li>';
   facts += '<li>'+CABS[p.cab].name+'</li><li>'+BAGS[p.bags]+'</li>';
   if (p.stops && p.stops.length) facts += '<li>Via '+esc(p.stops.join(", "))+'</li>';
-  if (p.arrival) facts += '<li class="arrival">'+esc(p.arrival)+'</li>';
+  if (p.arrival && me) facts += '<li class="arrival">'+esc(p.arrival)+'</li>';
   if (p.women) facts += '<li class="women">Women only</li>';
   const shown = p.members.slice(0, 3), more = p.members.length - shown.length;
   const stack = '<span class="stack">'+shown.map(m => avatar(m,"sm")).join("")+(more > 0 ? '<span class="more">+'+more+'</span>' : '')+'</span>';
@@ -1397,9 +1400,9 @@ function poolCard(p, opts){
   const shareBtn = (!opts.preview && !past) ? '<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share this pool">'+ic("share",17)+'</button>' : "";
   return '<article class="pcard'+(p.women?" women":"")+(past?" past":"")+'" id="card-'+p.id+'" style="animation-delay:'+(opts.i||0)*40+'ms">'+
     '<div class="pc-top"><div class="pc-when"><div class="pc-date">'+fullDay(p.time)+relTag+'</div><b>'+t[0]+'<small>'+t[1].toUpperCase()+'</small></b></div>'+price+'</div>'+
-    '<div class="pc-route"><span class="rt-dot"></span><span class="rt-place" title="'+esc(e[0].addr||e[0].name)+'">'+esc(e[0].name)+'</span>'+
+    '<div class="pc-route"><span class="rt-dot"></span><span class="rt-place" title="'+esc((me && e[0].addr)||e[0].name)+'">'+esc(e[0].name)+'</span>'+
       '<span class="rt-conn" aria-hidden="true"></span><span></span>'+
-      '<span class="rt-dot to"></span><span class="rt-place" title="'+esc(e[1].addr||e[1].name)+'">'+esc(e[1].name)+'</span></div>'+
+      '<span class="rt-dot to"></span><span class="rt-place" title="'+esc((me && e[1].addr)||e[1].name)+'">'+esc(e[1].name)+'</span></div>'+
     '<ul class="facts">'+facts+'</ul>'+
     '<div class="pc-foot">'+stack+status+'<span class="pc-actions">'+action+shareBtn+'</span></div></article>';
 }
@@ -1691,7 +1694,9 @@ function renderFind(){
   $("#fWomen").setAttribute("aria-pressed", String(F.women));
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
   const samePlace = !!F.from && !!F.to && kmBetween(F.from, F.to) < 0.3;
-  let list = samePlace ? [] : openPools().filter(p => {
+  // train and flight numbers are for signed-in students only (v44, update 14)
+  const needSignIn = !!F.code && !me;
+  let list = (samePlace || needSignIn) ? [] : openPools().filter(p => {
     if (!routeMatches(p, F.from, F.to)) return false;
     if (F.date && isoDate(p.time)!==F.date) return false;
     if (F.cab!=="any" && p.cab!==F.cab) return false;
@@ -1701,8 +1706,9 @@ function renderFind(){
     return true;
   });
   $("#findCount").textContent = "Available pools ("+list.length+")";
-  $("#findSub").textContent = samePlace ? "Pick two different places for From and To." : (!F.from&&!F.to&&!F.date) ? "Showing all open pools." : "Matching your places and date.";
+  $("#findSub").textContent = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : (!F.from&&!F.to&&!F.date) ? "Showing all open pools." : "Matching your places and date.";
   $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
+    needSignIn ? '<div style="grid-column:1/-1">'+emptyState("lock","Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("alert","No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
 $("#fDate").addEventListener("change", e => { state.find.date = e.target.value; renderFind(); });
@@ -2951,12 +2957,12 @@ function openWomenCheck(){
 }
 
 /* ---------- Privacy policy and Terms ---------- */
-const DOC_DATE = "10 November 2026";
+const DOC_DATE = "10 November 2026", PRIVACY_DATE = "13 December 2026";  // the privacy policy changed on its own date (who sees pool details, v44)
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const DRAFT = '<div class="draft"><b>Draft.</b> A plain-language starting point, not legal advice.</div>';
 function docHTML(kind, asPage){
   const h = (id, text) => asPage ? '<h1 class="page-title" id="'+id+'" tabindex="-1">'+text+'</h1>' : '';
-  if (kind === "privacy") return h("privacyTitle","Privacy policy")+'<p class="updated">Last updated '+DOC_DATE+'</p>'+DRAFT+
+  if (kind === "privacy") return h("privacyTitle","Privacy policy")+'<p class="updated">Last updated '+PRIVACY_DATE+'</p>'+DRAFT+
     '<p>Travel Saathi helps UPES students find other students to share a cab with. This policy explains what we collect, why, who can see it, and how to get it deleted. It’s written to follow India’s Digital Personal Data Protection Act, 2023.</p>'+
     '<h2>Who we are</h2><p>Travel Saathi is an independent student project. It isn’t run by or affiliated with UPES. For anything about your data, email us. The address is under Contact us below.</p>'+
     '<h2>What we collect and why</h2><div class="doc-table-wrap"><table><thead><tr><th>What</th><th>Why</th></tr></thead><tbody>'+
@@ -2964,7 +2970,7 @@ function docHTML(kind, asPage){
       '<tr><td>That you’re 18 or older</td><td>Travel Saathi is for adults only. You confirm this when you sign up.</td></tr>'+
       '<tr><td>Gender (optional)</td><td>Used only for women-only pools.</td></tr>'+
       '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
-      '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Pools are visible to everyone who opens Travel Saathi, so pick a public meeting point, not your room.</td></tr>'+
+      '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees each pool’s places, day and time. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students. Still, pick a public meeting point, not your room.</td></tr>'+
       '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Only you can see it.</td></tr>'+
       '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
       '<tr><td>Emergency contact (optional)</td><td>So you can call them quickly during a ride. Only you can see it.</td></tr>'+
@@ -3085,8 +3091,8 @@ function liveRetry(){
     if (document.hidden || !window.supabase || !window.supabase.createClient) return;
     try {
       LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      const res = await LIVE.probe.from("pools").select("id").limit(1);
-      if (!res.error) location.reload();
+      const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
+      if (!res.error || res.status === 404) location.reload();
     } catch(e){}
   }, 20000);
 }
@@ -3250,9 +3256,18 @@ async function liveLoad(){
   const sb = LIVE.sb, uid = me ? LIVE.uid : null, K = id => (uid && id === uid) ? "me" : id;
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
-  const pr = await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
+  /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
+     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table as before. */
+  const readPools = () => (!uid && featureKnown("visitorPools"))
+    ? sb.rpc("visitor_pools", {p_since: since})
+    : sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
+  let pr = await readPools();
+  // update 14 may have been installed while this page was open: ask again which updates are in, then try once more
+  if (pr.error && !uid && !featureKnown("visitorPools")){ await loadFeatures(); if (featureKnown("visitorPools")) pr = await readPools(); }
   if (pr.error) throw pr.error;
   const rows = pr.data || [];
+  // visitors don't learn who hosts a pool: each pool gets its own stand-in host
+  if (!uid && featureKnown("visitorPools")) rows.forEach(r => { r.host_id = "host-" + r.id; });
   let mem = [], msgs = [], plans = [], cancelledMine = [];
   const names = {};
   if (uid){
@@ -3403,7 +3418,10 @@ function liveRender(){
   }
   renderView();
 }
-/* The live connection is "ok" only while every channel is SUBSCRIBED; otherwise check for changes more often. */
+/* The live connection is "ok" only while every channel is SUBSCRIBED; otherwise check for changes more often.
+   Pool members aren't watched (v44, update 14): Supabase sends every deleted row's key to everyone listening, which
+   told every student who left which pool. A pool's member count changes on every join and leave, so watching pools
+   is enough. */
 function rtOk(){ const v = Object.values(LIVE.rt); return v.length > 0 && v.every(s => s === "SUBSCRIBED"); }
 function liveWatch(){
   const ping = () => { clearTimeout(LIVE.timer); LIVE.timer = setTimeout(liveRefresh, 600); };
@@ -3412,7 +3430,6 @@ function liveWatch(){
   try {
     LIVE.sb.channel("ts-board")
       .on("postgres_changes", {event:"*", schema:"public", table:"pools"}, ping)
-      .on("postgres_changes", {event:"*", schema:"public", table:"pool_members"}, ping)
       .on("postgres_changes", {event:"INSERT", schema:"public", table:"messages"}, ping)
       .subscribe(watch("board"));
   } catch(e){ LIVE.rt.board = "CHANNEL_ERROR"; }
@@ -3601,8 +3618,10 @@ async function initLive(){
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const probe = await sb.from("pools").select("id").limit(1);
-    if (probe.error) throw probe.error;
+    /* Is the server there? Asked with db_features(), which visitors can always call: since update 14 they can't read
+       the pools table. A 404 only means a database from before update 4, which is still reachable. */
+    const probe = await sb.rpc("db_features");
+    if (probe.error && probe.status !== 404) throw probe.error;
     LIVE.sb = sb; setMode("live");
     await loadFeatures();
     $$("[data-live-text]").forEach(el => { el.textContent = el.dataset.liveText; });

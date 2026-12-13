@@ -37,7 +37,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
-                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard"]
+                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
                   "ridesCache", "sharedPool", "dlgTicket"]
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')

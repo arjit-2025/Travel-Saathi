@@ -3,9 +3,18 @@ async function liveLoad(){
   const sb = LIVE.sb, uid = me ? LIVE.uid : null, K = id => (uid && id === uid) ? "me" : id;
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
-  const pr = await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
+  /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
+     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table as before. */
+  const readPools = () => (!uid && featureKnown("visitorPools"))
+    ? sb.rpc("visitor_pools", {p_since: since})
+    : sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
+  let pr = await readPools();
+  // update 14 may have been installed while this page was open: ask again which updates are in, then try once more
+  if (pr.error && !uid && !featureKnown("visitorPools")){ await loadFeatures(); if (featureKnown("visitorPools")) pr = await readPools(); }
   if (pr.error) throw pr.error;
   const rows = pr.data || [];
+  // visitors don't learn who hosts a pool: each pool gets its own stand-in host
+  if (!uid && featureKnown("visitorPools")) rows.forEach(r => { r.host_id = "host-" + r.id; });
   let mem = [], msgs = [], plans = [], cancelledMine = [];
   const names = {};
   if (uid){

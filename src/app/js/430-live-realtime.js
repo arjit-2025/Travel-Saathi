@@ -1,4 +1,7 @@
-/* The live connection is "ok" only while every channel is SUBSCRIBED; otherwise check for changes more often. */
+/* The live connection is "ok" only while every channel is SUBSCRIBED; otherwise check for changes more often.
+   Pool members aren't watched (v44, update 14): Supabase sends every deleted row's key to everyone listening, which
+   told every student who left which pool. A pool's member count changes on every join and leave, so watching pools
+   is enough. */
 function rtOk(){ const v = Object.values(LIVE.rt); return v.length > 0 && v.every(s => s === "SUBSCRIBED"); }
 function liveWatch(){
   const ping = () => { clearTimeout(LIVE.timer); LIVE.timer = setTimeout(liveRefresh, 600); };
@@ -7,7 +10,6 @@ function liveWatch(){
   try {
     LIVE.sb.channel("ts-board")
       .on("postgres_changes", {event:"*", schema:"public", table:"pools"}, ping)
-      .on("postgres_changes", {event:"*", schema:"public", table:"pool_members"}, ping)
       .on("postgres_changes", {event:"INSERT", schema:"public", table:"messages"}, ping)
       .subscribe(watch("board"));
   } catch(e){ LIVE.rt.board = "CHANNEL_ERROR"; }

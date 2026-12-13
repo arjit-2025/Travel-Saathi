@@ -5,8 +5,10 @@ async function initLive(){
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const probe = await sb.from("pools").select("id").limit(1);
-    if (probe.error) throw probe.error;
+    /* Is the server there? Asked with db_features(), which visitors can always call: since update 14 they can't read
+       the pools table. A 404 only means a database from before update 4, which is still reachable. */
+    const probe = await sb.rpc("db_features");
+    if (probe.error && probe.status !== 404) throw probe.error;
     LIVE.sb = sb; setMode("live");
     await loadFeatures();
     $$("[data-live-text]").forEach(el => { el.textContent = el.dataset.liveText; });

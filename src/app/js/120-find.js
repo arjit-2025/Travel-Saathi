@@ -15,7 +15,9 @@ function renderFind(){
   $("#fWomen").setAttribute("aria-pressed", String(F.women));
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
   const samePlace = !!F.from && !!F.to && kmBetween(F.from, F.to) < 0.3;
-  let list = samePlace ? [] : openPools().filter(p => {
+  // train and flight numbers are for signed-in students only (v44, update 14)
+  const needSignIn = !!F.code && !me;
+  let list = (samePlace || needSignIn) ? [] : openPools().filter(p => {
     if (!routeMatches(p, F.from, F.to)) return false;
     if (F.date && isoDate(p.time)!==F.date) return false;
     if (F.cab!=="any" && p.cab!==F.cab) return false;
@@ -25,8 +27,9 @@ function renderFind(){
     return true;
   });
   $("#findCount").textContent = "Available pools ("+list.length+")";
-  $("#findSub").textContent = samePlace ? "Pick two different places for From and To." : (!F.from&&!F.to&&!F.date) ? "Showing all open pools." : "Matching your places and date.";
+  $("#findSub").textContent = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : (!F.from&&!F.to&&!F.date) ? "Showing all open pools." : "Matching your places and date.";
   $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
+    needSignIn ? '<div style="grid-column:1/-1">'+emptyState("lock","Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("alert","No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
 $("#fDate").addEventListener("change", e => { state.find.date = e.target.value; renderFind(); });

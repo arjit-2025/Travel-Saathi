@@ -167,6 +167,20 @@ Set it up (about 5 minutes):
 
 The two steps don't depend on each other, and the app works the same before and after each.
 
+## Update 14: limits against flooding, and what visitors see
+
+Three fixes from the security check of 13 December 2026:
+
+- **No flooding.** Before, a student could join and leave a pool over and over, or cancel and post a pool again and again. Each time sent emails and phone notifications. That could spam a host or alert holders, and use up the daily email allowance that sign-in codes also need. Now a student can join at most 10 pools a day and start at most 10 a day (cancelled ones count). Leaving and rejoining the same pool within 12 hours sends the host no new notice or email. Nobody gets more than 5 "new pool for your alert" notices a day, and fare plan changes notify co-riders at most once every 10 minutes. The numbers are in `app_settings()`.
+- **Visitors see less.** Signed-out visitors used to be able to read every pool's exact pickup and drop-off address, map point, note and train or flight number. Now they get the same pool cards without those details, the host's name or exact map points. Students who sign in with their UPES email see everything as before.
+- **Leaving stays private.** Supabase's live updates sent every student's browser a note whenever anyone left any pool. Membership changes no longer go out live; screens still refresh because the pool's seat count changes.
+
+Set it up (about 2 minutes), **after the new website (app v44) is live**:
+
+1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-14.sql`, **Run**. It shows "Success. No rows returned".
+
+Nothing else changes. Anyone who had the site open before you ran it may need to refresh the page once. If you run it before the new website is live, visitors see an error until it is.
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.

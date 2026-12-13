@@ -258,4 +258,52 @@
     b.click(); await h.wait(100);
     R.backToPhone = !document.documentElement.hasAttribute("data-theme") && /phone/.test(b.getAttribute("aria-label"));
   };
+  /* Signed out (v44, as the live site since update 14): pool cards show no host name, exact address or train or flight
+     number, and searching by train number asks you to sign in. After signing in, all of it is back. */
+  S.visitorDetails = async (T, R, h) => {
+    const p = T.pools.find(x => x.code === "12017");
+    R.demoPoolWithTrain = !!p; if (!p) return;
+    const card = () => { const d = document.createElement("div"); d.innerHTML = T.poolCard(p); return d; };
+    let c = card();
+    R.noTrainSignedOut = !c.querySelector(".arrival");
+    R.noHostNameSignedOut = c.querySelector(".host").textContent === "Hosted by a UPES student";
+    R.noAddressSignedOut = Array.from(c.querySelectorAll(".rt-place")).every(el => el.title === el.textContent);
+    T.go("find"); await h.wait(300);
+    const fc = document.getElementById("fCode");
+    fc.value = "1201"; fc.dispatchEvent(new Event("input", {bubbles:true})); await h.wait(150);
+    R.trainSearchAsksToSignIn = !!document.querySelector('#findGrid [data-act="signin"]') && !document.querySelector("#findGrid .pcard");
+    signIn(T); await h.wait(300);
+    c = card();
+    R.trainAfterSignIn = !!c.querySelector(".arrival");
+    R.hostNameAfterSignIn = !!c.querySelector(".host b");
+    R.trainSearchWorksAfterSignIn = !!document.getElementById("card-" + p.id) && !document.querySelector('#findGrid [data-act="signin"]');
+  };
+  /* Loading the live board signed out after update 14, with a pretend server: the app reads visitor_pools(), whose rows
+     have no host, address, note or train number, and draws them. Also the moment update 14 is installed while the page
+     is open: the pools table says no, so the app asks again which updates are in and switches to visitor_pools(). */
+  S.visitorLoad = async (T, R, h) => {
+    const row = {id:"00000000-0000-4000-8000-000000000001", direction:"out", campus:"bidholi", hub:"isbt",
+      departs_at:new Date(Date.now() + 3*3600000).toISOString(), cab:"sedan", seats:4, fare:600, bags:"one", stops:[],
+      women_only:false, members_count:2, created_at:new Date().toISOString(),
+      from_name:"UPES Bidholi", from_lat:30.42, from_lng:77.97, to_name:"ISBT Dehradun", to_lat:30.29, to_lng:78.0};
+    const asked = [];
+    const server = installed => ({
+      rpc(fn){ asked.push(fn);
+        if (fn === "db_features") return Promise.resolve({data:{version:14, visitorPools:true}, error:null});
+        return Promise.resolve(fn === "visitor_pools" && installed() ? {data:[Object.assign({}, row)], error:null} : {data:null, error:{message:"not found"}, status:404}); },
+      from(){ asked.push("table"); const q = {select(){ return q; }, eq(){ return q; }, gte(){ return q; },
+        order(){ return Promise.resolve({data:null, error:{message:"permission denied for table pools", code:"42501"}, status:401}); }}; return q; }
+    });
+    T.LIVE.sb = server(() => true); T.LIVE.features = {version:14, visitorPools:true};
+    await T.liveLoad();
+    const p = T.findPool(row.id);
+    R.readVisitorList = asked.join() === "visitor_pools";
+    R.poolOnBoard = !!p;
+    R.standInHost = !!p && p.host === "host-" + row.id && p.members.length === 2 && !p.code && !p.note && p.from.addr === "";
+    const d = document.createElement("div"); if (p) d.innerHTML = T.poolCard(p);
+    R.cardDrawn = !!d.querySelector(".host") && d.querySelector(".host").textContent === "Hosted by a UPES student";
+    asked.length = 0; T.LIVE.features = {version:13};
+    await T.liveLoad();
+    R.switchesWhenUpdateLands = asked.join() === "table,db_features,visitor_pools" && !!T.findPool(row.id);
+  };
 })();

@@ -27,7 +27,7 @@ Don't edit them by hand: after adding an update, run the tool again.
    update N-1 ran, everything between `begin;` and `commit;`, and safe to run twice (`if not exists`, `create or replace`).
 2. In it, re-create `db_features()` with `'version', N` and a new flag for the feature; the app checks the flag.
 3. Run `tools\.venv\Scripts\python tools\schema.py` (refreshes this file) and `tools\.venv\Scripts\python tools\check.py`.
-4. Add an "Update N" section to `site/README.md`, and pack `tools/build.py --zip updateN` (plus `--functions` if they changed).
+4. Add an "Update N" section to `docs/SETUP.md` (the owner's guide), and pack `tools/build.py --zip updateN` (plus `--functions` if they changed).
 5. After the user runs it, check from outside: `db_features()` shows version N, and private data still refuses the public key.
 
 ## Tables
@@ -62,7 +62,7 @@ Row security: on. Rules: "Members see who is in their pools" (select, authentica
 
 ### `public.pools` (made in setup · changed in update 7)
 Columns: `id` uuid, `host_id` uuid, `direction` text, `campus` text, `hub` text, `departs_at` timestamptz, `cab` text, `seats` integer, `fare` integer, `bags` text, `note` text, `stops` text[], `trip_code` text, `women_only` boolean, `cancelled` boolean, `members_count` integer, `created_at` timestamptz, `from_name` text, `from_address` text, `from_lat` double precision, `from_lng` double precision, `to_name` text, `to_address` text, `to_lat` double precision, `to_lng` double precision
-Row security: on. Rules: "Anyone can see pools" (select, anon/authenticated); "Hosts edit their own pools" (update, authenticated); "Students start their own pools" (insert, authenticated)
+Row security: on. Rules: "Hosts edit their own pools" (update, authenticated); "Signed-in students see pools" (select, authenticated); "Students start their own pools" (insert, authenticated)
 
 ### `public.profile_private` (made in setup · changed in update 2, update 8, update 9)
 Columns: `id` uuid, `email` text, `gender` text, `phone` text, `adult_confirmed` boolean, `created_at` timestamptz, `emergency_name` text, `emergency_phone` text, `share_default` boolean, `email_alerts` boolean, `email_reminders` boolean, `email_joins` boolean
@@ -87,6 +87,9 @@ Row security: on. No rules: only functions reach it.
 ### `private.email_worker` (made in update 8 · changed in update 9)
 Columns: `id` boolean, `secret` text, `url` text, `joins_since` timestamptz, `worker_version` integer
 
+### `private.join_log` (made in update 14)
+Columns: `user_id` uuid, `pool_id` uuid, `at` timestamptz
+
 ### `private.push_keys` (made in update 10)
 Columns: `id` boolean, `public_key` text, `private_jwk` jsonb, `created_at` timestamptz
 
@@ -98,14 +101,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | --- | --- | --- | --- | --- |
 | `public.accept_fare_plan(p_pool uuid, p_version integer)` → void | signed-in students | yes |  | update 2 |
 | `public.add_host_as_member()` → trigger | trigger only | yes | The person who starts a pool is its first member. | setup |
-| `public.app_settings()` → jsonb | anyone | no | Every limit, in one place (same as update 7, plus reminderHours). | update 8 |
+| `public.app_settings()` → jsonb | anyone | no | Every limit, in one place (same as update 8, plus the five limits against flooding). | update 14 |
 | `public.archive_departed_rides()` → integer | server only | yes | Keep each saved ride in step with its pool until the pool is deleted | update 13 |
 | `public.before_alert()` → trigger | trigger only | yes | Limit, expiry, and filling in alerts set by an older copy of the app. | update 7 |
 | `public.chat_grace()` → interval | anyone | no | How long pool chat stays open after departure. Change it here only. | update 5 |
 | `public.check_join()` → trigger | trigger only | yes | The join check from the setup file, plus: nobody joins a pool where they and a member have blocked each other. | update 2 |
 | `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up keeps the history before deleting old pools (same as update 5, plus the first and last lines) | update 12 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Creates a person's profile after they sign in. Only UPES student emails are accepted. | setup |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 13 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 14 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | Same as update 9, with the retry rules, and reminders now say whose they are (so a failed one can be put back). | update 11 |
@@ -118,16 +121,18 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.is_student()` → boolean | signed-in students | yes | Only students who finished sign-up (they have a profile) can see other students' names. Before this, anyone who signed in with any email could. | update 7 |
 | `public.is_woman()` → boolean | anyone | yes |  | setup |
 | `public.km_between(a_lat double precision, a_lng double precision, b_lat double precision, b_lng double precision)` → double precision | anyone | no | Straight-line distance in km between two map points. | update 7 |
+| `public.limit_joins()` → trigger | trigger only | yes | No pool hopping: a student can join up to maxJoinsPerDay pools a day. | update 14 |
 | `public.limit_messages()` → trigger | trigger only | yes |  | update 7 |
+| `public.limit_pools()` → trigger | trigger only | yes | No cancel-and-post-again loops: a student can start up to maxPoolsPerDay pools a day. | update 14 |
 | `public.limit_reports()` → trigger | trigger only | yes | No report floods. | update 7 |
 | `public.mark_read(p_pool uuid, p_at timestamptz)` → void | signed-in students | yes |  | update 5 |
 | `public.my_rides()` → jsonb | signed-in students | yes | What the app calls: your own rides (saved ones plus trips that have left but are still in the database) | update 12 |
 | `public.on_block()` → trigger | trigger only | yes | Blocking removes the person from upcoming pools you host | update 5 |
-| `public.on_fare_plan()` → trigger | trigger only | yes | Someone proposed a fare plan (only if fare plans are installed). | update 5 |
-| `public.on_member_added()` → trigger | trigger only | yes | Someone joined or left your pool, or you were removed from one. | update 5 |
-| `public.on_member_removed()` → trigger | trigger only | yes |  | update 5 |
+| `public.on_fare_plan()` → trigger | trigger only | yes | Someone proposed a fare plan (same as update 5), at most one notice per co-rider every planNoticeMinutes. | update 14 |
+| `public.on_member_added()` → trigger | trigger only | yes | Someone joined your pool (same as update 5), but leaving and rejoining sends no new notice. | update 14 |
+| `public.on_member_removed()` → trigger | trigger only | yes | Someone left your pool, or you were removed from one (same as update 5), but leaving again after rejoining sends no new notice. | update 14 |
 | `public.on_pool_cancelled()` → trigger | trigger only | yes | The host cancelled a pool you were in. | update 5 |
-| `public.on_pool_posted()` → trigger | trigger only | yes | A new pool that starts and ends near an alert's places: tell that student. | update 7 |
+| `public.on_pool_posted()` → trigger | trigger only | yes | A new pool that starts and ends near an alert's places: tell that student (same as update 7), at most maxAlertNoticesPerDay times a day. | update 14 |
 | `public.place_lat(p text)` → double precision | anyone | no | Approximate map points of the old fixed places. | update 7 |
 | `public.place_lng(p text)` → double precision | anyone | no |  | update 7 |
 | `public.place_name(p text)` → text | anyone | no | Readable names for notifications. | update 5 |
@@ -144,12 +149,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.push_report(p_secret text, p_retry bigint[], p_gone text[], p_failed text[], p_ok text[])` → void | server only | yes | The push function reports back after sending: p_retry notices where no phone got it because of a temporary problem p_gone phones the push service says no longer exist p_failed phones that refused this time (forgotten… | update 11 |
 | `public.push_retry()` → void | server only | yes | The every-minute backup also wakes the push function for retries. | update 11 |
 | `public.refresh_members_count()` → trigger | trigger only | yes | Keeps pools.members_count correct. | setup |
+| `public.rejoined_recently(p_user uuid, p_pool uuid)` → boolean | server only | yes | Did this student already join this pool within rejoinQuietHours? (The join being made now is already in the log.) | update 14 |
 | `public.remove_push_subscription(p_endpoint text)` → void | signed-in students | yes | Turn off notifications for this device. | update 10 |
 | `public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)` → void | signed-in students | yes | Turn on notifications for this device (or move this device to whoever is signed in now). Up to 5 devices per student; the oldest is dropped. | update 10 |
 | `public.send_test_notification()` → void | signed-in students | yes | "Send a test" in Profile: adds a notice for yourself (once a minute at most). | update 10 |
 | `public.setting_int(p_key text)` → integer | anyone | no |  | update 5 |
 | `public.stamp_report_review()` → trigger | trigger only | no |  | update 3 |
 | `public.stops_ok(s text[])` → boolean | anyone | no | At most 3 stops of up to 40 letters each. | update 7 |
+| `public.visitor_pools(p_since timestamptz)` → setof record | anyone | yes | The board for signed-out visitors: the same cards, without exact addresses, the note, the train or flight number or who the host is, and with map points rounded to about 1 km (enough for "near" search). Departed… | update 14 |
 
 ## Triggers
 
@@ -162,12 +169,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `pool_alerts_before_insert` | `public.pool_alerts` | before insert | `public.before_alert` | update 5 |
 | `pool_members_check_join` | `public.pool_members` | before insert | `public.check_join` | setup |
 | `pool_members_guard_delete` | `public.pool_members` | before delete | `public.guard_member_delete` | update 3 |
+| `pool_members_limit_joins` | `public.pool_members` | before insert | `public.limit_joins` | update 14 |
 | `pool_members_notify_added` | `public.pool_members` | after insert | `public.on_member_added` | update 5 |
 | `pool_members_notify_removed` | `public.pool_members` | after delete | `public.on_member_removed` | update 5 |
 | `pool_members_refresh_count` | `public.pool_members` | after insert or delete | `public.refresh_members_count` | setup |
 | `pools_add_host` | `public.pools` | after insert | `public.add_host_as_member` | setup |
 | `pools_fill_route` | `public.pools` | before insert | `public.pools_fill_route` | update 7 |
 | `pools_guard_update` | `public.pools` | before update | `public.guard_pool_update` | update 2 |
+| `pools_limit_per_day` | `public.pools` | before insert | `public.limit_pools` | update 14 |
 | `pools_notify_alerts` | `public.pools` | after insert | `public.on_pool_posted` | update 5 |
 | `pools_notify_cancelled` | `public.pools` | after update | `public.on_pool_cancelled` | update 5 |
 | `profile_private_guard_gender` | `public.profile_private` | before update | `public.guard_gender_change` | update 5 |

@@ -38,8 +38,8 @@ function liveRetry(){
     if (document.hidden || !window.supabase || !window.supabase.createClient) return;
     try {
       LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      const res = await LIVE.probe.from("pools").select("id").limit(1);
-      if (!res.error) location.reload();
+      const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
+      if (!res.error || res.status === 404) location.reload();
     } catch(e){}
   }, 20000);
 }

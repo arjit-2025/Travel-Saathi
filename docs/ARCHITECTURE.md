@@ -53,7 +53,9 @@ flowchart LR
 
 **Demo or live.** On start (`490-live-startup`), the app connects to Supabase, reads `db_features()` to learn which database updates are installed, restores the session and loads the board. If Supabase can't be reached, the live site shows a notice. Preview copies, tests and `tools/serve.py` instead use sample data (`LIVE_FALLBACK = "demo"`): sample pools, co-riders and rides, with no network calls. Features that need a database update check `featureKnown("flag")` first, so the site works before and after each update.
 
-**Staying up to date.** The app listens to Supabase Realtime for changes to pools, members, messages, fare plans and notifications, and reloads the board shortly after. It also refreshes every 45 seconds (every 15 if the live connection drops) and whenever the tab comes back into view.
+**Visitors.** Signed-out visitors read the board through `visitor_pools()` (update 14): the same pools without exact addresses, notes, train or flight numbers or hosts, and with map points rounded to about 1 km. Signed-in students read the `pools` table. Pool cards check `me` before showing those details, so demo previews look the same as the live site.
+
+**Staying up to date.** The app listens to Supabase Realtime for changes to pools, messages, fare plans and notifications, and reloads the board shortly after. Pool members aren't watched: Supabase sends every deleted row's key to everyone listening, and a pool's member count changes anyway. It also refreshes every 45 seconds (every 15 if the live connection drops) and whenever the tab comes back into view.
 
 ## Notifications
 
