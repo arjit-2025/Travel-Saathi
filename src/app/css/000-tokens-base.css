@@ -2,10 +2,12 @@
    One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Orange buttons carry white
    writing; small orange words use --brand-ink, which stays readable. Colour only carries meaning:
    green = seats open or done, yellow = filling fast, rose = women-only (always pink), red = problems.
-   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of Home. */
+   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of
+   every screen (Home since v40, every screen since v45). In light mode the page is a soft cream (v45), so the white cards
+   stand out; --bg-2 and --surface-2 are the same warm family. */
 :root{
   color-scheme:light;
-  --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --bg:#FFF8F3; --bg-2:#FCF1EA; --surface:#FFFFFF; --surface-2:#F9EEE6;
   --ink:#0B0D12; --ink-2:#3F4350; --ink-3:#555B68; --line:#D5D8DE; --line-2:#C4C9D1;
   --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
   --ride:#1F4BFF; --warm-1:#FFE5D6; --warm-2:#FFF4EE;
@@ -18,6 +20,8 @@
   --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
   --shadow-pop:0 24px 60px -18px rgba(11,13,18,.32),0 2px 8px rgba(11,13,18,.06);
   --r-sm:10px; --r:14px; --r-lg:20px;
+  /* page edges: .wrap's side space and .view's top space, which the warm bands reach past on phones */
+  --gutter:clamp(16px,4vw,40px); --view-top:clamp(20px,3vw,36px);
   --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   /* names that older code still uses inline */
@@ -67,6 +71,6 @@ button{font:inherit;color:inherit}
 a{color:inherit}
 .ic{display:block;flex:none}
 :focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
-.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--gutter)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}

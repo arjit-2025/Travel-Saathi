@@ -1,8 +1,14 @@
 /* sign-in */
 async function liveSendCode(email, errEl){
   const form = $("#siEmailForm"), er = errEl || $("#siEmailErr");
-  liveBusy(form, true, "Sending...");
-  const res = await LIVE.sb.auth.signInWithOtp({email:email, options:{shouldCreateUser:true}});
+  liveBusy(form, true, botCheckOn() && !BOT.token ? "Checking..." : "Sending...");
+  // the bot check (415-live-botcheck): null = switched off, "" = it didn't finish
+  const token = await botToken();
+  if (token === ""){ liveBusy(form, false); er.textContent = "We couldn’t check that you’re a person. If a tick box shows below, tick it, then try again."; er.hidden = false; return; }
+  const sendBtn = form.querySelector('button[type="submit"]'); if (sendBtn) sendBtn.textContent = "Sending...";
+  const opts = {shouldCreateUser:true}; if (token) opts.captchaToken = token;
+  const res = await LIVE.sb.auth.signInWithOtp({email:email, options:opts});
+  botUsed();
   liveBusy(form, false);
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
   LIVE.codeSentAt = Date.now();

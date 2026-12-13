@@ -6,7 +6,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| js/000-config.js | 7 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, MAP_MODE, LIVE, reduce, MIN |
+| js/000-config.js | 10 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, TURNSTILE_SITE_KEY, MAP_MODE, LIVE, reduce, MIN |
 | js/010-icons.js | 50 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 127 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, sameRoute, shortName, clip, roadKm, distOf, co2For, co2Full, co2Now, myCo2, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
 | js/030-utils.js | 64 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureOn, featureKnown, emailsReady, joinEmailsReady, loadFeatures, hasFeature, timing, chatGrace, chatOpen, isDeparted, ends, slotOf, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, pastPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
@@ -33,14 +33,15 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/260-profile.js | 83 | renderProfile |
 | js/270-notify-alerts.js | 18 | openNotify |
 | js/280-co2.js | 13 | openCo2Info |
-| js/290-sign-in.js | 51 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
+| js/290-sign-in.js | 53 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
 | js/300-global-actions.js | 20 | - |
 | js/310-age-women-check.js | 16 | ageFrom, canWomen, openWomenCheck |
 | js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
-| js/400-live-state.js | 84 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
-| js/410-live-signin.js | 116 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
+| js/400-live-state.js | 85 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
+| js/410-live-signin.js | 122 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
+| js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
 | js/420-live-load.js | 167 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
 | js/430-live-realtime.js | 23 | rtOk, liveWatch |
 | js/440-live-contacts.js | 37 | liveContacts |
@@ -55,19 +56,19 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 72 | - |
+| css/000-tokens-base.css | 76 | - |
 | css/010-topbar.css | 44 | Top bar |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 36 | Buttons; Chips |
-| css/040-views.css | 64 | Pages; Empty state; Footer; Policies; Contact |
-| css/050-home.css | 50 | Home (Explore): search first, then your next ride, then what's leaving; The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide screens; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: the blue of t |
+| css/040-views.css | 67 | Pages; The warm band (v45): every screen opens on Home's soft peach, edge to edge on phones, a rounded panel on wide screens; Empty state; Footer; Policies; Contact |
+| css/050-home.css | 51 | Home (Explore): search first, then your next ride, then what's leaving; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: the blue of the previous look (v40), white writing |
 | css/060-pool-cards.css | 77 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; Shared par |
-| css/070-find.css | 28 | - |
+| css/070-find.css | 30 | the warm band (v45), as on every screen: edge to edge on phones |
 | css/080-forms-start.css | 89 | Forms; Start a pool |
 | css/090-rides.css | 23 | My rides |
 | css/100-pool-chat.css | 64 | Pool chat |
 | css/110-profile.css | 23 | Profile; Appearance (v40): follow the phone, light or dark |
-| css/120-dialogs.css | 53 | Dialogs; CO2 method |
+| css/120-dialogs.css | 55 | Dialogs; The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure; CO2 method |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
 | css/150-wrapped.css | 40 | Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose |
 | css/160-toasts.css | 14 | Toasts, confetti, loading |

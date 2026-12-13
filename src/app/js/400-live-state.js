@@ -70,6 +70,7 @@ function liveErr(e){
   const m = (e && e.message) || "";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Can’t reach the server. Check your connection and try again.";
   if ((e && e.status === 429) || /rate limit/i.test(m)) return "Too many tries just now. Wait a few minutes and try again.";
+  if (/captcha/i.test(m)) return "We couldn’t check that you’re a person. Wait a moment, then try again.";
   return m || "Something went wrong. Try again.";
 }
 function liveBusy(form, on, label){

@@ -1,9 +1,10 @@
 /* ---------- Home (Explore): search first, then your next ride, then what's leaving ---------- */
 .home-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;padding-top:8px}
 @media (max-width:900px){.home-top{grid-template-columns:minmax(0,1fr)}}
-/* The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide screens */
+/* The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide
+   screens. Every other screen has the same band since v45 (040-views, 070-find). */
 .home-main{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
-@media (max-width:900px){.home-main{margin:-20px -16px 0;padding:20px 16px 18px;border-radius:0 0 28px 28px}}
+@media (max-width:900px){.home-main{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 0;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
 .greet{font-size:.95rem;font-weight:500;color:var(--ink-3);margin:0 0 8px}
 .home-top h1{font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.04;font-weight:650;letter-spacing:-.04em;margin:0 0 22px;max-width:16ch}
 .home-top h1:focus{outline:none}

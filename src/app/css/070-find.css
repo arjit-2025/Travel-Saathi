@@ -1,8 +1,10 @@
 /* ---------- Find a pool: a compact panel (v40). From and To share one box with the swap button inside,
    the day is two chips and a small date box, filters are slim rows that scroll sideways. ---------- */
-.search-panel{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;position:relative;z-index:5}
+.search-panel{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);color:var(--ink);border-radius:var(--r-lg);padding:16px;position:relative;z-index:5}
 .search-panel .page-title{font-size:1.4rem;margin:0}
 .search-panel,.filter-bar{max-width:760px}  /* on wide screens the box stays a comfortable width */
+/* the warm band (v45), as on every screen: edge to edge on phones */
+@media (max-width:900px){.search-panel{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 16px;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px;max-width:none}}
 .route-box{position:relative;margin-top:12px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
 .route-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 16%,transparent)}
 .rb-field{position:relative}

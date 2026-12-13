@@ -1,5 +1,6 @@
 /* ---------- Hero: the headline, a real search and the app on a phone ---------- */
-.hero{padding:clamp(40px,7vw,84px) 0 clamp(56px,7vw,96px);overflow:hidden}
+/* The warm band (v36): the same soft peach as the top of every app screen, fading into the cream page */
+.hero{padding:clamp(40px,7vw,84px) 0 clamp(56px,7vw,96px);overflow:hidden;background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 62%,var(--bg) 100%)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(32px,5vw,72px);align-items:center}
 .badge{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 5px;border-radius:999px;background:var(--brand-tint);color:var(--brand-ink);font-size:.86rem;font-weight:550}
 .badge-dot{width:22px;height:22px;border-radius:50%;background:var(--brand);display:grid;place-items:center}

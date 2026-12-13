@@ -1,7 +1,11 @@
 /* ---------- The app on a phone: an example drawn in HTML, so it stays sharp and matches the real app ---------- */
 .hero-art{display:flex;justify-content:center}
 .ph-wrap{position:relative;width:300px;max-width:100%}
-.phone{position:relative;height:620px;border-radius:44px;background:var(--surface);border:1px solid var(--line);box-shadow:0 0 0 8px var(--bg-2),0 0 0 9px var(--line),var(--shadow-pop);overflow:hidden;font-size:16px;line-height:1.4}
+.phone{position:relative;height:620px;border-radius:44px;background:var(--bg);border:1px solid var(--line);box-shadow:0 0 0 8px var(--bg-2),0 0 0 9px var(--line),var(--shadow-pop);overflow:hidden;font-size:16px;line-height:1.4}
+/* As in the app (v36): a cream screen with the warm band behind Hello and the search */
+.phone::before{content:"";position:absolute;left:0;right:0;top:0;height:192px;background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:0 0 22px 22px;pointer-events:none}
+.ph-status,.ph-body{position:relative}
+.ph-body > .ph-next{margin-top:6px}  /* room below the band, as in the app */
 .ph-status{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 24px 0 30px;font-size:.78rem;font-weight:600}
 .ph-island{width:86px;height:24px;border-radius:999px;background:#0B0D12}
 .ph-sig{display:flex;align-items:flex-end;gap:2px;height:11px}

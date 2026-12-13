@@ -306,4 +306,56 @@
     await T.liveLoad();
     R.switchesWhenUpdateLands = asked.join() === "table,db_features,visitor_pools" && !!T.findPool(row.id);
   };
+  /* The bot check at sign-in (v45), with a pretend Cloudflare and a pretend server: it starts when the sign-in box
+     opens, every code request carries a fresh token, a check that never finishes stops the request with a plain
+     message, closing the box stops the check, and with no site key nothing changes. */
+  S.botCheck = async (T, R, h) => {
+    let n = 0, opts = null, resets = 0, removed = 0, mode = "pass";
+    window.turnstile = {
+      render(el, o){ opts = o; n++; if (mode === "pass") setTimeout(() => o.callback("tok-" + n), 20); return "w" + n; },
+      reset(){ resets++; if (mode === "pass") setTimeout(() => opts.callback("tok-r" + resets), 20); },
+      remove(){ removed++; }
+    };
+    const sent = [];
+    T.LIVE.sb = {auth:{signInWithOtp:a => { sent.push(a); return Promise.resolve({data:{}, error:null}); }}};
+    T.LIVE.on = true; T.TURNSTILE_SITE_KEY = "1x00000000000000000000BB";  // Cloudflare's public test key
+    document.getElementById("signInTop").click(); await h.wait(150);
+    R.checkStartsWithBox = document.getElementById("dlgSignin").open && n === 1 && opts.appearance === "interaction-only";
+    await T.liveSendCode("test.student@stu.upes.ac.in");
+    R.tokenSent = sent.length === 1 && sent[0].options.captchaToken === "tok-1" && sent[0].options.shouldCreateUser === true;
+    R.freshCheckAfterUse = resets === 1;
+    await h.wait(80);
+    await T.liveSendCode("test.student@stu.upes.ac.in", document.getElementById("siCodeErr"));
+    R.newTokenForNewCode = sent.length === 2 && sent[1].options.captchaToken === "tok-r1";
+    await h.wait(80);
+    mode = "stuck"; T.BOT.wait = 150; T.BOT.token = "";
+    await T.liveSendCode("test.student@stu.upes.ac.in");
+    const er = document.getElementById("siEmailErr");
+    R.noRequestWithoutToken = sent.length === 2 && !er.hidden && /person/.test(er.textContent);
+    R.buttonWordsBack = document.querySelector('#siEmailForm button[type="submit"]').textContent === "Send code";
+    document.getElementById("dlgSignin").close(); await h.wait(50);
+    R.stopsWhenBoxCloses = removed === 1 && T.BOT.id === null;
+    T.TURNSTILE_SITE_KEY = "";
+    await T.liveSendCode("test.student@stu.upes.ac.in");
+    R.offWithoutKey = sent.length === 3 && !("captchaToken" in sent[2].options);
+  };
+
+  /* The warm look (v45): in light mode the page is a soft cream with white cards on it, and every screen opens on the
+     warm band that Home has had since v40. */
+  S.warmScreens = async (T, R, h) => {
+    document.documentElement.setAttribute("data-theme", "light");
+    signIn(T);
+    const band = el => !!el && /gradient/.test(getComputedStyle(el).backgroundImage);
+    R.creamPage = getComputedStyle(document.body).backgroundColor === "rgb(255, 248, 243)";
+    T.go("explore"); await h.wait(250);
+    R.homeBand = band(document.querySelector(".home-main"));
+    T.go("find"); await h.wait(250);
+    R.searchBand = band(document.querySelector('[data-view="find"] .search-panel'));
+    R.whiteCards = getComputedStyle(document.querySelector("#findGrid .pcard")).backgroundColor === "rgb(255, 255, 255)";
+    for (const v of ["rides", "profile", "start"]){
+      T.go(v); await h.wait(250);
+      R[v + "Band"] = band(document.querySelector('[data-view="' + v + '"] > .page-head'));
+    }
+    document.documentElement.removeAttribute("data-theme");
+  };
 })();

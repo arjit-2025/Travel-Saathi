@@ -1,8 +1,11 @@
 /* ---------- Pages ---------- */
-.view{padding:clamp(20px,3vw,36px) 0 64px}
+.view{padding:var(--view-top) 0 64px}
 .view.enter{animation:viewIn .28s ease-out}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+/* The warm band (v45): every screen opens on Home's soft peach, edge to edge on phones, a rounded panel on wide screens */
+.view > .page-head{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
+@media (max-width:900px){.view > .page-head{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 18px;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
 .page-title{font-weight:650;font-size:clamp(1.75rem,3.6vw,2.5rem);line-height:1.08;letter-spacing:-.03em;margin:0}
 .page-title:focus{outline:none}
 .page-sub{color:var(--ink-2);margin:.5em 0 0;max-width:60ch;font-size:1.02rem}

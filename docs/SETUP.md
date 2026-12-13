@@ -210,6 +210,18 @@ Supabase emails a link by default. The app asks for a code, so add the code to t
 
 Supabase's built-in email sender only allows a few emails per hour. That is enough for testing. Before a real launch, connect an email service under **Authentication**, **SMTP settings**.
 
+## Bot check at sign-in (Cloudflare Turnstile, free)
+
+Without it, a bot can ask for sign-in codes for made-up @stu.upes.ac.in addresses. That uses up your daily email allowance, and many bounced emails can get the sending account paused. Turnstile checks, usually invisibly, that a person is asking. Cloudflare shows a tick box only when it isn't sure. Your site doesn't need to move to Cloudflare.
+
+The order matters: the app must send the check (steps 1 to 3) before Supabase starts asking for it (step 4). Otherwise nobody can sign in.
+
+1. **Make the check in Cloudflare.** Sign up free at dash.cloudflare.com and open **Turnstile** (type it in the search box if you can't see it). Choose **Add widget**: name it `Travel Saathi sign-in`, add the hostname `travelsaathi.site` (and `www.travelsaathi.site`), pick **Managed** as the widget mode, leave pre-clearance off, and choose **Create**.
+2. **Copy the two keys it shows.** The **Site Key** is public: it goes into the app. The **Secret Key** is private: it goes only into Supabase (step 4). Never put it in the app, GitHub or a chat.
+3. **Put the Site Key in the app.** In `src/app/js/000-config.js`, set `TURNSTILE_SITE_KEY` to it, build, check, test, and push. Wait until the live site has it.
+4. **Turn it on in Supabase.** **Authentication**, then **Attack Protection** (in some versions **Bot and Abuse Protection**, under the project's Auth settings): switch on **Enable CAPTCHA protection**, choose **Turnstile by Cloudflare** as the provider, paste the **Secret Key**, and **Save**.
+5. **Try it.** Sign in on travelsaathi.site as usual. If anything goes wrong, switch CAPTCHA protection off again in Supabase: sign-in goes back to how it was straight away.
+
 ## How the site is hosted
 
 - The code is on GitHub at `arjit-2025/Travel-Saathi`. Vercel watches the `main` branch and puts every push live in about 10 seconds.

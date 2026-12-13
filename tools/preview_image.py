@@ -25,7 +25,7 @@ TEMPLATE = """<!doctype html>
 /*CSS*/
 *,*::before,*::after{animation:none!important;transition:none!important}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body{display:grid;grid-template-columns:700px 500px;background:#FFFFFF;color:#0B0D12;font-family:var(--f-sans)}
+body{display:grid;grid-template-columns:700px 500px;background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 55%,var(--bg) 100%);color:#0B0D12;font-family:var(--f-sans)}  /* the home page top (v36) */
 .copy{padding:60px 0 60px 64px;display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600;letter-spacing:-.02em}
 .mark{width:48px;height:48px;border-radius:13px;background:var(--brand);display:grid;place-items:center}

@@ -75,7 +75,7 @@ flowchart LR
 
 ## Security
 
-- Sign-in uses one-time codes sent to UPES student emails only, checked in the app and in the database.
+- Sign-in uses one-time codes sent to UPES student emails only, checked in the app and in the database. Once a site key is set (`TURNSTILE_SITE_KEY`), each code request also carries a Cloudflare Turnstile token, which Supabase checks when CAPTCHA protection is on (`415-live-botcheck`).
 - Row-level security on every table, and private data only through functions that check who is asking.
 - Security headers in [`site/vercel.json`](../site/vercel.json): a content security policy that allows only the services above, no framing, no sniffing.
 

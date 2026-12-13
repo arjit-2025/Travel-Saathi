@@ -28,6 +28,8 @@ dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit
 .si-aris{display:flex;align-items:flex-end;gap:12px;margin:0 0 16px}
 .si-aris img{width:60px;height:auto;flex:none}
 .si-aris p{margin:0 0 16px;background:var(--bg-2);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.94rem;font-weight:500;line-height:1.4}
+/* The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure */
+.si-bot > *{margin-top:12px}
 .officer{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg-2);margin:6px 0 4px}
 .officer p{margin:0 0 6px}
 .share-preview{background:var(--bg-2);border-radius:12px;padding:12px 14px;margin:12px 0 14px;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere;white-space:normal}

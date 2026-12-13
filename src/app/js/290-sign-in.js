@@ -1,6 +1,8 @@
 /* ---------- Sign in ---------- */
 let pending = null;
-function siStep(n){ $("#siEmailForm").hidden = n!==1; $("#siCodeForm").hidden = n!==2; $("#siProfileForm").hidden = n!==3; ["#sd1","#sd2","#sd3"].forEach((s,i)=>$(s).classList.toggle("on", i<n)); $$(".error", $("#dlgSignin")).forEach(e=>e.hidden=true); }
+function siStep(n){ $("#siEmailForm").hidden = n!==1; $("#siCodeForm").hidden = n!==2; $("#siProfileForm").hidden = n!==3; ["#sd1","#sd2","#sd3"].forEach((s,i)=>$(s).classList.toggle("on", i<n)); $$(".error", $("#dlgSignin")).forEach(e=>e.hidden=true);
+  // the bot check (415-live-botcheck) belongs to the two steps that send codes
+  $("#siBot").hidden = n===3; if (n!==3) botStart(); }
 function requireSignIn(fn){
   if (me){ if (fn) fn(); return; }
   if (LIVE.down){ toast("Can’t reach the Travel Saathi server right now. Try again in a minute."); return; }

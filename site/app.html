@@ -28,10 +28,12 @@
    One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Orange buttons carry white
    writing; small orange words use --brand-ink, which stays readable. Colour only carries meaning:
    green = seats open or done, yellow = filling fast, rose = women-only (always pink), red = problems.
-   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of Home. */
+   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of
+   every screen (Home since v40, every screen since v45). In light mode the page is a soft cream (v45), so the white cards
+   stand out; --bg-2 and --surface-2 are the same warm family. */
 :root{
   color-scheme:light;
-  --bg:#FFFFFF; --bg-2:#F6F7F9; --surface:#FFFFFF; --surface-2:#F3F4F6;
+  --bg:#FFF8F3; --bg-2:#FCF1EA; --surface:#FFFFFF; --surface-2:#F9EEE6;
   --ink:#0B0D12; --ink-2:#3F4350; --ink-3:#555B68; --line:#D5D8DE; --line-2:#C4C9D1;
   --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
   --ride:#1F4BFF; --warm-1:#FFE5D6; --warm-2:#FFF4EE;
@@ -44,6 +46,8 @@
   --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
   --shadow-pop:0 24px 60px -18px rgba(11,13,18,.32),0 2px 8px rgba(11,13,18,.06);
   --r-sm:10px; --r:14px; --r-lg:20px;
+  /* page edges: .wrap's side space and .view's top space, which the warm bands reach past on phones */
+  --gutter:clamp(16px,4vw,40px); --view-top:clamp(20px,3vw,36px);
   --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   /* names that older code still uses inline */
@@ -93,7 +97,7 @@ button{font:inherit;color:inherit}
 a{color:inherit}
 .ic{display:block;flex:none}
 :focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
-.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--gutter)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
 /* ---------- Top bar ---------- */
@@ -189,10 +193,13 @@ a{color:inherit}
 .chip .cnt{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-3)}
 .chip[aria-pressed="true"] .cnt{color:inherit}
 /* ---------- Pages ---------- */
-.view{padding:clamp(20px,3vw,36px) 0 64px}
+.view{padding:var(--view-top) 0 64px}
 .view.enter{animation:viewIn .28s ease-out}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+/* The warm band (v45): every screen opens on Home's soft peach, edge to edge on phones, a rounded panel on wide screens */
+.view > .page-head{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
+@media (max-width:900px){.view > .page-head{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 18px;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
 .page-title{font-weight:650;font-size:clamp(1.75rem,3.6vw,2.5rem);line-height:1.08;letter-spacing:-.03em;margin:0}
 .page-title:focus{outline:none}
 .page-sub{color:var(--ink-2);margin:.5em 0 0;max-width:60ch;font-size:1.02rem}
@@ -255,9 +262,10 @@ footer p{margin:0 0 4px}
 /* ---------- Home (Explore): search first, then your next ride, then what's leaving ---------- */
 .home-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;padding-top:8px}
 @media (max-width:900px){.home-top{grid-template-columns:minmax(0,1fr)}}
-/* The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide screens */
+/* The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide
+   screens. Every other screen has the same band since v45 (040-views, 070-find). */
 .home-main{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
-@media (max-width:900px){.home-main{margin:-20px -16px 0;padding:20px 16px 18px;border-radius:0 0 28px 28px}}
+@media (max-width:900px){.home-main{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 0;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
 .greet{font-size:.95rem;font-weight:500;color:var(--ink-3);margin:0 0 8px}
 .home-top h1{font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.04;font-weight:650;letter-spacing:-.04em;margin:0 0 22px;max-width:16ch}
 .home-top h1:focus{outline:none}
@@ -381,9 +389,11 @@ footer p{margin:0 0 4px}
 .shared-pool .pcard{animation:none;margin:4px 0 0}
 /* ---------- Find a pool: a compact panel (v40). From and To share one box with the swap button inside,
    the day is two chips and a small date box, filters are slim rows that scroll sideways. ---------- */
-.search-panel{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;position:relative;z-index:5}
+.search-panel{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);color:var(--ink);border-radius:var(--r-lg);padding:16px;position:relative;z-index:5}
 .search-panel .page-title{font-size:1.4rem;margin:0}
 .search-panel,.filter-bar{max-width:760px}  /* on wide screens the box stays a comfortable width */
+/* the warm band (v45), as on every screen: edge to edge on phones */
+@media (max-width:900px){.search-panel{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 16px;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px;max-width:none}}
 .route-box{position:relative;margin-top:12px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
 .route-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 16%,transparent)}
 .rb-field{position:relative}
@@ -636,6 +646,8 @@ dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit
 .si-aris{display:flex;align-items:flex-end;gap:12px;margin:0 0 16px}
 .si-aris img{width:60px;height:auto;flex:none}
 .si-aris p{margin:0 0 16px;background:var(--bg-2);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.94rem;font-weight:500;line-height:1.4}
+/* The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure */
+.si-bot > *{margin-top:12px}
 .officer{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg-2);margin:6px 0 4px}
 .officer p{margin:0 0 6px}
 .share-preview{background:var(--bg-2);border-radius:12px;padding:12px 14px;margin:12px 0 14px;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
@@ -925,6 +937,7 @@ html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset
       <p class="hint" style="margin:8px 0 0">Didn’t get it? <button class="link-btn" type="button" id="siResend">Send a new code</button></p>
       <p class="proto" data-demo>Prototype: any 6 digits work.</p>
     </form>
+    <div id="siBot" class="si-bot"></div>
     <form id="siProfileForm" novalidate hidden>
       <p class="hint" id="siWho" style="margin:0 0 12px"></p>
       <div class="field"><label class="flabel" for="siName">Your name, as co-riders will see it</label><input class="inp" id="siName" maxlength="30" placeholder="e.g. Priya S."></div>
@@ -955,6 +968,9 @@ html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset
 (function(){
 "use strict";
 const SUPABASE_URL = "https://euffabiywfsfnfcwvjjg.supabase.co", SUPABASE_KEY = "sb_publishable_AzSifTMB_Dcx0U3qHQ_-4w_Ie1BbUoH", LIVE_FALLBACK = "error";
+/* Bot check at sign-in (415-live-botcheck): the Cloudflare Turnstile SITE key. It is public, like SUPABASE_KEY; the
+   secret key goes only into Supabase. "" = no bot check. (let, so the browser checks can switch it on.) */
+let TURNSTILE_SITE_KEY = "";
 /* Address search and map: free OpenStreetMap services, no key or account needed. "off" = common places only. */
 const MAP_MODE = "osm";
 const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, features:null, featuresState:"unknown", boardSig:""};
@@ -2871,7 +2887,9 @@ function openCo2Info(){
 
 /* ---------- Sign in ---------- */
 let pending = null;
-function siStep(n){ $("#siEmailForm").hidden = n!==1; $("#siCodeForm").hidden = n!==2; $("#siProfileForm").hidden = n!==3; ["#sd1","#sd2","#sd3"].forEach((s,i)=>$(s).classList.toggle("on", i<n)); $$(".error", $("#dlgSignin")).forEach(e=>e.hidden=true); }
+function siStep(n){ $("#siEmailForm").hidden = n!==1; $("#siCodeForm").hidden = n!==2; $("#siProfileForm").hidden = n!==3; ["#sd1","#sd2","#sd3"].forEach((s,i)=>$(s).classList.toggle("on", i<n)); $$(".error", $("#dlgSignin")).forEach(e=>e.hidden=true);
+  // the bot check (415-live-botcheck) belongs to the two steps that send codes
+  $("#siBot").hidden = n===3; if (n!==3) botStart(); }
 function requireSignIn(fn){
   if (me){ if (fn) fn(); return; }
   if (LIVE.down){ toast("Can’t reach the Travel Saathi server right now. Try again in a minute."); return; }
@@ -2982,7 +3000,7 @@ function docHTML(kind, asPage){
     '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
     '<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
     '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
-    '<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. We use a hosting provider for the database and sign-in, an email provider to send sign-in codes, and Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service, and the map comes from OpenStreetMap; we don’t send them your name or email. We plan to keep all data in India; if that changes, we’ll update this policy first.</p>'+
+    '<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. We use a hosting provider for the database and sign-in, an email provider to send sign-in codes, '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, ' : '')+'and Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service, and the map comes from OpenStreetMap; we don’t send them your name or email. We plan to keep all data in India; if that changes, we’ll update this policy first.</p>'+
     '<h2>Changes</h2><p>If we change this policy, we’ll tell you in the app before the change takes effect.</p>';
   return h("termsTitle","Terms of use")+'<p class="updated">Last updated '+DOC_DATE+'</p>'+DRAFT+
     '<p>By creating an account you agree to these terms. Please read them; they’re short.</p>'+
@@ -3123,6 +3141,7 @@ function liveErr(e){
   const m = (e && e.message) || "";
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Can’t reach the server. Check your connection and try again.";
   if ((e && e.status === 429) || /rate limit/i.test(m)) return "Too many tries just now. Wait a few minutes and try again.";
+  if (/captcha/i.test(m)) return "We couldn’t check that you’re a person. Wait a moment, then try again.";
   return m || "Something went wrong. Try again.";
 }
 function liveBusy(form, on, label){
@@ -3138,8 +3157,14 @@ function guessName(email){
 /* sign-in */
 async function liveSendCode(email, errEl){
   const form = $("#siEmailForm"), er = errEl || $("#siEmailErr");
-  liveBusy(form, true, "Sending...");
-  const res = await LIVE.sb.auth.signInWithOtp({email:email, options:{shouldCreateUser:true}});
+  liveBusy(form, true, botCheckOn() && !BOT.token ? "Checking..." : "Sending...");
+  // the bot check (415-live-botcheck): null = switched off, "" = it didn't finish
+  const token = await botToken();
+  if (token === ""){ liveBusy(form, false); er.textContent = "We couldn’t check that you’re a person. If a tick box shows below, tick it, then try again."; er.hidden = false; return; }
+  const sendBtn = form.querySelector('button[type="submit"]'); if (sendBtn) sendBtn.textContent = "Sending...";
+  const opts = {shouldCreateUser:true}; if (token) opts.captchaToken = token;
+  const res = await LIVE.sb.auth.signInWithOtp({email:email, options:opts});
+  botUsed();
   liveBusy(form, false);
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
   LIVE.codeSentAt = Date.now();
@@ -3251,6 +3276,59 @@ async function liveSaveProfile(vals){
   state.editingProfile = false; renderTop(); renderProfile(); toast("Profile saved.");
 }
 
+/* ---------- Bot check at sign-in (Cloudflare Turnstile, free, v45) ----------
+   Stops bots asking for sign-in codes, which use up the email allowance and bounce. Off until TURNSTILE_SITE_KEY is
+   set in 000-config. Supabase checks the token only once CAPTCHA protection is on there (docs/SETUP.md), so the app
+   can send tokens before that. The check is invisible; Cloudflare shows a tick box only when it isn't sure.
+   api.js has no integrity pin: Cloudflare changes it and says it must load straight from them. */
+const BOT = {id:null, token:"", waiters:[], loading:null, wait:20000};
+function botCheckOn(){ return LIVE.on && !!TURNSTILE_SITE_KEY; }
+function botLoad(){
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!BOT.loading) BOT.loading = new Promise(res => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
+    s.onload = () => res(window.turnstile || null);
+    s.onerror = () => { BOT.loading = null; res(null); };  // try again next time
+    document.head.appendChild(s);
+  });
+  return BOT.loading;
+}
+function botGot(t){ BOT.token = t || ""; if (BOT.token) BOT.waiters.splice(0).forEach(f => f(BOT.token)); }
+/* Starts the check when the sign-in box opens, so the token is usually ready before "Send code". */
+async function botStart(){
+  if (!botCheckOn() || BOT.id !== null) return;
+  const ts = await botLoad();
+  if (!ts || BOT.id !== null || !$("#dlgSignin").open) return;
+  try {
+    BOT.id = ts.render("#siBot", {sitekey:TURNSTILE_SITE_KEY, action:"sign-in", appearance:"interaction-only", size:"flexible",
+      theme:document.documentElement.getAttribute("data-theme") || "auto",
+      callback:botGot, "expired-callback":() => { BOT.token = ""; }, "error-callback":() => { BOT.token = ""; }});
+  } catch(e){ BOT.id = null; }
+}
+/* The token for one code request: waits for the check (and the tick box, if Cloudflare shows one). "" = no token. */
+async function botToken(){
+  if (!botCheckOn()) return null;
+  if (BOT.token) return BOT.token;
+  await botStart();
+  if (BOT.token) return BOT.token;
+  return new Promise(res => {
+    const t = setTimeout(() => { BOT.waiters = BOT.waiters.filter(f => f !== done); res(""); }, BOT.wait);
+    const done = tok => { clearTimeout(t); res(tok); };
+    BOT.waiters.push(done);
+  });
+}
+/* A token works once: after each code request, start a fresh check for "Send a new code". */
+function botUsed(){
+  BOT.token = "";
+  if (BOT.id !== null && window.turnstile){ try { window.turnstile.reset(BOT.id); } catch(e){} }
+}
+function botStop(){
+  if (BOT.id !== null && window.turnstile){ try { window.turnstile.remove(BOT.id); } catch(e){} }
+  BOT.id = null; BOT.token = ""; BOT.waiters.splice(0).forEach(f => f(""));
+}
+// nothing keeps checking in the background once the box is closed
+$("#dlgSignin").addEventListener("close", botStop);
 /* loading the board */
 async function liveLoad(){
   const sb = LIVE.sb, uid = me ? LIVE.uid : null, K = id => (uid && id === uid) ? "me" : id;
