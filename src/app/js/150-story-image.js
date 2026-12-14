@@ -22,9 +22,10 @@ function fitText(x, t, maxW, size, min, font){
   return t + "…";
 }
 /* The look of both story pictures (v36, orange since v38): the brand orange, a soft light in one corner, a faint map grid, white cards, Geist. */
-const STORY = {brand:"#FF6719", ink:"#0B0D12", ink2:"#545966", ink3:"#6B7080", line:"#E6E8EC", gap:"#D5D8DE", green:"#0B7A3B", rose:"#9D174D", roseTint:"#FCE7F3"};
-const STORY_FONT = '"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-function storyFonts(){ return Promise.all(["700 120px", "600 60px", "500 32px"].map(f => document.fonts.load(f + ' "Geist"'))).catch(() => null); }
+/* v46: the cobalt backdrop of the app's big panels, cream cards outlined in navy with hard shadows, the orange logo and marker */
+const STORY = {brand:"#1F4BFF", orange:"#FF8133", cream:"#FFFBF5", ink:"#0A1033", ink2:"#2E3760", ink3:"#4A5378", line:"#E5DACB", gap:"#C9B9A4", green:"#0B7A3B", rose:"#9D174D", roseTint:"#FCE7F3"};
+const STORY_FONT = '"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+function storyFonts(){ return Promise.all(["800 120px", "700 60px", "500 32px"].map(f => document.fonts.load(f + ' "Bricolage Grotesque"'))).catch(() => null); }
 function tracking(x, px){ if ("letterSpacing" in x) x.letterSpacing = px + "px"; }
 function storyBackdrop(x, W, H){
   x.fillStyle = STORY.brand; x.fillRect(0, 0, W, H);
@@ -37,8 +38,9 @@ function storyBackdrop(x, W, H){
 }
 /* The logo and name at the top, with an optional label on the right. */
 function storyBrand(x, W, label){
-  x.fillStyle = "#FFFFFF"; rrect(x, 70, 128, 76, 76, 20); x.fill();
-  x.strokeStyle = STORY.brand; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round";
+  x.fillStyle = STORY.ink; rrect(x, 76, 134, 76, 76, 20); x.fill();
+  x.fillStyle = STORY.orange; rrect(x, 70, 128, 76, 76, 20); x.fill(); x.lineWidth = 4; x.strokeStyle = STORY.ink; x.stroke();
+  x.strokeStyle = STORY.ink; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round";
   x.beginPath(); x.moveTo(89, 166); x.lineTo(122, 166); x.moveTo(110, 152); x.lineTo(124, 166); x.lineTo(110, 180); x.stroke();
   x.fillStyle = "#FFFFFF"; x.font = "600 44px " + STORY_FONT; tracking(x, -1); x.fillText("Travel Saathi", 168, 182); tracking(x, 0);
   if (label){
@@ -48,13 +50,16 @@ function storyBrand(x, W, label){
   }
 }
 function storyHeadline(x, a, b){
-  x.fillStyle = "#FFFFFF"; x.font = "700 124px " + STORY_FONT; tracking(x, -5);
-  x.fillText(a, 64, 392); x.fillText(b, 64, 516); tracking(x, 0);
+  x.font = "800 124px " + STORY_FONT; tracking(x, -5);
+  x.fillStyle = "#FFFFFF"; x.fillText(a, 64, 392);
+  const w = x.measureText(b).width;
+  x.save(); x.translate(58, 516); x.rotate(-0.035); x.fillStyle = STORY.orange; rrect(x, -8, -104, w + 28, 128, 18); x.fill(); x.restore();
+  x.fillStyle = STORY.ink; x.fillText(b, 64, 516); tracking(x, 0);
 }
-/* A white card with a soft shadow. */
+/* A cream card with a navy outline and a hard navy shadow, like the app's cards. */
 function storyCard(x, X, Y, w, h, r){
-  x.save(); x.shadowColor = "rgba(11,13,18,.30)"; x.shadowBlur = 70; x.shadowOffsetY = 28;
-  x.fillStyle = "#FFFFFF"; rrect(x, X, Y, w, h, r); x.fill(); x.restore();
+  x.save(); x.fillStyle = STORY.ink; rrect(x, X + 16, Y + 16, w, h, r); x.fill();
+  x.fillStyle = STORY.cream; rrect(x, X, Y, w, h, r); x.fill(); x.lineWidth = 6; x.strokeStyle = STORY.ink; x.stroke(); x.restore();
 }
 /* The QR code on a white card, with a label and an arrow above it. Without the QR library it writes the address instead. */
 function storyQr(x, qr, link, X, Y, size, label){

@@ -3,9 +3,6 @@
 .view.enter{animation:viewIn .28s ease-out}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
-/* The warm band (v45): every screen opens on Home's soft peach, edge to edge on phones, a rounded panel on wide screens */
-.view > .page-head{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
-@media (max-width:900px){.view > .page-head{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 18px;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
 .page-title{font-weight:650;font-size:clamp(1.75rem,3.6vw,2.5rem);line-height:1.08;letter-spacing:-.03em;margin:0}
 .page-title:focus{outline:none}
 .page-sub{color:var(--ink-2);margin:.5em 0 0;max-width:60ch;font-size:1.02rem}
@@ -48,15 +45,15 @@ footer p{margin:0 0 4px}
 .ct{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
 @media (max-width:860px){.ct{grid-template-columns:1fr}}
 .ct-main{background:var(--dark);color:var(--on-dark);border-radius:24px;padding:clamp(24px,4vw,44px);min-width:0}
-.ct-eyebrow{display:inline-block;font-size:.88rem;font-weight:500;color:#FF8A4C}
+.ct-eyebrow{display:inline-block;font-size:.88rem;font-weight:500;color:#FFE2D0}
 .ct-title{font-weight:650;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.04;letter-spacing:-.035em;margin:12px 0 14px;color:#FFFFFF}
 .ct-title:focus{outline:none}
-.ct-hl{color:#FF8A4C}
+.ct-hl{color:#FFE2D0}  /* on the cobalt panel */
 .ct-lede{color:var(--on-dark-2);font-size:1.06rem;max-width:40ch;margin:0 0 22px}
 .ct-mail{display:inline-block;color:#FFFFFF;font-weight:600;font-size:clamp(1.15rem,2.6vw,1.6rem);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;overflow-wrap:anywhere;margin-bottom:26px}
 .ct-actions{display:flex;flex-wrap:wrap;gap:10px}
 .ct-btn{font:inherit;font-weight:550;font-size:.96rem;height:44px;padding:0 18px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color .15s,border-color .15s}
-.ct-btn.solid{background:#FFFFFF;color:#0B0D12;border:1px solid #FFFFFF}
+.ct-btn.solid{background:var(--cream);color:var(--navy);border:1px solid var(--cream)}
 .ct-btn.solid:hover{background:#E6E8EC}
 .ct-btn.dashed{background:transparent;color:#FFFFFF;border:1px solid #343846}
 .ct-btn.dashed:hover{background:rgba(255,255,255,.06)}

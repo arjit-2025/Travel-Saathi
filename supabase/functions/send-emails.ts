@@ -60,18 +60,18 @@ function timeOnly(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
 }
 
-const C = { ink: "#0B0D12", soft: "#545966", brand: "#FF6719", brandText: "#C2410C", sand: "#F6F7F9", line: "#E6E8EC" };  // the v38 look: Substack's orange on calm greys; brandText is the darker orange that small words need
+const C = { ink: "#0A1033", soft: "#4A5378", brand: "#FF8133", brandText: "#A3370A", sand: "#F2E6D6", line: "#D9CCBC", cream: "#FFFBF5" };  // the v46 look: a cream card outlined in navy on the sand page, orange buttons with navy writing; brandText is the darker orange that small words need
 
 function shell(title: string, inner: string, footer: string): string {
   return `<div style="background:${C.sand};padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:${C.ink}">` +
-    `<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid ${C.line};border-radius:16px;padding:24px">` +
+    `<div style="max-width:520px;margin:0 auto;background:${C.cream};border:2px solid ${C.ink};border-radius:16px;box-shadow:4px 4px 0 ${C.ink};padding:24px">` +
     `<p style="margin:0 0 4px;font-size:14px;font-weight:bold;color:${C.brandText}">Travel Saathi</p>` +
     `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${title}</h1>` + inner +
     `<p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:${C.soft}">${footer}</p>` +
     `</div></div>`;
 }
 function button(href: string, label: string): string {
-  return `<p style="margin:20px 0 0"><a href="${esc(href)}" style="display:inline-block;background:${C.brand};color:#ffffff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">${esc(label)}</a></p>`;
+  return `<p style="margin:20px 0 0"><a href="${esc(href)}" style="display:inline-block;background:${C.brand};color:${C.ink};border:2px solid ${C.ink};padding:11px 19px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px">${esc(label)}</a></p>`;
 }
 
 function alertEmail(a: Alert) {

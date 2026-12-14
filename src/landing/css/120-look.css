@@ -1,0 +1,62 @@
+/* ---------- The look (home page v37, with app v46): sand, navy, cobalt and orange, like the app ----------
+   Heavy Bricolage headings, chunky navy outlines with hard shadows that press in, the orange marker behind
+   "Share the cab." (.hl), dark mode for the page only, and small motion. Loaded last; colours come from 000-tokens-base.
+   The hero panel is in 030-hero, the phone picture in 040-phone, the closing band in 060-sections. */
+
+/* type */
+h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
+
+/* buttons and chips: outlined, with hard shadows that press in */
+.btn{border:2px solid var(--edge);font-weight:700;transition:transform .12s ease,box-shadow .12s ease,background-color .15s}
+.btn-primary,.btn-dark,.btn-ghost{box-shadow:3px 3px 0 var(--hard)}
+.btn-ghost{border-color:var(--edge)}
+.btn-light{border-color:var(--navy);box-shadow:3px 3px 0 var(--navy)}
+.btn-outline-light{border-color:var(--navy)}
+.btn:hover{transform:translate(-1px,-1px)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--hard)}
+.chip{border:1.5px solid var(--edge)}
+
+/* on the cobalt hero: see-through chips with white words; boxes inside keep navy shadows, also in dark mode */
+.hero-grid > *{position:relative;z-index:1;--hard:var(--navy)}
+.hero .popular .chip{background:transparent;color:var(--on-hero);border-color:color-mix(in srgb,var(--on-hero) 55%,transparent)}
+.hero .popular .chip:hover{background:rgba(255,255,255,.12);color:var(--on-hero);border-color:var(--on-hero)}
+/* a dashed route ring turning slowly behind the headline */
+.hero-grid::before{content:"";position:absolute;width:420px;height:420px;right:-140px;top:-160px;border-radius:50%;
+  border:2px dashed color-mix(in srgb,var(--on-hero) 18%,transparent);z-index:0;pointer-events:none}
+
+/* the story map and its speech bubble */
+.story-scene{border:2px solid var(--edge);box-shadow:5px 5px 0 var(--hard)}
+.story-bubble{border:2px solid var(--edge);box-shadow:3px 3px 0 var(--hard)}
+
+/* the marked words: an orange marker behind them, navy writing */
+.hl{position:relative;display:inline-block;color:var(--on-brand)!important;z-index:0;padding:0 .1em;margin:0 -.04em}
+.hl::before{content:"";position:absolute;inset:.08em -.04em .02em;background:var(--brand);border-radius:.14em;transform:rotate(-2deg);transform-origin:left center;z-index:-1}
+
+/* ---------- Dark mode: only the page is dark ----------
+   Every light box gets its navy words back (the page's own words stay sand) and the line under the header turns sand.
+   :where() keeps these rules weaker than any other rule, so the cobalt hero's own colours still win.
+   A NEW piece with a light background (var(--surface), var(--surface-2) or var(--bg-2)) belongs in this list. */
+@media (prefers-color-scheme: dark){
+  :where(:root:not([data-theme="light"])) :where(
+  .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
+  .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
+  .story.is-live .story-step.is-active,.sf){
+    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+  :where(:root:not([data-theme="light"])) .site-head{border-bottom-color:rgba(242,230,214,.25)}
+}
+:where(:root[data-theme="dark"]) :where(
+  .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
+  .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
+  .story.is-live .story-step.is-active,.sf){
+  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+:where(:root[data-theme="dark"]) .site-head{border-bottom-color:rgba(242,230,214,.25)}
+
+/* ---------- Motion (only when the visitor hasn't asked for less motion) ---------- */
+@media (prefers-reduced-motion: no-preference){
+  .hl::before{transform:rotate(-2deg) scaleX(0);animation:tsMark .7s .4s cubic-bezier(.6,0,.2,1) forwards}
+  .hero-grid::before{animation:tsSpin 50s linear infinite}
+  .ph-wrap{animation:tsFloat 6s ease-in-out infinite}
+}
+@keyframes tsMark{to{transform:rotate(-2deg) scaleX(1)}}
+@keyframes tsSpin{to{transform:rotate(360deg)}}
+@keyframes tsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}

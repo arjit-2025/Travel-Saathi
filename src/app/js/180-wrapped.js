@@ -137,7 +137,7 @@ async function makeWrapImage(s){
   const x = c.getContext("2d"), F = STORY_FONT;
   x.textBaseline = "alphabetic";
   storyBackdrop(x, W, H);
-  storyBrand(x, W, {text:"Wrapped " + s.year, bg:"#FFFFFF", fg:"#C2410C"});
+  storyBrand(x, W, {text:"Wrapped " + s.year, bg:"#FFFFFF", fg:"#1A3BD6"});
   storyHeadline(x, "My year of", "shared rides");
 
   // the numbers, one per row on a white card; CO₂ in green
@@ -156,7 +156,7 @@ async function makeWrapImage(s){
   });
   if (s.top){
     const by = cy + 36 + rows.length * rowH + 8;
-    x.fillStyle = "#F3F4F6"; rrect(x, L - 20, by, R - L + 40, 150, 28); x.fill();
+    x.fillStyle = "#F4EBDD"; rrect(x, L - 20, by, R - L + 40, 150, 28); x.fill();
     x.fillStyle = STORY.ink3; x.font = "500 30px " + F;
     x.fillText("Your top route · " + s.top.times + (s.top.times === 1 ? " time" : " times"), L + 10, by + 56);
     x.fillStyle = STORY.ink; x.fillText(fitText(x, s.top.route, R - L - 20, 48, 30, "600 #px " + F), L + 10, by + 116);

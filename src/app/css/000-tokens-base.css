@@ -1,28 +1,35 @@
-/* ---------- Design system (v35 redesign, orange since v38) ----------
-   One brand orange (Substack's #FF6719) on calm neutrals and one typeface (Geist). Orange buttons carry white
-   writing; small orange words use --brand-ink, which stays readable. Colour only carries meaning:
-   green = seats open or done, yellow = filling fast, rose = women-only (always pink), red = problems.
-   Two named exceptions (v40): --ride, the blue of the “Your next ride” card, and --warm-1/2, the peach band at the top of
-   every screen (Home since v40, every screen since v45). In light mode the page is a soft cream (v45), so the white cards
-   stand out; --bg-2 and --surface-2 are the same warm family. */
+/* ---------- Design system (v46: sand, navy, cobalt and orange) ----------
+   A sand page with cream cards; deep navy only for words and the chunky outlines with their hard shadows; electric
+   cobalt for the big panels and anything selected; a light orange for the logo, the marked headline word, the + button,
+   the main buttons (navy writing) and the "Your next ride" ticket. One typeface: Bricolage Grotesque.
+   Colour only carries meaning beyond that: green = seats open or done, yellow = filling fast, rose = women-only (always
+   pink), red = problems. The look itself (outlines, shadows, panels, motion) is in 170-look.
+   Dark mode darkens ONLY the page: it and the words straight on it change below; every card, box, field, chip and button
+   keeps these light colours (170-look gives them back their navy words). */
 :root{
   color-scheme:light;
-  --bg:#FFF8F3; --bg-2:#FCF1EA; --surface:#FFFFFF; --surface-2:#F9EEE6;
-  --ink:#0B0D12; --ink-2:#3F4350; --ink-3:#555B68; --line:#D5D8DE; --line-2:#C4C9D1;
-  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:#FFF1EA; --brand-ink:#C2410C;
-  --ride:#1F4BFF; --warm-1:#FFE5D6; --warm-2:#FFF4EE;
+  /* the page and its own words */
+  --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:#D9CCBC; --line-2:#C9B9A4;
+  --hard:#0A1033; --cobalt-ink:#1A3BD6;
+  /* boxes: the same in both modes */
+  --bg-2:#EADCC8; --surface:#FFFBF5; --surface-2:#F4EBDD; --edge:#0A1033;
+  --brand:#FF8133; --brand-hover:#FF9150; --brand-tint:#FFE6D6; --brand-ink:#A3370A; --on-brand:#0A1033;
+  --cobalt:#1F4BFF; --cobalt-hover:#1838CC; --on-cobalt:#FFFFFF;
+  --hero:var(--cobalt); --on-hero:#FFFFFF; --ride:var(--brand);
+  /* fixed colours for things that must look the same in dark mode */
+  --sand:#F2E6D6; --cream:#FFFBF5; --navy:#0A1033;
   --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
   --yellow:#CA8A04; --yellow-tint:#FEF9C3; --yellow-ink:#854D0E;
   --rose:#DB2777; --rose-tint:#FCE7F3; --rose-ink:#9D174D;
   --red:#DC2626; --red-tint:#FEE2E2; --red-ink:#991B1B;
-  --dark:#0B0D12; --dark-2:#1C1F27; --on-dark:#F3F4F6; --on-dark-2:#A1A6B5;
-  --shadow-1:0 1px 2px rgba(11,13,18,.06),0 1px 1px rgba(11,13,18,.04);
-  --shadow-2:0 12px 32px -14px rgba(11,13,18,.22),0 2px 6px rgba(11,13,18,.05);
-  --shadow-pop:0 24px 60px -18px rgba(11,13,18,.32),0 2px 8px rgba(11,13,18,.06);
+  --dark:#1F4BFF; --dark-2:#1838CC; --on-dark:#FFFFFF; --on-dark-2:#DCE3FF;
+  --shadow-1:0 1px 2px rgba(10,16,51,.06),0 1px 1px rgba(10,16,51,.04);
+  --shadow-2:0 12px 32px -14px rgba(10,16,51,.22),0 2px 6px rgba(10,16,51,.05);
+  --shadow-pop:0 24px 60px -18px rgba(10,16,51,.32),0 2px 8px rgba(10,16,51,.06);
   --r-sm:10px; --r:14px; --r-lg:20px;
-  /* page edges: .wrap's side space and .view's top space, which the warm bands reach past on phones */
+  /* page edges: .wrap's side space and .view's top space, which the cobalt panels reach past on phones */
   --gutter:clamp(16px,4vw,40px); --view-top:clamp(20px,3vw,36px);
-  --f-sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   /* names that older code still uses inline */
   --sky:var(--brand-ink); --signal:var(--brand); --ok:var(--green-ink); --danger:var(--red);
@@ -30,45 +37,27 @@
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
+/* dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it */
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
-    --ink:#F3F4F6; --ink-2:#CDD0D8; --ink-3:#A6ABB7; --line:#323745; --line-2:#444A59;
-    --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
-    --ride:#1F4BFF; --warm-1:rgba(255,103,25,.26); --warm-2:rgba(255,103,25,.07);
-    --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
-    --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
-    --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;
-    --red:#F87171; --red-tint:rgba(248,113,113,.14); --red-ink:#FCA5A5;
-    --dark:#1C202A; --dark-2:#262A35;
-    --shadow-1:0 1px 2px rgba(0,0,0,.4);
-    --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
-    --shadow-pop:0 24px 60px -18px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
+    --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
+    --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0B0D12; --bg-2:#11141B; --surface:#151821; --surface-2:#1C202A;
-  --ink:#F3F4F6; --ink-2:#CDD0D8; --ink-3:#A6ABB7; --line:#323745; --line-2:#444A59;
-  --brand:#FF6719; --brand-hover:#E85412; --brand-tint:rgba(255,103,25,.16); --brand-ink:#FF8A4C;
-    --ride:#1F4BFF; --warm-1:rgba(255,103,25,.26); --warm-2:rgba(255,103,25,.07);
-  --green:#22C06A; --green-tint:rgba(34,192,106,.14); --green-ink:#6EE7A8;
-  --yellow:#EAB308; --yellow-tint:rgba(234,179,8,.14); --yellow-ink:#FDE047;
-  --rose:#F472B6; --rose-tint:rgba(244,114,182,.14); --rose-ink:#F9A8D4;
-  --red:#F87171; --red-tint:rgba(248,113,113,.14); --red-ink:#FCA5A5;
-  --dark:#1C202A; --dark-2:#262A35;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4);
-  --shadow-2:0 12px 32px -14px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.3);
-  --shadow-pop:0 24px 60px -18px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4);
+  --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
+  --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.55}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
 h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
-button{font:inherit;color:inherit}
-a{color:inherit}
+/* weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words */
+:where(button){font:inherit;color:inherit}
+:where(a){color:inherit}
 .ic{display:block;flex:none}
 :focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:8px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 var(--gutter)}

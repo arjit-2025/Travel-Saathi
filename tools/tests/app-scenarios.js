@@ -340,22 +340,54 @@
     R.offWithoutKey = sent.length === 3 && !("captchaToken" in sent[2].options);
   };
 
-  /* The warm look (v45): in light mode the page is a soft cream with white cards on it, and every screen opens on the
-     warm band that Home has had since v40. */
-  S.warmScreens = async (T, R, h) => {
-    document.documentElement.setAttribute("data-theme", "light");
+  /* Readable everywhere (v46): no words too faint for what is behind them on any screen, in light or dark mode.
+     window.__readable is tools/tests/readable.js. */
+  S.readableText = async (T, R, h) => {
     signIn(T);
-    const band = el => !!el && /gradient/.test(getComputedStyle(el).backgroundImage);
-    R.creamPage = getComputedStyle(document.body).backgroundColor === "rgb(255, 248, 243)";
-    T.go("explore"); await h.wait(250);
-    R.homeBand = band(document.querySelector(".home-main"));
-    T.go("find"); await h.wait(250);
-    R.searchBand = band(document.querySelector('[data-view="find"] .search-panel'));
-    R.whiteCards = getComputedStyle(document.querySelector("#findGrid .pcard")).backgroundColor === "rgb(255, 255, 255)";
-    for (const v of ["rides", "profile", "start"]){
-      T.go(v); await h.wait(250);
-      R[v + "Band"] = band(document.querySelector('[data-view="' + v + '"] > .page-head'));
+    for (const theme of ["light", "dark"]){
+      document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
+      const found = [];
+      for (const v of ["explore", "find", "start", "rides", "board", "profile"]){
+        T.go(v); await h.wait(250);
+        window.__readable(document.body).forEach(x => found.push(v + ": " + x));
+      }
+      R[theme] = found.length === 0;
+      if (found.length) R[theme + "Faint"] = found.slice(0, 8).join(" | ");
     }
     document.documentElement.removeAttribute("data-theme");
+  };
+
+  /* The sand look (v46): a sand page with cream cards outlined in navy, cobalt panels on Home and Search, the orange
+     logo and the marked word. Dark mode darkens only the page: cards keep their cream background and navy words.
+     Search has no time-of-day row, and the line under "Available pools" only shows its warnings. */
+  S.sandLook = async (T, R, h) => {
+    const root = document.documentElement, css = (el, prop) => getComputedStyle(el)[prop];
+    root.setAttribute("data-theme", "light");
+    signIn(T);
+    T.go("explore"); await h.wait(250);
+    R.sandPage = css(document.body, "backgroundColor") === "rgb(242, 230, 214)";
+    R.cobaltHome = css(document.querySelector(".home-main"), "backgroundColor") === "rgb(31, 75, 255)";
+    R.orangeLogo = css(document.querySelector(".topbar .brand-mark"), "backgroundColor") === "rgb(255, 129, 51)";
+    R.markedWord = !!document.querySelector("#exploreTitle .hl");
+    T.go("find"); await h.wait(250);
+    R.cobaltSearch = css(document.querySelector('[data-view="find"] .search-panel'), "backgroundColor") === "rgb(31, 75, 255)";
+    const card = document.querySelector("#findGrid .pcard");
+    R.creamCards = css(card, "backgroundColor") === "rgb(255, 251, 245)";
+    R.navyOutline = css(card, "borderTopColor") === "rgb(10, 16, 51)" && css(card, "borderTopWidth") === "2px";
+    R.noTimeRow = !document.getElementById("fSlot");
+    R.womenWithCabs = document.getElementById("fWomen").parentElement === document.getElementById("fCab").parentElement;
+    const sub = document.getElementById("findSub");
+    R.noRoutineLine = sub.hidden && sub.textContent === "";
+    location.hash = "#find-isbt-any"; await h.wait(300);   // From = ISBT; then To = the same place
+    T.state.find.to = T.state.find.from; T.go("find"); await h.wait(250);
+    R.samePlaceWarns = !sub.hidden && /two different places/.test(sub.textContent);
+    T.state.find.from = T.state.find.to = null; T.go("find"); await h.wait(250);
+    R.lineGoneAgain = sub.hidden;
+    root.setAttribute("data-theme", "dark"); await h.wait(60);
+    const card2 = document.querySelector("#findGrid .pcard");
+    R.darkPage = css(document.body, "backgroundColor") === "rgb(7, 11, 36)";
+    R.darkCardsStayLight = css(card2, "backgroundColor") === "rgb(255, 251, 245)" && css(card2, "color") === "rgb(10, 16, 51)";
+    R.darkPanelStaysCobalt = css(document.querySelector('[data-view="find"] .search-panel'), "backgroundColor") === "rgb(31, 75, 255)";
+    root.removeAttribute("data-theme");
   };
 })();

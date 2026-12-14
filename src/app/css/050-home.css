@@ -1,10 +1,10 @@
 /* ---------- Home (Explore): search first, then your next ride, then what's leaving ---------- */
 .home-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;padding-top:8px}
 @media (max-width:900px){.home-top{grid-template-columns:minmax(0,1fr)}}
-/* The warm top (v40): a soft peach band behind Hello and the search; edge to edge on phones, a rounded panel on wide
-   screens. Every other screen has the same band since v45 (040-views, 070-find). */
-.home-main{background:linear-gradient(180deg,var(--warm-1) 0%,var(--warm-2) 100%);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px)}
-@media (max-width:900px){.home-main{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 0;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px}}
+/* The cobalt top (v46): Hello and the search on the electric cobalt panel, outlined in navy with a hard shadow;
+   edge to edge on phones, a rounded panel on wide screens. The Search page's panel matches it (070-find). */
+.home-main{background:var(--hero);color:var(--on-hero);border:2px solid var(--edge);box-shadow:6px 6px 0 var(--hard);border-radius:var(--r-lg);padding:clamp(18px,3vw,32px);position:relative;overflow:hidden}
+@media (max-width:900px){.home-main{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 0;padding:20px var(--gutter) 18px;border-radius:0 0 28px 28px;border-width:0 0 2px;box-shadow:0 6px 0 var(--hard)}}
 .greet{font-size:.95rem;font-weight:500;color:var(--ink-3);margin:0 0 8px}
 .home-top h1{font-size:clamp(2rem,4.6vw,3.25rem);line-height:1.04;font-weight:650;letter-spacing:-.04em;margin:0 0 22px;max-width:16ch}
 .home-top h1:focus{outline:none}
@@ -27,22 +27,22 @@
 .see-all{margin-top:16px}
 @media (max-width:1023px){#exploreGrid > .pcard:nth-child(n+5){display:none}}
 
-/* Your next ride: the blue of the previous look (v40), white writing */
-.next-ride{background:var(--ride);color:#FFFFFF;border-radius:var(--r-lg);padding:20px;display:flex;flex-direction:column;gap:6px}
+/* Your next ride: an orange ticket with navy writing (v46), outlined in navy with a hard shadow */
+.next-ride{background:var(--ride);color:var(--navy);border:2px solid var(--edge);box-shadow:5px 5px 0 var(--hard);border-radius:var(--r-lg);padding:20px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .nr-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.nr-kick{font-size:.82rem;font-weight:500;color:rgba(255,255,255,.88)}
-.nr-tag{font-size:.76rem;font-weight:550;color:#FFFFFF;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 9px}
-.nr-when{font-size:1.3rem;font-weight:600;letter-spacing:-.02em;margin-top:4px}
-.nr-route{color:rgba(255,255,255,.88);font-size:.95rem}
+.nr-kick{font-size:.82rem;font-weight:500;color:rgba(10,16,51,.8)}
+.nr-tag{font-size:.76rem;font-weight:600;color:var(--on-cobalt);background:var(--cobalt);border-radius:999px;padding:3px 9px}
+.nr-when{font-size:1.5rem;font-weight:800;font-stretch:88%;letter-spacing:-.02em;margin-top:4px}
+.nr-route{color:rgba(10,16,51,.8);font-size:.95rem}
 .nr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
 .nr-foot .stack{display:flex}
 .nr-foot .stack .avatar{margin-left:-4px;box-shadow:0 0 0 2px var(--ride)}
 .nr-foot .stack .avatar:first-child{margin-left:0}
 .nr-btns{display:flex;gap:8px}
-.nr-ghost{background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.6)}
-.nr-ghost:hover{background:rgba(255,255,255,.12)}
-.nr-light{background:#FFFFFF;color:#0B0D12}
-.nr-light:hover{background:#E6E8EC}
+.nr-ghost{background:transparent;color:var(--navy);border-color:var(--navy)}
+.nr-ghost:hover{background:rgba(10,16,51,.08)}
+.nr-light{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--navy)}
+.nr-light:hover{background:var(--cobalt-hover)}
 .start-promo{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .start-promo .sp-ic{width:40px;height:40px;border-radius:12px;background:var(--brand-tint);color:var(--brand-ink);display:grid;place-items:center;margin-bottom:4px}
 .start-promo b{font-size:1.08rem;font-weight:600}

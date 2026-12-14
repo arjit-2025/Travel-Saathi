@@ -33,4 +33,4 @@
 .chip.rose[aria-pressed="true"]{background:var(--rose);border-color:var(--rose);color:#FFFFFF}  /* Women only: pink all the time, solid when on (v40) */
 .chip .c-dot{width:8px;height:8px;border-radius:50%}
 .chip .cnt{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-3)}
-.chip[aria-pressed="true"] .cnt{color:inherit}
+.chip[aria-pressed="true"] .cnt,.chip[aria-selected="true"] .cnt{color:inherit}  /* the count on a selected (cobalt) tab */

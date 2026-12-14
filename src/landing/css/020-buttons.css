@@ -3,16 +3,16 @@
 .btn:active{transform:translateY(1px)}
 .btn-sm{height:38px;padding:0 14px;font-size:.9rem;border-radius:10px}
 .btn-lg{height:52px;padding:0 22px;font-size:1rem}
-.btn-primary{background:var(--brand);color:#FFFFFF}
+.btn-primary{background:var(--brand);color:var(--on-brand)}  /* navy writing on orange, 7.4 to 1 */
 .btn-primary:hover{background:var(--brand-hover)}
-.btn-dark{background:var(--ink);color:var(--bg)}
-.btn-dark:hover{background:color-mix(in srgb,var(--ink) 84%,var(--bg))}
+.btn-dark{background:var(--cobalt);color:var(--on-cobalt)}
+.btn-dark:hover{background:var(--cobalt-hover)}
 .btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-1)}
 .btn-ghost:hover{border-color:var(--line-2)}
-.btn-light{background:#FFFFFF;color:#0B0D12}
-.btn-light:hover{background:#FFEDE3}
-.btn-outline-light{background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.5)}
-.btn-outline-light:hover{background:rgba(255,255,255,.1);border-color:#FFFFFF}
+.btn-light{background:var(--cobalt);color:var(--on-cobalt)}  /* on the orange closing band */
+.btn-light:hover{background:var(--cobalt-hover)}
+.btn-outline-light{background:transparent;color:var(--navy);border-color:var(--navy)}
+.btn-outline-light:hover{background:rgba(10,16,51,.08)}
 .chip{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:.88rem;font-weight:500;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s}
 .chip:hover{border-color:var(--line-2);color:var(--ink)}
 .eyebrow{font-size:.92rem;font-weight:550;color:var(--brand-ink)}

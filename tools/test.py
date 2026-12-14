@@ -40,6 +40,7 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad", "liveSendCode"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
                   "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT"]
+READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
 RUNNER = r'''<script>
@@ -72,7 +73,7 @@ def make_test_copy(folder):
         sys.exit("test: the test hook line (window.__ts, in src/app/js/490-live-startup.js) was not found")
     t = HOOK_LINE.sub(lambda m: hook, t, count=1)
     scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
-    t = t.replace("</body>", "<script>\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
+    t = t.replace("</body>", "<script>\n" + READABLE + "\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
     (folder / "test.html").write_bytes(t.encode("utf-8"))
     for f in SITE.iterdir():
         if f.suffix in (".webp", ".png") and f.is_file():
@@ -221,6 +222,20 @@ def landing_checks(b, folder, wanted):
                  'w=document.getElementById("hsWhen").value; return document.getElementById("hsGo").getAttribute("href")'
                  '.slice(-("#find-"+f+"-"+t+(w?"-"+w:"")).length) === "#find-"+f+"-"+t+(w?"-"+w:"");})()')
         results.append(report("homeSearchBack", {"linkMatchesBoxes": p.ev(match)}, p.errors)); p.close()
+    if any(w in "homeReadable" for w in wanted) or not wanted:
+        # v37: no words too faint for what is behind them (dark mode once hid the route cards' place names)
+        R, errors = {}, []
+        for w, h in ((1280, 800), (390, 844)):
+            for theme in ("light", "dark"):
+                p = b.page(url, w, h, reduce=True); p.wait_loaded()
+                p.ev(READABLE + '; document.documentElement.setAttribute("data-theme", "%s"); 1' % theme)
+                time.sleep(0.8)   # colours fade over when the theme changes: measure after
+                found = p.ev("window.__readable(document.body)")
+                R["%s%d" % (theme, w)] = found == []
+                if found != []:
+                    R["%s%dFaint" % (theme, w)] = " | ".join(found or ["the check did not run"])[:400]
+                errors += p.errors; p.close()
+        results.append(report("homeReadable", R, errors))
     return results
 
 

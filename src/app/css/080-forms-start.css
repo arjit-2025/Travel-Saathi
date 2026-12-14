@@ -69,7 +69,7 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .map-pin-wrap{background:none;border:0}
 .map-pin{position:absolute;left:0;bottom:9px;transform:translateX(-50%);padding:5px 10px;border-radius:999px;background:var(--brand);color:#fff;font:600 .78rem/1 var(--f-sans);border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);white-space:nowrap;cursor:grab}
 .map-pin::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fff}
-.map-pin.to{background:#0B0D12;color:#FFFFFF}
+.map-pin.to{background:var(--navy);color:#FFFFFF}
 .cab-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 @media (max-width:480px){.cab-opts{grid-template-columns:1fr}}
 .cab-opt{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--surface);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,background-color .15s}

@@ -11,7 +11,7 @@
 .story.is-live .story-bars span:not(.on){background:var(--line)}
 .story-track{position:relative;margin-top:22px}
 .story-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.story-step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;border:1px solid transparent;transition:opacity .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.story-step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:16px;border:2px solid transparent;transition:opacity .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
 .story-step > div{flex:1;min-width:0;display:grid;grid-template-rows:auto 1fr;transition:grid-template-rows .32s ease}
 .story-step .step-n{display:none}
 .story-step h3{font-size:1.1rem;line-height:1.25;margin:5px 0 6px;letter-spacing:-.015em}
@@ -19,8 +19,8 @@
 .story-num{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.88rem;background:var(--surface-2);color:var(--ink-2);transition:background-color .25s ease,color .25s ease}
 .story.is-live .story-step{opacity:.5}
 .story.is-live .story-step.is-active,.story.is-live .story-step.is-done{opacity:1}
-.story.is-live .story-step.is-active{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-2)}
-.story-step.is-active .story-num{background:var(--brand);color:#FFFFFF}
+.story.is-live .story-step.is-active{background:var(--surface);border-color:var(--edge);box-shadow:4px 4px 0 var(--hard)}
+.story-step.is-active .story-num{background:var(--brand);color:var(--navy);box-shadow:0 0 0 2px var(--navy)}
 .story-step.is-done .story-num{background:var(--green-tint);color:var(--green-ink)}
 .story.is-live:not(.is-arrived) .story-cta{opacity:0;pointer-events:none}
 .story.is-live:not(.is-arrived) .story-cta:focus-within{opacity:1;pointer-events:auto}
@@ -35,22 +35,22 @@
 .story.is-live .sr-trail{stroke-dasharray:0 100}
 .sr-stem{stroke:var(--ink-3);stroke-opacity:.45;stroke-width:1.5;stroke-dasharray:3 4}
 .sr-pin circle{fill:var(--brand);stroke:var(--surface);stroke-width:3;transition:fill .25s ease,stroke .25s ease}
-.sr-pin text{fill:#FFFFFF;transition:fill .25s ease}
+.sr-pin text{fill:var(--navy);transition:fill .25s ease}
 .story.is-live .sr-pin circle{fill:var(--surface);stroke:var(--line-2);stroke-width:1.5}
 .story.is-live .sr-pin text{fill:var(--ink-2)}
 .story.is-live .sr-pin.lit circle{fill:var(--brand);stroke:var(--surface);stroke-width:3}
-.story.is-live .sr-pin.lit text{fill:#FFFFFF}
+.story.is-live .sr-pin.lit text{fill:var(--navy)}
 .sr-pin text,.sr-sign text{font-family:var(--f-sans);font-weight:600;font-size:14px;text-anchor:middle}
 .sr-sign text.small{font-size:12px}
 .sr-sign rect{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
 .sr-sign text{fill:var(--ink)}
-.sr-sign.dest rect{fill:#0B0D12;stroke:none}
+.sr-sign.dest rect{fill:var(--navy);stroke:none}
 .sr-sign.dest text{fill:#FFFFFF}
 .cab-body{fill:var(--brand)}
 .cab-roof{fill:var(--brand-hover)}
 .cab-glass{fill:#FFE7DA}
 .cab-light{fill:#FFFFFF;fill-opacity:.9}
-.cab-wheel{fill:#0B0D12}
+.cab-wheel{fill:var(--navy)}
 .cab-hub{fill:#9BA1AE}
 .srm-base{fill:none;stroke:var(--road);stroke-width:26;stroke-linecap:round;filter:drop-shadow(0 2px 3px var(--road-edge))}
 .srm-trail{fill:none;stroke:var(--brand);stroke-width:5;stroke-linecap:round}

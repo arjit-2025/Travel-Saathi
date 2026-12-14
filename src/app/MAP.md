@@ -20,7 +20,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/120-find.js | 43 | chipRow, dayIso, renderFind |
 | js/130-start.js | 71 | renderStart, readStart, renderPreview, addStop, publishPool |
 | js/140-join-leave-share.js | 71 | openDialog, closeDialog, dialogIs, dialogStillMine, dialogBusy, joinPool, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, WA_ICON, IG_ICON |
-| js/150-story-image.js | 200 | loadQr, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
+| js/150-story-image.js | 205 | loadQr, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
 | js/160-push.js | 146 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
 | js/180-wrapped.js | 170 | wrapYear, demoRides, loadMyRides, wrapStats, renderWrapEntry, openWrap, closeWrap, wrapGo, renderWrap, wrapShare, makeWrapImage; vars: wrapState, ridesCache |
 | js/190-aris.js | 43 | celebrateFull, closeArisPop, flushAris, checkNewlyFull; vars: arisPopPool, fullSeen, fullSeenUid, arisWaiting |
@@ -56,14 +56,14 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 76 | - |
+| css/000-tokens-base.css | 65 | dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it; weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words |
 | css/010-topbar.css | 44 | Top bar |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 36 | Buttons; Chips |
-| css/040-views.css | 67 | Pages; The warm band (v45): every screen opens on Home's soft peach, edge to edge on phones, a rounded panel on wide screens; Empty state; Footer; Policies; Contact |
-| css/050-home.css | 51 | Home (Explore): search first, then your next ride, then what's leaving; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: the blue of the previous look (v40), white writing |
+| css/040-views.css | 64 | Pages; Empty state; Footer; Policies; Contact |
+| css/050-home.css | 51 | Home (Explore): search first, then your next ride, then what's leaving; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: an orange ticket with navy writing (v46), outlined in navy with a hard shadow |
 | css/060-pool-cards.css | 77 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; Shared par |
-| css/070-find.css | 30 | the warm band (v45), as on every screen: edge to edge on phones |
+| css/070-find.css | 30 | the cobalt panel, as on Home: edge to edge on phones |
 | css/080-forms-start.css | 89 | Forms; Start a pool |
 | css/090-rides.css | 23 | My rides |
 | css/100-pool-chat.css | 64 | Pool chat |
@@ -72,3 +72,4 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
 | css/150-wrapped.css | 40 | Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose |
 | css/160-toasts.css | 14 | Toasts, confetti, loading |
+| css/170-look.css | 117 | type: Bricolage everywhere, headings heavy and a little narrow; top bar and tab bar; laptop menu: every tab is its own outlined box; the page you are on is cobalt; the boxed tabs need room: up to 1500px wide the Women-only and name buttons show their icon only; buttons, chips, fields: outlined, with |
