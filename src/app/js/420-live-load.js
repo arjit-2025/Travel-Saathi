@@ -4,48 +4,34 @@ async function liveLoad(){
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
   /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
-     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table as before. */
-  const readPools = () => (!uid && featureKnown("visitorPools"))
-    ? sb.rpc("visitor_pools", {p_since: since})
-    : sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
-  let pr = await readPools();
-  // update 14 may have been installed while this page was open: ask again which updates are in, then try once more
-  if (pr.error && !uid && !featureKnown("visitorPools")){ await loadFeatures(); if (featureKnown("visitorPools")) pr = await readPools(); }
+     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table. */
+  const pr = uid
+    ? await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at")
+    : await sb.rpc("visitor_pools", {p_since: since});
   if (pr.error) throw pr.error;
   const rows = pr.data || [];
   // visitors don't learn who hosts a pool: each pool gets its own stand-in host
-  if (!uid && featureKnown("visitorPools")) rows.forEach(r => { r.host_id = "host-" + r.id; });
-  let mem = [], msgs = [], plans = [], cancelledMine = [];
+  if (!uid) rows.forEach(r => { r.host_id = "host-" + r.id; });
+  let mem = [], msgs = [], plans = [];
   const names = {};
   if (uid){
     const m = await sb.from("pool_members").select("pool_id,user_id,joined_at");
     mem = m.data || [];
-    if (featureOn("blocks")){ const bl = await sb.from("blocks").select("blocked_id"); if (!bl.error) state.blocked = (bl.data || []).map(x => x.blocked_id); }
-    if (featureKnown("notifications")){
-      const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
-      if (!nf.error){
-        const known = new Set(state.notifs.map(n => n.id));
-        state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
-        if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
-        LIVE.notifsLoaded = true;
-      }
+    const bl = await sb.from("blocks").select("blocked_id"); if (!bl.error) state.blocked = (bl.data || []).map(x => x.blocked_id);
+    const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
+    if (!nf.error){
+      const known = new Set(state.notifs.map(n => n.id));
+      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
+      if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
+      LIVE.notifsLoaded = true;
     }
     const mine = Array.from(new Set(mem.filter(x => x.user_id === uid).map(x => x.pool_id)));
     if (mine.length){
       const q = await sb.from("messages").select("id,pool_id,user_id,body,created_at").in("pool_id", mine).order("created_at");
       msgs = q.data || [];
-      if (featureKnown("reads")){ const rd = await sb.from("chat_reads").select("pool_id,last_read_at").in("pool_id", mine); if (!rd.error){ LIVE.serverReads = {}; (rd.data || []).forEach(x => { LIVE.serverReads[x.pool_id] = x.last_read_at; }); } }
-      if (featureOn("plans")){
-        const base = "pool_id,total,amounts,proposed_by,accepted";
-        let fp = await sb.from("fare_plans").select(base + (featureOn("planVersion") ? ",version" : "")).in("pool_id", mine);
-        if (fp.error && !LIVE.features) fp = await sb.from("fare_plans").select(base).in("pool_id", mine);
-        plans = fp.error ? [] : (fp.data || []);
-      }
-      const gone = mine.filter(id => !rows.some(r => r.id === id)).slice(0, 50);
-      if (gone.length && !featureKnown("notifications")){
-        const cq = await sb.from("pools").select("*").in("id", gone).eq("cancelled", true).gte("departs_at", new Date(Date.now() - timing("cancelNoticeDays")*86400000).toISOString());
-        cancelledMine = (cq.data || []).filter(r => r.host_id !== uid);
-      }
+      const rd = await sb.from("chat_reads").select("pool_id,last_read_at").in("pool_id", mine); if (!rd.error){ LIVE.serverReads = {}; (rd.data || []).forEach(x => { LIVE.serverReads[x.pool_id] = x.last_read_at; }); }
+      const fp = await sb.from("fare_plans").select("pool_id,total,amounts,proposed_by,accepted,version").in("pool_id", mine);
+      plans = fp.error ? [] : (fp.data || []);
     }
     const ids = Array.from(new Set(rows.map(r => r.host_id).concat(mem.map(x => x.user_id), msgs.map(x => x.user_id), state.blocked)));
     if (ids.length){
@@ -55,7 +41,7 @@ async function liveLoad(){
   }
   const hosted = {}; rows.forEach(r => { hosted[r.host_id] = (hosted[r.host_id] || 0) + 1; });
   const keep = {};
-  pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split, members:p.members.slice(), mine:isMember(p)}; });
+  pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split}; });
 
   Object.keys(users).forEach(k => { delete users[k]; });
   const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
@@ -88,33 +74,18 @@ async function liveLoad(){
 
   pools.length = 0; fresh.forEach(p => pools.push(p));
 
-  // what changed since last time, for the bell and the unread dot
+  // unread messages, for the bell and the unread dot
   const lastRead = readMap();
   pools.forEach(p => {
     if (!isMember(p)) return;
-    const k = keep[p.id];
     const chat = p.messages.filter(x => x.type === "msg");
     const viewing = state.view === "board" && state.boardPool === p.id && state.boardTab === "chat" && !document.hidden;
     if (viewing){ p.unread = 0; markRead(p); }
     else {
       const since = lastRead[p.id] ? new Date(lastRead[p.id]) : p.joinedAt;
       p.unread = chat.filter(x => x.from !== "me" && (!since || x.at > since)).length;
-      const last = chat[chat.length - 1];
-      if (!featureKnown("notifications") && k && k.mine && p.unread > (k.unread || 0) && last && last.from !== "me") notify(nm(last.from) + ": " + last.text, "board", p.id);
     }
-    if (!featureKnown("notifications") && k && k.mine && p.host === "me") p.members.filter(m => m !== "me" && k.members.indexOf(m) < 0).forEach(m => { notify(nm(m) + " joined your pool to " + ends(p)[1].name + ".", "board", p.id); toast(nm(m) + " joined your pool."); });
   });
-  // tell members when a host cancelled a pool they were in (once per browser)
-  if (cancelledMine.length && !featureKnown("notifications")){
-    let told = []; try { told = JSON.parse(localStorage.getItem("ts-cancel-told") || "[]"); } catch(e){}
-    cancelledMine.forEach(r => {
-      if (told.indexOf(r.id) >= 0) return; told.push(r.id);
-      const t = new Date(r.departs_at);
-      const text = "The host cancelled the pool " + rowEnd(r, "from").name + " → " + rowEnd(r, "to").name + " (" + fmtDay(t) + ", " + fmt12(t) + ").";
-      notify(text, "find"); toast(text);
-    });
-    try { localStorage.setItem("ts-cancel-told", JSON.stringify(told.slice(-100))); } catch(e){}
-  }
   scheduleDeparture();
 }
 let liveLoading = null, liveAgain = false;

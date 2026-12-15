@@ -161,11 +161,9 @@ function renderSplit(p){
     const total = Math.round(+S.total), amounts = {};
     p.members.forEach(m => { amounts[m] = Math.round(+S.amounts[m]); });
     if (LIVE.on){
-      if (featureOn("plans")){
-        const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
-        const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
-        if (res.error){ toast(liveErr(res.error)); return; }
-      }
+      const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
+      const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
+      if (res.error){ toast(liveErr(res.error)); return; }
     } else {
       p.plan = {total:total, amounts:amounts, by:"me", accepted:["me"]};
       setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);

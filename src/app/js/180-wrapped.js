@@ -10,7 +10,7 @@ function demoRides(){
 /* One request at a time; if it fails, keep showing the last list we had instead of hiding Wrapped (v34). */
 async function loadMyRides(){
   if (!LIVE.on) return demoRides();
-  if (!LIVE.uid || !featureKnown("rides")) return null;
+  if (!LIVE.uid) return null;
   const uid = LIVE.uid, mine = ridesCache.uid === uid;
   if (mine && ridesCache.list && Date.now() - ridesCache.at < 300000) return ridesCache.list;
   if (mine && ridesCache.busy) return ridesCache.busy;

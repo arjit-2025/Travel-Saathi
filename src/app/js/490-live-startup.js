@@ -5,19 +5,19 @@ async function initLive(){
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    /* Is the server there? Asked with db_features(), which visitors can always call: since update 14 they can't read
-       the pools table. A 404 only means a database from before update 4, which is still reachable. */
+    /* Is the server there, and which updates does it have? One call to db_features(), which visitors can always
+       make (since update 14 they can't read the pools table). */
     const probe = await sb.rpc("db_features");
-    if (probe.error && probe.status !== 404) throw probe.error;
+    if (probe.error) throw probe.error;
     LIVE.sb = sb; setMode("live");
-    await loadFeatures();
+    if (probe.data && typeof probe.data === "object") LIVE.features = probe.data;
     $$("[data-live-text]").forEach(el => { el.textContent = el.dataset.liveText; });
     $("#siCode").maxLength = 8;
     const s = await sb.auth.getSession();
     const session = s && s.data && s.data.session;
     if (session){
       LIVE.uid = session.user.id; LIVE.email = session.user.email || "";
-      try { const prof = await liveFetchProfile(); if (prof){ me = Object.assign({}, ME_DEFAULTS, prof); loadNotifs(); } } catch(e){}
+      try { const prof = await liveFetchProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){}
     }
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {

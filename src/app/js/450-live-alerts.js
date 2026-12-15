@@ -25,7 +25,6 @@ async function liveAlerts(keep){
       picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
       picker($("#nTo", b), {get:() => al.to, set:pl => { al.to = pl; }}).sync();
       $("#nSet", b).addEventListener("click", async () => {
-        if (await hasFeature("addresses") === "no"){ toast("Alerts for map places need database update 7. Ask the site owner to run it."); return; }
         const bad = alertPlacesError(al); if (bad){ toast(bad); return; }
         const row = {from_name:al.from.name, from_lat:al.from.lat, from_lng:al.from.lng, to_name:al.to.name, to_lat:al.to.lat, to_lng:al.to.lng, on_date:$("#nDate", b).value || null, slot:$("#nSlot", b).value};
         const btn = $("#nSet", b); btn.disabled = true;

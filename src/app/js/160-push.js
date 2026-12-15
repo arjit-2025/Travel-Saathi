@@ -6,7 +6,7 @@ function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode:
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
-  if (!LIVE.on || !featureKnown("push")) return "na";
+  if (!LIVE.on) return "na";
   if (!pushSupported()) return isIOS() && !isStandalone() ? "ios-install" : "unsupported";
   if (Notification.permission === "denied") return "blocked";
   return PUSH.sub ? "on" : "off";
@@ -39,7 +39,7 @@ async function pushSubscribeNow(){
    if this browser already allows them, they switch on by themselves (unless the student turned
    them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
-  if (!LIVE.on || !featureKnown("push") || !pushSupported()) return;
+  if (!LIVE.on || !pushSupported()) return;
   pushFlagsMigrate();
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");

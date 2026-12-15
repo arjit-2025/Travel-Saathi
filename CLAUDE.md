@@ -59,7 +59,7 @@ Home page: the text is all in `src/landing/shell.html`, the styles in `src/landi
 
 ## Know before editing
 - **One shared scope.** All app pieces run inside one function in `app.html`, joined in file-name order. Code may call anything at run time; code that runs straight away must come after what it uses.
-- **Demo or live.** `LIVE.on` is false with sample data (previews, tests, serve.py) and true on the live site. A feature that needs the database checks `featureKnown("flag")`, which is true only once `db_features()` reports that flag.
+- **Demo or live.** `LIVE.on` is false with sample data (previews, tests, serve.py) and true on the live site. A feature that needs the database checks `featureKnown("flag")`, which is true only once `db_features()` reports that flag; once the owner has run that update, remove the check and any fallback.
 - **Visitors.** Signed out, the board comes from `visitor_pools()` (update 14): no exact addresses, notes, train or flight numbers or hosts. Anything new that shows pool details to visitors must follow the same rule (pool cards check `me`).
 - **Pop-ups.** Use `openDialog`/`closeDialog`. A flow that waits for the network checks `dialogIs(ticket)` before touching the box. Don't open anything while `dialogBusy()` (it also knows Wrapped and ARIS).
 - **Words students see** are plain and friendly. Always pass their text through `esc()`.

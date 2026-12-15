@@ -1,7 +1,6 @@
 /* ---------- Notifications ---------- */
 function notify(text, view, poolId){
   state.notifs.unshift({text:text, at:new Date(), read:false, view:view||null, pool:poolId||null});
-  saveNotifs();
   renderTop();
 }
 /* Kept in this browser per account, so they survive a reload. */
@@ -19,17 +18,12 @@ function markRead(p){
   const m = readMap(), t = last.at.toISOString();
   if (!m[p.id] || m[p.id] < t){
     m[p.id] = t; try { localStorage.setItem(readKey(), JSON.stringify(m)); } catch(e){}
-    if (featureKnown("reads")){ LIVE.serverReads[p.id] = t; LIVE.sb.rpc("mark_read", {p_pool:p.id, p_at:t}).then(() => {}, () => {}); }
+    LIVE.serverReads[p.id] = t; LIVE.sb.rpc("mark_read", {p_pool:p.id, p_at:t}).then(() => {}, () => {});
   }
 }
-function saveNotifs(){ if (!LIVE.on || !LIVE.uid || featureKnown("notifications")) return; try { localStorage.setItem("ts-notifs-" + LIVE.uid, JSON.stringify(state.notifs.slice(0, 30))); } catch(e){} }
-function loadNotifs(){
-  if (!LIVE.on || !LIVE.uid || featureKnown("notifications")) return;
-  try { state.notifs = JSON.parse(localStorage.getItem("ts-notifs-" + LIVE.uid) || "[]").map(n => Object.assign(n, {at:new Date(n.at)})); } catch(e){ state.notifs = []; }
-}
-/* With shared notifications: stored notices, plus one line per pool with unread messages. */
+/* The bell: stored notices, plus (on the live site) one line per pool with unread messages. */
 function bellItems(){
-  if (!featureKnown("notifications")) return state.notifs;
+  if (!LIVE.on) return state.notifs;
   const chats = myPools().filter(p => p.unread > 0).map(p => {
     const chat = p.messages.filter(x => x.type === "msg"), last = chat[chat.length - 1];
     return {text:p.unread + (p.unread === 1 ? " new message in " : " new messages in ") + routeText(p), at:last ? last.at : new Date(), read:false, view:"board", pool:p.id, synthetic:true};
@@ -56,7 +50,7 @@ $("#bellMenu").addEventListener("click", function(e){
   const b = e.target.closest("[data-n]"); if (!b) return;
   const n = bellItems()[+b.dataset.n]; if (!n) return;
   n.read = true;
-  if (n.id && LIVE.on) LIVE.sb.from("notifications").update({read:true}).eq("id", n.id).then(() => {}, () => {}); else saveNotifs();
+  if (n.id && LIVE.on) LIVE.sb.from("notifications").update({read:true}).eq("id", n.id).then(() => {}, () => {});
   $("#bellMenu").hidden = true; $("#bellBtn").setAttribute("aria-expanded","false");
   if (n.pool) state.boardPool = n.pool;
   if (n.view) go(n.view); else renderTop();

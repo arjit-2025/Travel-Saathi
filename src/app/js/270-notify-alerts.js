@@ -1,6 +1,6 @@
 /* ---------- Notify ---------- */
 function openNotify(){
-  if (LIVE.on){ hasFeature("alerts").then(h => { if (h === "no") toast("Alerts aren’t switched on yet. For now, start the pool yourself and share it."); else requireSignIn(liveAlerts); }); return; }
+  if (LIVE.on){ requireSignIn(liveAlerts); return; }
   const F = state.find, al = {from:F.from ? Object.assign({}, F.from) : null, to:F.to ? Object.assign({}, F.to) : null};
   openDialog(ic("bell",22)+" Get notified",
     '<p class="hint" style="margin:0 0 14px">We’ll let you know as soon as someone posts a pool that starts and ends near these places.</p>'+placeFields()+

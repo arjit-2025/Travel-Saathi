@@ -9,32 +9,11 @@ function free(p){ return cap(p) - p.members.length; }
 function isLeft(p){ return p.time.getTime() < Date.now(); }
 /* The one place that says what state a pool is in. */
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
-/* What the database says is installed. Unknown (null) means: try, and show a plain error if it fails. */
-function featureOn(name){ return !LIVE.features || LIVE.features[name] !== false; }
-/* Features that only exist from database update 5 on: used only when the database confirms them. */
+/* A feature from a database update the owner hasn't run yet is used only once db_features() reports its flag.
+   Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
-/* Alert emails and trip reminders need database update 8 and the send-emails function. */
-function emailsReady(){ return !LIVE.on || featureKnown("emails"); }
-/* "Someone joined your pool" emails need database update 9. */
-function joinEmailsReady(){ return !LIVE.on || featureKnown("joinEmails"); }
-/* Asks the database what is installed. featuresState: "unknown" (not asked yet), "known" (it answered), "failed" (couldn't ask). */
-async function loadFeatures(){
-  try {
-    const f = await LIVE.sb.rpc("db_features");
-    if (!f.error && f.data && typeof f.data === "object"){ LIVE.features = f.data; LIVE.featuresState = "known"; return; }
-    if (f.error && (f.error.code === "PGRST202" || f.status === 404)){ LIVE.featuresState = "known"; return; }  // older database: none of the newer features
-  } catch(e){}
-  if (LIVE.featuresState !== "known") LIVE.featuresState = "failed";
-}
-/* Is a newer feature installed? "yes", "no", or "unsure" (the database couldn't be asked). Asks again first, so a just-run update counts. */
-async function hasFeature(name){
-  if (featureKnown(name)) return "yes";
-  if (LIVE.sb) await loadFeatures();
-  if (featureKnown(name)) return "yes";
-  return LIVE.featuresState === "known" ? "no" : "unsure";
-}
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cancelNoticeDays:1, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }

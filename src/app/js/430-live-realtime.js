@@ -15,7 +15,7 @@ function liveWatch(){
   } catch(e){ LIVE.rt.board = "CHANNEL_ERROR"; }
   try { LIVE.sb.channel("ts-plans").on("postgres_changes", {event:"*", schema:"public", table:"fare_plans"}, ping).subscribe(watch("plans")); }
   catch(e){ LIVE.rt.plans = "CHANNEL_ERROR"; }
-  if (featureKnown("notifications")){ try { LIVE.sb.channel("ts-notifs").on("postgres_changes", {event:"INSERT", schema:"public", table:"notifications"}, ping).subscribe(); } catch(e){} }
+  try { LIVE.sb.channel("ts-notifs").on("postgres_changes", {event:"INSERT", schema:"public", table:"notifications"}, ping).subscribe(); } catch(e){}
   const loop = () => setTimeout(() => { if (!document.hidden) liveRefresh(); loop(); }, rtOk() ? 45000 : 15000);
   loop();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) liveRefresh(); });

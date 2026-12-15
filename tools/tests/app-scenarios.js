@@ -225,6 +225,18 @@
     R.ownPoolNotRepeated = !document.getElementById("card-" + id) && !!document.querySelector("#homeSide .next-ride");
     R.seeAllPools = !!document.querySelector('.see-all[href="#find"]');
   };
+  /* The bell (v50): a notice opens its page when tapped and is marked as read. */
+  S.bellClick = async (T, R, h) => {
+    signIn(T); T.go("explore"); await h.wait(300);
+    T.state.notifs.unshift({text:"Test notice", at:new Date(), read:false, view:"rides", pool:null});
+    document.getElementById("bellBtn").click(); await h.wait(150);
+    const item = document.querySelector("#bellMenu [data-n]");
+    R.noticeListed = !!item && item.textContent.indexOf("Test notice") >= 0;
+    if (!item) return;
+    item.click(); await h.wait(300);
+    R.opensItsPage = T.state.view === "rides" && document.getElementById("bellMenu").hidden;
+    R.markedRead = T.state.notifs[0].read === true;
+  };
   /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
   S.findDays = async (T, R, h) => {
     T.go("find"); await h.wait(300);
@@ -306,8 +318,8 @@
     R.trainSearchWorksAfterSignIn = !!document.getElementById("card-" + p.id) && !document.querySelector('#findGrid [data-act="signin"]');
   };
   /* Loading the live board signed out after update 14, with a pretend server: the app reads visitor_pools(), whose rows
-     have no host, address, note or train number, and draws them. Also the moment update 14 is installed while the page
-     is open: the pools table says no, so the app asks again which updates are in and switches to visitor_pools(). */
+     have no host, address, note or train number, and draws them. Visitors never try the pools table, even without the
+     list of database updates (v50: the code for older databases is gone). */
   S.visitorLoad = async (T, R, h) => {
     const row = {id:"00000000-0000-4000-8000-000000000001", direction:"out", campus:"bidholi", hub:"isbt",
       departs_at:new Date(Date.now() + 3*3600000).toISOString(), cab:"sedan", seats:4, fare:600, bags:"one", stops:[],
@@ -329,9 +341,9 @@
     R.standInHost = !!p && p.host === "host-" + row.id && p.members.length === 2 && !p.code && !p.note && p.from.addr === "";
     const d = document.createElement("div"); if (p) d.innerHTML = T.poolCard(p);
     R.cardDrawn = !!d.querySelector(".host") && d.querySelector(".host").textContent === "Hosted by a UPES student";
-    asked.length = 0; T.LIVE.features = {version:13};
+    asked.length = 0; T.LIVE.features = null;
     await T.liveLoad();
-    R.switchesWhenUpdateLands = asked.join() === "table,db_features,visitor_pools" && !!T.findPool(row.id);
+    R.neverReadsTable = asked.join() === "visitor_pools" && !!T.findPool(row.id);
   };
   /* The bot check at sign-in (v45), with a pretend Cloudflare and a pretend server: it starts when the sign-in box
      opens, every code request carries a fresh token, a check that never finishes stops the request with a plain

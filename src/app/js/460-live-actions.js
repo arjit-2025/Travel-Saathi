@@ -1,6 +1,5 @@
 /* actions */
 async function livePublish(d, fail){
-  if (await hasFeature("addresses") === "no") return fail("Saving pools with map addresses needs database update 7. Site owner: run supabase-update-7.sql in Supabase.");
   const trip = $("#sTrip").value.trim().toUpperCase().slice(0, 20);
   const btn = $('#startForm button[type="submit"]'); if (btn) btn.disabled = true;
   const res = await LIVE.sb.from("pools").insert({from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,

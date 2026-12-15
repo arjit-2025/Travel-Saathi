@@ -48,12 +48,9 @@ function renderProfile(){
         [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
       '<div class="toggle-card"><div><b>Share my number by default</b></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
       '<div id="pushBox">'+pushCardHtml()+'</div>'+
-      (joinEmailsReady() ?
-        '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>' : '')+
-      (emailsReady() ?
-        '<div class="toggle-card"><div><b>Email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
-        '<div class="toggle-card"><div><b>Email me a reminder before my trips</b></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'
-      : '<div class="toggle-card"><div><b>Also email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>')+
+      '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>'+
+      '<div class="toggle-card"><div><b>Email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
+      '<div class="toggle-card"><div><b>Email me a reminder before my trips</b></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'+
       (state.blocked.length ? '<h3>'+ic("ban",17)+'Blocked students</h3>'+state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '')+
       '<div class="toggle-card pf-help"><div><b>Help shape Travel Saathi</b></div><div class="cta-row">'+
         '<a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';

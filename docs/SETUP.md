@@ -25,6 +25,8 @@ If the app can't reach the database, it shows a yellow strip saying so and an em
 
 ## Database update to run once
 
+Run every update below, in order, before students use the site. The app expects all of them: since app v50 it no longer works around a missing one.
+
 Run `supabase-update-2.sql` the same way you ran the setup file: Supabase, **SQL Editor**, **New query**, paste the whole file, **Run**. It includes everything from update 1, so you don't need to run update 1 separately.
 
 It adds:
@@ -33,8 +35,6 @@ It adds:
 - the shared fare plan, where agreeing only counts for the version you saw
 - a nightly clean-up that deletes pools and chats 30 days after the trip, and reports after a year
 
-Until you run it, the app still works, but those settings, blocks and fare plans aren't saved.
-
 Then run `supabase-update-3.sql` the same way. It adds:
 - hosts cancel their pool instead of leaving it
 - the departure time can't be changed after posting
@@ -42,7 +42,7 @@ Then run `supabase-update-3.sql` the same way. It adds:
 - report statuses and an `all_reports` list for you
 - phone sharing between co-riders when both opt in
 
-Then run `supabase-update-4.sql`. It lets the database tell the app which features are installed, and keeps the 6-hour chat window in one place (`chat_grace()`). Until you run it, the app still works but has to try each feature, and your browser may show a harmless "404" for `db_features`.
+Then run `supabase-update-4.sql`. It lets the database tell the app which features are installed, and keeps the 6-hour chat window in one place (`chat_grace()`).
 
 Then run `supabase-update-5.sql`. It adds:
 - one place for every time limit: the `app_settings()` function at the top of the file (chat window, "Boarding" time, clean-up days and more). To change a limit, edit the number there and run the file again.
@@ -57,8 +57,6 @@ Then run `supabase-update-6.sql` (it marks which alerts were emailed) and `supab
 - your old pools and alerts get the map points of their old places
 - alerts match pools that start and end within 3 km of the alert's places
 - the time limits now live at the top of update 7 (`app_settings()`), plus `matchKm`, the "near" distance. To change one, edit the number there and run update 7 again.
-
-Until you run update 7, the app shows "Saving pools with map addresses needs database update 7" when someone posts a pool.
 
 Update 7 also adds safety rules: only students who finished sign-up can see other students' names; limits on upcoming pools per host (5), chat messages per minute (20) and reports per day (10); at most 3 stops; pools at most 60 days ahead; fare plans may only list members of the pool. The numbers are in `app_settings()` at the top of the file.
 
@@ -150,8 +148,6 @@ Saathi Wrapped (in Profile) shows each student their year in shared rides. Pools
 
 1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-12.sql`, **Run**. It shows one number: how many past rides it saved.
 2. Run it **before 15 December 2026**, so rides since launch are still in the database to be saved.
-
-Until you run it, Wrapped stays hidden on the live site; everything else in this version works.
 
 ## Update 13: ride history stays up to date, and safer sending
 

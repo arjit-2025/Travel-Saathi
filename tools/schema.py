@@ -21,7 +21,7 @@ Don't edit them by hand: after adding an update, run the tool again.
   or student can only read or change what the rules below allow. Anything sensitive goes through "security definer"
   functions that check who is asking. The `private` schema can't be reached from the site at all.
 - **Feature check.** On start the app calls `db_features()` to see which updates are installed (`version` plus one flag
-  per feature, read in the app with `featureKnown()` / `featureOn()`). Each update raises `version` and adds its flag.
+  per feature, read in the app with `featureKnown()`). Each update raises `version` and adds its flag.
 - **Settings.** Timings such as `cleanupDays`, `reminderHours` and `chatGraceHours` come from `app_settings()` /
   `setting_int(name)`, so they're changed in one place.
 - **Emails and phone notifications.** Things to tell students become rows in `notifications` (and trip reminders come

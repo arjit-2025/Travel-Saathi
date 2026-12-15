@@ -1,9 +1,5 @@
 /* phone numbers */
 async function liveContacts(p){
-  if (!featureOn("contacts")){
-    openDialog(ic("phone",22)+" Contacts for this ride", '<p style="margin:0 0 12px">Phone sharing isn’t switched on yet. Use the pool chat to plan the ride.</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
-    return;
-  }
   const before = dlgTicket, wasOpen = $("#dlg").open;
   const both = await Promise.all([
     LIVE.sb.from("pool_members").select("share_phone").eq("pool_id", p.id).eq("user_id", LIVE.uid).maybeSingle(),

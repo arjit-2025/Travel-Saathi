@@ -1073,7 +1073,7 @@ const SUPABASE_URL = "https://euffabiywfsfnfcwvjjg.supabase.co", SUPABASE_KEY = 
 let TURNSTILE_SITE_KEY = "";
 /* Address search and map: free OpenStreetMap services, no key or account needed. "off" = common places only. */
 const MAP_MODE = "osm";
-const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, features:null, featuresState:"unknown", boardSig:""};
+const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, features:null, boardSig:""};
 const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const MIN = 60000;
 
@@ -1262,32 +1262,11 @@ function free(p){ return cap(p) - p.members.length; }
 function isLeft(p){ return p.time.getTime() < Date.now(); }
 /* The one place that says what state a pool is in. */
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
-/* What the database says is installed. Unknown (null) means: try, and show a plain error if it fails. */
-function featureOn(name){ return !LIVE.features || LIVE.features[name] !== false; }
-/* Features that only exist from database update 5 on: used only when the database confirms them. */
+/* A feature from a database update the owner hasn't run yet is used only once db_features() reports its flag.
+   Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
-/* Alert emails and trip reminders need database update 8 and the send-emails function. */
-function emailsReady(){ return !LIVE.on || featureKnown("emails"); }
-/* "Someone joined your pool" emails need database update 9. */
-function joinEmailsReady(){ return !LIVE.on || featureKnown("joinEmails"); }
-/* Asks the database what is installed. featuresState: "unknown" (not asked yet), "known" (it answered), "failed" (couldn't ask). */
-async function loadFeatures(){
-  try {
-    const f = await LIVE.sb.rpc("db_features");
-    if (!f.error && f.data && typeof f.data === "object"){ LIVE.features = f.data; LIVE.featuresState = "known"; return; }
-    if (f.error && (f.error.code === "PGRST202" || f.status === 404)){ LIVE.featuresState = "known"; return; }  // older database: none of the newer features
-  } catch(e){}
-  if (LIVE.featuresState !== "known") LIVE.featuresState = "failed";
-}
-/* Is a newer feature installed? "yes", "no", or "unsure" (the database couldn't be asked). Asks again first, so a just-run update counts. */
-async function hasFeature(name){
-  if (featureKnown(name)) return "yes";
-  if (LIVE.sb) await loadFeatures();
-  if (featureKnown(name)) return "yes";
-  return LIVE.featuresState === "known" ? "no" : "unsure";
-}
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cancelNoticeDays:1, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }
@@ -1354,7 +1333,6 @@ function countUpKg(el, to){
 /* ---------- Notifications ---------- */
 function notify(text, view, poolId){
   state.notifs.unshift({text:text, at:new Date(), read:false, view:view||null, pool:poolId||null});
-  saveNotifs();
   renderTop();
 }
 /* Kept in this browser per account, so they survive a reload. */
@@ -1372,17 +1350,12 @@ function markRead(p){
   const m = readMap(), t = last.at.toISOString();
   if (!m[p.id] || m[p.id] < t){
     m[p.id] = t; try { localStorage.setItem(readKey(), JSON.stringify(m)); } catch(e){}
-    if (featureKnown("reads")){ LIVE.serverReads[p.id] = t; LIVE.sb.rpc("mark_read", {p_pool:p.id, p_at:t}).then(() => {}, () => {}); }
+    LIVE.serverReads[p.id] = t; LIVE.sb.rpc("mark_read", {p_pool:p.id, p_at:t}).then(() => {}, () => {});
   }
 }
-function saveNotifs(){ if (!LIVE.on || !LIVE.uid || featureKnown("notifications")) return; try { localStorage.setItem("ts-notifs-" + LIVE.uid, JSON.stringify(state.notifs.slice(0, 30))); } catch(e){} }
-function loadNotifs(){
-  if (!LIVE.on || !LIVE.uid || featureKnown("notifications")) return;
-  try { state.notifs = JSON.parse(localStorage.getItem("ts-notifs-" + LIVE.uid) || "[]").map(n => Object.assign(n, {at:new Date(n.at)})); } catch(e){ state.notifs = []; }
-}
-/* With shared notifications: stored notices, plus one line per pool with unread messages. */
+/* The bell: stored notices, plus (on the live site) one line per pool with unread messages. */
 function bellItems(){
-  if (!featureKnown("notifications")) return state.notifs;
+  if (!LIVE.on) return state.notifs;
   const chats = myPools().filter(p => p.unread > 0).map(p => {
     const chat = p.messages.filter(x => x.type === "msg"), last = chat[chat.length - 1];
     return {text:p.unread + (p.unread === 1 ? " new message in " : " new messages in ") + routeText(p), at:last ? last.at : new Date(), read:false, view:"board", pool:p.id, synthetic:true};
@@ -1409,7 +1382,7 @@ $("#bellMenu").addEventListener("click", function(e){
   const b = e.target.closest("[data-n]"); if (!b) return;
   const n = bellItems()[+b.dataset.n]; if (!n) return;
   n.read = true;
-  if (n.id && LIVE.on) LIVE.sb.from("notifications").update({read:true}).eq("id", n.id).then(() => {}, () => {}); else saveNotifs();
+  if (n.id && LIVE.on) LIVE.sb.from("notifications").update({read:true}).eq("id", n.id).then(() => {}, () => {});
   $("#bellMenu").hidden = true; $("#bellBtn").setAttribute("aria-expanded","false");
   if (n.pool) state.boardPool = n.pool;
   if (n.view) go(n.view); else renderTop();
@@ -2195,7 +2168,7 @@ function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode:
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
-  if (!LIVE.on || !featureKnown("push")) return "na";
+  if (!LIVE.on) return "na";
   if (!pushSupported()) return isIOS() && !isStandalone() ? "ios-install" : "unsupported";
   if (Notification.permission === "denied") return "blocked";
   return PUSH.sub ? "on" : "off";
@@ -2228,7 +2201,7 @@ async function pushSubscribeNow(){
    if this browser already allows them, they switch on by themselves (unless the student turned
    them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
-  if (!LIVE.on || !featureKnown("push") || !pushSupported()) return;
+  if (!LIVE.on || !pushSupported()) return;
   pushFlagsMigrate();
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
@@ -2345,7 +2318,7 @@ function demoRides(){
 /* One request at a time; if it fails, keep showing the last list we had instead of hiding Wrapped (v34). */
 async function loadMyRides(){
   if (!LIVE.on) return demoRides();
-  if (!LIVE.uid || !featureKnown("rides")) return null;
+  if (!LIVE.uid) return null;
   const uid = LIVE.uid, mine = ridesCache.uid === uid;
   if (mine && ridesCache.list && Date.now() - ridesCache.at < 300000) return ridesCache.list;
   if (mine && ridesCache.busy) return ridesCache.busy;
@@ -2823,11 +2796,9 @@ function renderSplit(p){
     const total = Math.round(+S.total), amounts = {};
     p.members.forEach(m => { amounts[m] = Math.round(+S.amounts[m]); });
     if (LIVE.on){
-      if (featureOn("plans")){
-        const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
-        const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
-        if (res.error){ toast(liveErr(res.error)); return; }
-      }
+      const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
+      const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
+      if (res.error){ toast(liveErr(res.error)); return; }
     } else {
       p.plan = {total:total, amounts:amounts, by:"me", accepted:["me"]};
       setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);
@@ -2930,12 +2901,9 @@ function renderProfile(){
         [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
       '<div class="toggle-card"><div><b>Share my number by default</b></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
       '<div id="pushBox">'+pushCardHtml()+'</div>'+
-      (joinEmailsReady() ?
-        '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>' : '')+
-      (emailsReady() ?
-        '<div class="toggle-card"><div><b>Email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
-        '<div class="toggle-card"><div><b>Email me a reminder before my trips</b></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'
-      : '<div class="toggle-card"><div><b>Also email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>')+
+      '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>'+
+      '<div class="toggle-card"><div><b>Email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
+      '<div class="toggle-card"><div><b>Email me a reminder before my trips</b></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'+
       (state.blocked.length ? '<h3>'+ic("ban",17)+'Blocked students</h3>'+state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '')+
       '<div class="toggle-card pf-help"><div><b>Help shape Travel Saathi</b></div><div class="cta-row">'+
         '<a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
@@ -2965,7 +2933,7 @@ document.addEventListener("click", e => { const t = e.target.closest("[data-ptab
 
 /* ---------- Notify ---------- */
 function openNotify(){
-  if (LIVE.on){ hasFeature("alerts").then(h => { if (h === "no") toast("Alerts aren’t switched on yet. For now, start the pool yourself and share it."); else requireSignIn(liveAlerts); }); return; }
+  if (LIVE.on){ requireSignIn(liveAlerts); return; }
   const F = state.find, al = {from:F.from ? Object.assign({}, F.from) : null, to:F.to ? Object.assign({}, F.to) : null};
   openDialog(ic("bell",22)+" Get notified",
     '<p class="hint" style="margin:0 0 14px">We’ll let you know as soon as someone posts a pool that starts and ends near these places.</p>'+placeFields()+
@@ -3211,7 +3179,7 @@ function liveRetry(){
     try {
       LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
-      if (!res.error || res.status === 404) location.reload();
+      if (!res.error) location.reload();
     } catch(e){}
   }, 20000);
 }
@@ -3287,7 +3255,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
+  if (prof){ finishSignIn(prof); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
@@ -3297,10 +3265,7 @@ async function liveFetchProfile(){
   const a = await LIVE.sb.from("profiles").select("name,campus").eq("id", LIVE.uid).maybeSingle();
   if (a.error) throw a.error;
   if (!a.data) return null;
-  const basic = "email,gender,phone";
-  const prefs = basic + ",emergency_name,emergency_phone,share_default,email_alerts" + (featureKnown("emails") ? ",email_reminders" : "") + (featureKnown("joinEmails") ? ",email_joins" : "");
-  let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? prefs : basic).eq("id", LIVE.uid).maybeSingle();
-  if (b.error && !LIVE.features) b = await LIVE.sb.from("profile_private").select(basic).eq("id", LIVE.uid).maybeSingle();
+  const b = await LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins").eq("id", LIVE.uid).maybeSingle();
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "",
     emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
@@ -3436,48 +3401,34 @@ async function liveLoad(){
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
   /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
-     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table as before. */
-  const readPools = () => (!uid && featureKnown("visitorPools"))
-    ? sb.rpc("visitor_pools", {p_since: since})
-    : sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at");
-  let pr = await readPools();
-  // update 14 may have been installed while this page was open: ask again which updates are in, then try once more
-  if (pr.error && !uid && !featureKnown("visitorPools")){ await loadFeatures(); if (featureKnown("visitorPools")) pr = await readPools(); }
+     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table. */
+  const pr = uid
+    ? await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at")
+    : await sb.rpc("visitor_pools", {p_since: since});
   if (pr.error) throw pr.error;
   const rows = pr.data || [];
   // visitors don't learn who hosts a pool: each pool gets its own stand-in host
-  if (!uid && featureKnown("visitorPools")) rows.forEach(r => { r.host_id = "host-" + r.id; });
-  let mem = [], msgs = [], plans = [], cancelledMine = [];
+  if (!uid) rows.forEach(r => { r.host_id = "host-" + r.id; });
+  let mem = [], msgs = [], plans = [];
   const names = {};
   if (uid){
     const m = await sb.from("pool_members").select("pool_id,user_id,joined_at");
     mem = m.data || [];
-    if (featureOn("blocks")){ const bl = await sb.from("blocks").select("blocked_id"); if (!bl.error) state.blocked = (bl.data || []).map(x => x.blocked_id); }
-    if (featureKnown("notifications")){
-      const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
-      if (!nf.error){
-        const known = new Set(state.notifs.map(n => n.id));
-        state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
-        if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
-        LIVE.notifsLoaded = true;
-      }
+    const bl = await sb.from("blocks").select("blocked_id"); if (!bl.error) state.blocked = (bl.data || []).map(x => x.blocked_id);
+    const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
+    if (!nf.error){
+      const known = new Set(state.notifs.map(n => n.id));
+      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
+      if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
+      LIVE.notifsLoaded = true;
     }
     const mine = Array.from(new Set(mem.filter(x => x.user_id === uid).map(x => x.pool_id)));
     if (mine.length){
       const q = await sb.from("messages").select("id,pool_id,user_id,body,created_at").in("pool_id", mine).order("created_at");
       msgs = q.data || [];
-      if (featureKnown("reads")){ const rd = await sb.from("chat_reads").select("pool_id,last_read_at").in("pool_id", mine); if (!rd.error){ LIVE.serverReads = {}; (rd.data || []).forEach(x => { LIVE.serverReads[x.pool_id] = x.last_read_at; }); } }
-      if (featureOn("plans")){
-        const base = "pool_id,total,amounts,proposed_by,accepted";
-        let fp = await sb.from("fare_plans").select(base + (featureOn("planVersion") ? ",version" : "")).in("pool_id", mine);
-        if (fp.error && !LIVE.features) fp = await sb.from("fare_plans").select(base).in("pool_id", mine);
-        plans = fp.error ? [] : (fp.data || []);
-      }
-      const gone = mine.filter(id => !rows.some(r => r.id === id)).slice(0, 50);
-      if (gone.length && !featureKnown("notifications")){
-        const cq = await sb.from("pools").select("*").in("id", gone).eq("cancelled", true).gte("departs_at", new Date(Date.now() - timing("cancelNoticeDays")*86400000).toISOString());
-        cancelledMine = (cq.data || []).filter(r => r.host_id !== uid);
-      }
+      const rd = await sb.from("chat_reads").select("pool_id,last_read_at").in("pool_id", mine); if (!rd.error){ LIVE.serverReads = {}; (rd.data || []).forEach(x => { LIVE.serverReads[x.pool_id] = x.last_read_at; }); }
+      const fp = await sb.from("fare_plans").select("pool_id,total,amounts,proposed_by,accepted,version").in("pool_id", mine);
+      plans = fp.error ? [] : (fp.data || []);
     }
     const ids = Array.from(new Set(rows.map(r => r.host_id).concat(mem.map(x => x.user_id), msgs.map(x => x.user_id), state.blocked)));
     if (ids.length){
@@ -3487,7 +3438,7 @@ async function liveLoad(){
   }
   const hosted = {}; rows.forEach(r => { hosted[r.host_id] = (hosted[r.host_id] || 0) + 1; });
   const keep = {};
-  pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split, members:p.members.slice(), mine:isMember(p)}; });
+  pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split}; });
 
   Object.keys(users).forEach(k => { delete users[k]; });
   const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
@@ -3520,33 +3471,18 @@ async function liveLoad(){
 
   pools.length = 0; fresh.forEach(p => pools.push(p));
 
-  // what changed since last time, for the bell and the unread dot
+  // unread messages, for the bell and the unread dot
   const lastRead = readMap();
   pools.forEach(p => {
     if (!isMember(p)) return;
-    const k = keep[p.id];
     const chat = p.messages.filter(x => x.type === "msg");
     const viewing = state.view === "board" && state.boardPool === p.id && state.boardTab === "chat" && !document.hidden;
     if (viewing){ p.unread = 0; markRead(p); }
     else {
       const since = lastRead[p.id] ? new Date(lastRead[p.id]) : p.joinedAt;
       p.unread = chat.filter(x => x.from !== "me" && (!since || x.at > since)).length;
-      const last = chat[chat.length - 1];
-      if (!featureKnown("notifications") && k && k.mine && p.unread > (k.unread || 0) && last && last.from !== "me") notify(nm(last.from) + ": " + last.text, "board", p.id);
     }
-    if (!featureKnown("notifications") && k && k.mine && p.host === "me") p.members.filter(m => m !== "me" && k.members.indexOf(m) < 0).forEach(m => { notify(nm(m) + " joined your pool to " + ends(p)[1].name + ".", "board", p.id); toast(nm(m) + " joined your pool."); });
   });
-  // tell members when a host cancelled a pool they were in (once per browser)
-  if (cancelledMine.length && !featureKnown("notifications")){
-    let told = []; try { told = JSON.parse(localStorage.getItem("ts-cancel-told") || "[]"); } catch(e){}
-    cancelledMine.forEach(r => {
-      if (told.indexOf(r.id) >= 0) return; told.push(r.id);
-      const t = new Date(r.departs_at);
-      const text = "The host cancelled the pool " + rowEnd(r, "from").name + " → " + rowEnd(r, "to").name + " (" + fmtDay(t) + ", " + fmt12(t) + ").";
-      notify(text, "find"); toast(text);
-    });
-    try { localStorage.setItem("ts-cancel-told", JSON.stringify(told.slice(-100))); } catch(e){}
-  }
   scheduleDeparture();
 }
 let liveLoading = null, liveAgain = false;
@@ -3614,7 +3550,7 @@ function liveWatch(){
   } catch(e){ LIVE.rt.board = "CHANNEL_ERROR"; }
   try { LIVE.sb.channel("ts-plans").on("postgres_changes", {event:"*", schema:"public", table:"fare_plans"}, ping).subscribe(watch("plans")); }
   catch(e){ LIVE.rt.plans = "CHANNEL_ERROR"; }
-  if (featureKnown("notifications")){ try { LIVE.sb.channel("ts-notifs").on("postgres_changes", {event:"INSERT", schema:"public", table:"notifications"}, ping).subscribe(); } catch(e){} }
+  try { LIVE.sb.channel("ts-notifs").on("postgres_changes", {event:"INSERT", schema:"public", table:"notifications"}, ping).subscribe(); } catch(e){}
   const loop = () => setTimeout(() => { if (!document.hidden) liveRefresh(); loop(); }, rtOk() ? 45000 : 15000);
   loop();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) liveRefresh(); });
@@ -3622,10 +3558,6 @@ function liveWatch(){
 
 /* phone numbers */
 async function liveContacts(p){
-  if (!featureOn("contacts")){
-    openDialog(ic("phone",22)+" Contacts for this ride", '<p style="margin:0 0 12px">Phone sharing isn’t switched on yet. Use the pool chat to plan the ride.</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
-    return;
-  }
   const before = dlgTicket, wasOpen = $("#dlg").open;
   const both = await Promise.all([
     LIVE.sb.from("pool_members").select("share_phone").eq("pool_id", p.id).eq("user_id", LIVE.uid).maybeSingle(),
@@ -3684,7 +3616,6 @@ async function liveAlerts(keep){
       picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
       picker($("#nTo", b), {get:() => al.to, set:pl => { al.to = pl; }}).sync();
       $("#nSet", b).addEventListener("click", async () => {
-        if (await hasFeature("addresses") === "no"){ toast("Alerts for map places need database update 7. Ask the site owner to run it."); return; }
         const bad = alertPlacesError(al); if (bad){ toast(bad); return; }
         const row = {from_name:al.from.name, from_lat:al.from.lat, from_lng:al.from.lng, to_name:al.to.name, to_lat:al.to.lat, to_lng:al.to.lng, on_date:$("#nDate", b).value || null, slot:$("#nSlot", b).value};
         const btn = $("#nSet", b); btn.disabled = true;
@@ -3704,7 +3635,6 @@ async function liveAlerts(keep){
 
 /* actions */
 async function livePublish(d, fail){
-  if (await hasFeature("addresses") === "no") return fail("Saving pools with map addresses needs database update 7. Site owner: run supabase-update-7.sql in Supabase.");
   const trip = $("#sTrip").value.trim().toUpperCase().slice(0, 20);
   const btn = $('#startForm button[type="submit"]'); if (btn) btn.disabled = true;
   const res = await LIVE.sb.from("pools").insert({from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,
@@ -3754,7 +3684,6 @@ async function liveSend(p, text, fromBox){
 
 /* blocking */
 async function liveBlock(id){
-  if (!featureOn("blocks")){ toast("Blocking isn’t switched on yet."); return; }
   const name = nm(id);
   const hosted = myPools().filter(p => p.host === "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
   const shared = myPools().filter(p => p.host !== "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
@@ -3763,7 +3692,7 @@ async function liveBlock(id){
   if (state.blocked.indexOf(id) < 0) state.blocked.push(id);
   await liveRefresh();
   let msg = name + " is blocked.";
-  if (hosted.length && featureKnown("blockRemoves")) msg += hosted.length === 1 ? " They were removed from your pool." : " They were removed from your " + hosted.length + " pools.";
+  if (hosted.length) msg += hosted.length === 1 ? " They were removed from your pool." : " They were removed from your " + hosted.length + " pools.";
   toast(msg + " You can undo this in Profile.", {label:"Undo", fn:() => liveUnblock(id)});
   if (shared.length){ const sp = findPool(shared[0].id); if (sp) setTimeout(() => toast("You’re both still in " + routeText(sp) + ". You can leave it.", {label:"Leave pool", fn:() => leavePool(sp)}), 1600); }
 }
@@ -3778,7 +3707,6 @@ async function liveUnblock(id){
 
 /* settings */
 async function liveSavePrefs(fields, okText, undo){
-  if (!featureOn("prefs")){ undo(); renderProfile(); toast("This setting isn’t switched on yet."); return; }
   const res = await LIVE.sb.from("profile_private").update(fields).eq("id", LIVE.uid);
   if (res.error){ undo(); renderProfile(); toast(liveErr(res.error)); return; }
   toast(okText);
@@ -3796,19 +3724,19 @@ async function initLive(){
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    /* Is the server there? Asked with db_features(), which visitors can always call: since update 14 they can't read
-       the pools table. A 404 only means a database from before update 4, which is still reachable. */
+    /* Is the server there, and which updates does it have? One call to db_features(), which visitors can always
+       make (since update 14 they can't read the pools table). */
     const probe = await sb.rpc("db_features");
-    if (probe.error && probe.status !== 404) throw probe.error;
+    if (probe.error) throw probe.error;
     LIVE.sb = sb; setMode("live");
-    await loadFeatures();
+    if (probe.data && typeof probe.data === "object") LIVE.features = probe.data;
     $$("[data-live-text]").forEach(el => { el.textContent = el.dataset.liveText; });
     $("#siCode").maxLength = 8;
     const s = await sb.auth.getSession();
     const session = s && s.data && s.data.session;
     if (session){
       LIVE.uid = session.user.id; LIVE.email = session.user.email || "";
-      try { const prof = await liveFetchProfile(); if (prof){ me = Object.assign({}, ME_DEFAULTS, prof); loadNotifs(); } } catch(e){}
+      try { const prof = await liveFetchProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){}
     }
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {

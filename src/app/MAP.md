@@ -9,9 +9,9 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/000-config.js | 10 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, TURNSTILE_SITE_KEY, MAP_MODE, LIVE, reduce, MIN |
 | js/010-icons.js | 50 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 124 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, myCo2, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
-| js/030-utils.js | 62 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureOn, featureKnown, emailsReady, joinEmailsReady, loadFeatures, hasFeature, timing, chatGrace, chatOpen, isDeparted, ends, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
+| js/030-utils.js | 41 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, timing, chatGrace, chatOpen, isDeparted, ends, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
 | js/040-toasts.js | 38 | toast, burst, burstCenter, countUp, countUpKg |
-| js/050-notifications.js | 65 | notify, readKey, readMap, markRead, saveNotifs, loadNotifs, bellItems, renderBell |
+| js/050-notifications.js | 59 | notify, readKey, readMap, markRead, bellItems, renderBell |
 | js/060-topbar-nav.js | 27 | renderTop; vars: NAV |
 | js/070-router.js | 34 | go, route, show, renderView; vars: VIEWS |
 | js/080-pool-card.js | 46 | poolCard, tickLeftWords, emptyState |
@@ -28,9 +28,9 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/210-return-trip.js | 8 | leavesCampus, hasReturn, startReturn, offerReturn, returnBanner |
 | js/220-demo-coriders.js | 44 | replyLater, autoReply, simulateJoin |
 | js/230-my-rides.js | 45 | renderRides, rideCard |
-| js/240-pool-chat.js | 178 | currentBoardPool, renderBoardView, renderChat, paintSending, sendMsg, planState, planKey, draftDiffers, renderSplit; vars: sendBusy |
+| js/240-pool-chat.js | 176 | currentBoardPool, renderBoardView, renderChat, paintSending, sendMsg, planState, planKey, draftDiffers, renderSplit; vars: sendBusy |
 | js/250-contacts-safety.js | 42 | openContacts, openSafety |
-| js/260-profile.js | 83 | renderProfile |
+| js/260-profile.js | 80 | renderProfile |
 | js/270-notify-alerts.js | 18 | openNotify |
 | js/280-co2.js | 13 | openCo2Info |
 | js/290-sign-in.js | 53 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
@@ -40,15 +40,15 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/400-live-state.js | 85 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
-| js/410-live-signin.js | 122 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
+| js/410-live-signin.js | 119 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
-| js/420-live-load.js | 167 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
+| js/420-live-load.js | 138 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
 | js/430-live-realtime.js | 23 | rtOk, liveWatch |
-| js/440-live-contacts.js | 37 | liveContacts |
-| js/450-live-alerts.js | 45 | alertText, liveAlerts; vars: SLOT_NAMES |
-| js/460-live-actions.js | 50 | livePublish, liveJoin, liveLeave, liveSend |
-| js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
-| js/480-live-settings.js | 13 | liveSavePrefs, liveReport |
+| js/440-live-contacts.js | 33 | liveContacts |
+| js/450-live-alerts.js | 44 | alertText, liveAlerts; vars: SLOT_NAMES |
+| js/460-live-actions.js | 49 | livePublish, liveJoin, liveLeave, liveSend |
+| js/470-live-blocking.js | 23 | liveBlock, liveUnblock |
+| js/480-live-settings.js | 12 | liveSavePrefs, liveReport |
 | js/490-live-startup.js | 42 | initLive |
 | js/990-boot.js | 15 | ; vars: lastOpen, lastDay |
 

@@ -30,7 +30,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); loadNotifs(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
+  if (prof){ finishSignIn(prof); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
@@ -40,10 +40,7 @@ async function liveFetchProfile(){
   const a = await LIVE.sb.from("profiles").select("name,campus").eq("id", LIVE.uid).maybeSingle();
   if (a.error) throw a.error;
   if (!a.data) return null;
-  const basic = "email,gender,phone";
-  const prefs = basic + ",emergency_name,emergency_phone,share_default,email_alerts" + (featureKnown("emails") ? ",email_reminders" : "") + (featureKnown("joinEmails") ? ",email_joins" : "");
-  let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? prefs : basic).eq("id", LIVE.uid).maybeSingle();
-  if (b.error && !LIVE.features) b = await LIVE.sb.from("profile_private").select(basic).eq("id", LIVE.uid).maybeSingle();
+  const b = await LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins").eq("id", LIVE.uid).maybeSingle();
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "",
     emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};

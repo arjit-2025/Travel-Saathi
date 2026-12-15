@@ -39,7 +39,7 @@ function liveRetry(){
     try {
       LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
-      if (!res.error || res.status === 404) location.reload();
+      if (!res.error) location.reload();
     } catch(e){}
   }, 20000);
 }

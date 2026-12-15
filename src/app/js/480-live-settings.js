@@ -1,6 +1,5 @@
 /* settings */
 async function liveSavePrefs(fields, okText, undo){
-  if (!featureOn("prefs")){ undo(); renderProfile(); toast("This setting isn’t switched on yet."); return; }
   const res = await LIVE.sb.from("profile_private").update(fields).eq("id", LIVE.uid);
   if (res.error){ undo(); renderProfile(); toast(liveErr(res.error)); return; }
   toast(okText);
