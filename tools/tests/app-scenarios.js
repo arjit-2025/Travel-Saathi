@@ -235,6 +235,33 @@
     R.tapAgainClears = T.state.find.date === "" && today.getAttribute("aria-pressed") === "false";
     R.compact = !document.getElementById("routeViz") && !document.getElementById("fSearch");
   };
+  /* The date box (v48): phones show an empty date box as blank, so the box shows our own words ("Pick a date", then
+     "Sun, 20 Dec" with a ×), and the real date box lies invisible on top of it, so a tap anywhere opens the calendar. */
+  S.findDateBox = async (T, R, h) => {
+    T.go("find"); await h.wait(300);
+    const pick = document.getElementById("fDatePick"), txt = document.getElementById("fDateTxt"),
+          inp = document.getElementById("fDate"), clr = document.getElementById("fDateClear");
+    const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const centre = el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); };
+    R.saysPickADate = txt.textContent === "Pick a date" && txt.offsetWidth > 0 && !pick.classList.contains("on") && clr.hidden;
+    R.calendarIcon = !!pick.querySelector(":scope > svg.ic");
+    const r = pick.getBoundingClientRect(), ri = inp.getBoundingClientRect();
+    R.realBoxCoversIt = Math.abs(r.left - ri.left) < 2 && Math.abs(r.right - ri.right) < 2 && Math.abs(r.top - ri.top) < 2 &&
+                        Math.abs(r.bottom - ri.bottom) < 2 && getComputedStyle(inp).opacity === "0";
+    R.tapReachesIt = centre(pick) === inp;
+    R.noPastDays = inp.min === iso(new Date());
+    const day = new Date(Date.now() + 5 * 86400000);
+    inp.value = iso(day); inp.dispatchEvent(new Event("change", {bubbles: true})); await h.wait(150);
+    R.showsTheDay = T.state.find.date === iso(day) && pick.classList.contains("on") && !clr.hidden &&
+                    txt.textContent === day.toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short"});
+    const today = document.querySelector('.date-chips [data-d="0"]').getBoundingClientRect(), pr = pick.getBoundingClientRect();
+    R.oneLineOnPhone = Math.abs(pr.top - today.top) < 2 && pr.right <= document.documentElement.clientWidth;
+    R.crossOnTop = !!centre(clr) && centre(clr).closest("#fDateClear") === clr;
+    clr.click(); await h.wait(150);
+    R.crossClears = T.state.find.date === "" && inp.value === "" && txt.textContent === "Pick a date" && !pick.classList.contains("on") && clr.hidden;
+    document.querySelector('.date-chips [data-d="1"]').click(); await h.wait(150);
+    R.tomorrowOnItsChip = inp.value === T.state.find.date && T.state.find.date !== "" && txt.textContent === "Pick a date" && !pick.classList.contains("on");
+  };
   /* Profile > Appearance picks Phone, Light or Dark directly. */
   S.themeInProfile = async (T, R, h) => {
     signIn(T); T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300);

@@ -17,7 +17,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/080-pool-card.js | 46 | poolCard, tickLeftWords, emptyState |
 | js/090-explore.js | 33 | greeting, renderHomeSide, renderExplore |
 | js/110-places-maps.js | 232 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, SMAP |
-| js/120-find.js | 43 | chipRow, dayIso, renderFind |
+| js/120-find.js | 52 | chipRow, dayIso, renderFind |
 | js/130-start.js | 71 | renderStart, readStart, renderPreview, addStop, publishPool |
 | js/140-join-leave-share.js | 71 | openDialog, closeDialog, dialogIs, dialogStillMine, dialogBusy, joinPool, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, WA_ICON, IG_ICON |
 | js/150-story-image.js | 205 | loadQr, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
@@ -63,7 +63,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/040-views.css | 64 | Pages; Empty state; Footer; Policies; Contact |
 | css/050-home.css | 51 | Home (Explore): search first, then your next ride, then what's leaving; Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: an orange ticket with navy writing (v46), outlined in navy with a hard shadow |
 | css/060-pool-cards.css | 77 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; Shared par |
-| css/070-find.css | 30 | the cobalt panel, as on Home: edge to edge on phones |
+| css/070-find.css | 41 | the cobalt panel, as on Home: edge to edge on phones |
 | css/080-forms-start.css | 89 | Forms; Start a pool |
 | css/090-rides.css | 23 | My rides |
 | css/100-pool-chat.css | 64 | Pool chat |

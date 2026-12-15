@@ -76,7 +76,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 @media (prefers-color-scheme: dark){
   :where(:root:not([data-theme="light"])) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-inp,.chip,.btn-ghost,
+  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
@@ -88,7 +88,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 }
 :where(:root[data-theme="dark"]) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-inp,.chip,.btn-ghost,
+  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,

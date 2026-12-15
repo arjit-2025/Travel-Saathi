@@ -396,7 +396,18 @@ footer p{margin:0 0 4px}
 .date-chips button{height:34px;font:inherit;font-size:.85rem;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:0 12px;cursor:pointer}
 .date-chips button:hover{color:var(--ink);border-color:var(--line-2)}
 .date-chips button[aria-pressed="true"]{background:var(--brand-tint);border-color:color-mix(in srgb,var(--brand) 45%,transparent);color:var(--brand-ink)}
-.date-inp{flex:0 1 150px;width:auto;height:34px;padding:0 10px;font-size:.85rem;border-radius:999px}
+/* The date box (v48). Phones leave an empty date box blank, so the box shows our own words ("Pick a date", then
+   "Sun, 20 Dec") and the real date box lies invisible on top of it: a tap anywhere opens the phone's own calendar. */
+.date-pick{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2);font-size:.85rem;font-weight:500;white-space:nowrap}
+.date-pick:hover{color:var(--ink);border-color:var(--line-2)}
+.date-pick > .ic{width:16px;height:16px;flex:none}
+.date-pick.on{background:var(--brand-tint);border-color:color-mix(in srgb,var(--brand) 45%,transparent);color:var(--brand-ink);padding-right:4px}
+.date-pick:focus-within{border-color:var(--edge)}
+.date-native{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;min-width:0;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}  /* 16px: no zoom on iPhones */
+.date-native::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;cursor:pointer}  /* laptops: a click anywhere opens the calendar */
+.dp-clear{position:relative;z-index:2;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.dp-clear:hover{background:color-mix(in srgb,var(--brand) 22%,transparent)}
+.dp-clear .ic{width:14px;height:14px}
 .swap-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:transform .3s ease,border-color .15s}
 .swap-btn:hover{transform:rotate(180deg);border-color:var(--line-2);color:var(--ink)}
 .filter-bar{margin-top:12px;display:flex;flex-direction:column;gap:8px}
@@ -799,7 +810,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 @media (prefers-color-scheme: dark){
   :where(:root:not([data-theme="light"])) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-inp,.chip,.btn-ghost,
+  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
@@ -811,7 +822,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 }
 :where(:root[data-theme="dark"]) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-inp,.chip,.btn-ghost,
+  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
@@ -909,7 +920,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
         </div>
         <div class="date-row" role="group" aria-label="Day of the trip">
           <div class="date-chips"><button type="button" data-d="0" aria-pressed="false">Today</button><button type="button" data-d="1" aria-pressed="false">Tomorrow</button></div>
-          <label class="sr" for="fDate">Date of journey</label><input class="inp date-inp" type="date" id="fDate">
+          <span class="date-pick" id="fDatePick" data-ic="calendar"><span id="fDateTxt" aria-hidden="true">Pick a date</span><label class="sr" for="fDate">Date of journey</label><input class="date-native" type="date" id="fDate"><button class="dp-clear" type="button" id="fDateClear" aria-label="Clear the date" data-ic="x" hidden></button></span>
         </div>
       </div>
 
@@ -1800,7 +1811,9 @@ function alertPlacesError(al){
 /* A compact Search page (v40): From and To in one box, the day as two chips, filters in slim rows,
    and the results straight below. Results update as you type, so there is no Search button.
    v46: no time-of-day filter (Get notified still asks for a time), and the line under "Available pools" only shows
-   a warning, never a routine "Showing all open pools". */
+   a warning, never a routine "Showing all open pools".
+   v48: the date box shows "Pick a date" or the chosen day in our own words (phones show an empty date box as blank),
+   with a small × to go back to any day. */
 function chipRow(id, opts, cur, key){
   $(id).innerHTML = opts.map(o => '<button class="chip" type="button" data-'+key+'="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>').join("");
 }
@@ -1808,8 +1821,12 @@ function dayIso(n){ return isoDate(new Date(Date.now() + n*86400000)); }
 function renderFind(){
   const F = state.find;
   if (PICK.fFrom){ PICK.fFrom.sync(); PICK.fTo.sync(); }
-  $("#fDate").value = F.date;
+  // the date box shows our own words, because phones leave an empty date box blank (v48)
+  const fd = $("#fDate"); if (fd.value !== F.date) fd.value = F.date; fd.min = dayIso(0);
   $$(".date-chips button").forEach(b => b.setAttribute("aria-pressed", String(F.date === dayIso(+b.dataset.d))));
+  const other = !!F.date && F.date !== dayIso(0) && F.date !== dayIso(1), ymd = F.date.split("-");
+  $("#fDateTxt").textContent = other ? fullDay(new Date(+ymd[0], +ymd[1]-1, +ymd[2])) : "Pick a date";
+  $("#fDatePick").classList.toggle("on", other); $("#fDateClear").hidden = !other;
   chipRow("#fCab", [["any","All cabs"],["auto","Auto, 3 seats"],["sedan","Sedan, 4 seats"],["suv","SUV, 6 seats"]], F.cab, "cab");
   $("#fWomen").setAttribute("aria-pressed", String(F.women));
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
@@ -1831,7 +1848,10 @@ function renderFind(){
     needSignIn ? '<div style="grid-column:1/-1">'+emptyState("lock","Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("alert","No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
-$("#fDate").addEventListener("change", e => { state.find.date = e.target.value; renderFind(); });
+["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));
+// laptops: a click anywhere on the date box opens the calendar (phones open it on their own; a preview frame may refuse)
+$("#fDate").addEventListener("click", e => { if (e.target.showPicker && matchMedia("(hover:hover) and (pointer:fine)").matches) try { e.target.showPicker(); } catch(err){} });
+$("#fDateClear").addEventListener("click", () => { state.find.date = ""; renderFind(); });
 $("#fSwap").addEventListener("click", () => { const F = state.find; const t = F.from; F.from = F.to; F.to = t; syncPickers(); renderFind(); });
 // Today and Tomorrow: tap again to go back to any day
 $$(".date-chips button").forEach(b => b.addEventListener("click", () => { const d = dayIso(+b.dataset.d); state.find.date = state.find.date === d ? "" : d; renderFind(); }));

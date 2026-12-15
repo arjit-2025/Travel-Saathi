@@ -2,7 +2,9 @@
 /* A compact Search page (v40): From and To in one box, the day as two chips, filters in slim rows,
    and the results straight below. Results update as you type, so there is no Search button.
    v46: no time-of-day filter (Get notified still asks for a time), and the line under "Available pools" only shows
-   a warning, never a routine "Showing all open pools". */
+   a warning, never a routine "Showing all open pools".
+   v48: the date box shows "Pick a date" or the chosen day in our own words (phones show an empty date box as blank),
+   with a small × to go back to any day. */
 function chipRow(id, opts, cur, key){
   $(id).innerHTML = opts.map(o => '<button class="chip" type="button" data-'+key+'="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>').join("");
 }
@@ -10,8 +12,12 @@ function dayIso(n){ return isoDate(new Date(Date.now() + n*86400000)); }
 function renderFind(){
   const F = state.find;
   if (PICK.fFrom){ PICK.fFrom.sync(); PICK.fTo.sync(); }
-  $("#fDate").value = F.date;
+  // the date box shows our own words, because phones leave an empty date box blank (v48)
+  const fd = $("#fDate"); if (fd.value !== F.date) fd.value = F.date; fd.min = dayIso(0);
   $$(".date-chips button").forEach(b => b.setAttribute("aria-pressed", String(F.date === dayIso(+b.dataset.d))));
+  const other = !!F.date && F.date !== dayIso(0) && F.date !== dayIso(1), ymd = F.date.split("-");
+  $("#fDateTxt").textContent = other ? fullDay(new Date(+ymd[0], +ymd[1]-1, +ymd[2])) : "Pick a date";
+  $("#fDatePick").classList.toggle("on", other); $("#fDateClear").hidden = !other;
   chipRow("#fCab", [["any","All cabs"],["auto","Auto, 3 seats"],["sedan","Sedan, 4 seats"],["suv","SUV, 6 seats"]], F.cab, "cab");
   $("#fWomen").setAttribute("aria-pressed", String(F.women));
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
@@ -33,7 +39,10 @@ function renderFind(){
     needSignIn ? '<div style="grid-column:1/-1">'+emptyState("lock","Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("alert","No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
-$("#fDate").addEventListener("change", e => { state.find.date = e.target.value; renderFind(); });
+["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));
+// laptops: a click anywhere on the date box opens the calendar (phones open it on their own; a preview frame may refuse)
+$("#fDate").addEventListener("click", e => { if (e.target.showPicker && matchMedia("(hover:hover) and (pointer:fine)").matches) try { e.target.showPicker(); } catch(err){} });
+$("#fDateClear").addEventListener("click", () => { state.find.date = ""; renderFind(); });
 $("#fSwap").addEventListener("click", () => { const F = state.find; const t = F.from; F.from = F.to; F.to = t; syncPickers(); renderFind(); });
 // Today and Tomorrow: tap again to go back to any day
 $$(".date-chips button").forEach(b => b.addEventListener("click", () => { const d = dayIso(+b.dataset.d); state.find.date = state.find.date === d ? "" : d; renderFind(); }));

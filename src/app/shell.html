@@ -96,7 +96,7 @@
         </div>
         <div class="date-row" role="group" aria-label="Day of the trip">
           <div class="date-chips"><button type="button" data-d="0" aria-pressed="false">Today</button><button type="button" data-d="1" aria-pressed="false">Tomorrow</button></div>
-          <label class="sr" for="fDate">Date of journey</label><input class="inp date-inp" type="date" id="fDate">
+          <span class="date-pick" id="fDatePick" data-ic="calendar"><span id="fDateTxt" aria-hidden="true">Pick a date</span><label class="sr" for="fDate">Date of journey</label><input class="date-native" type="date" id="fDate"><button class="dp-clear" type="button" id="fDateClear" aria-label="Clear the date" data-ic="x" hidden></button></span>
         </div>
       </div>
 
