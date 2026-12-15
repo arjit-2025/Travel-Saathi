@@ -21,7 +21,6 @@ async function liveAlerts(keep){
     '<h3 style="margin:18px 0 8px;font-size:1.05rem">Your alerts ('+list.length+' of '+timing("maxAlerts")+')</h3>'+rows,
     b => {
       const mine = dlgTicket;
-      $("#nSlot", b).value = F.slot === "any" ? "any" : F.slot;
       const src = keep || F, al = {from:src.from ? Object.assign({}, src.from) : null, to:src.to ? Object.assign({}, src.to) : null};
       picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
       picker($("#nTo", b), {get:() => al.to, set:pl => { al.to = pl; }}).sync();

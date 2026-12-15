@@ -46,9 +46,8 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .route-pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}
 .route-pick .swap-btn{margin-top:28px}
 @media (max-width:600px){
-  .route-pick,.search-row{grid-template-columns:minmax(0,1fr)}
-  .route-pick .swap-btn,.search-row .swap-btn{justify-self:center;margin-top:0}
-  .search-row .go-f{padding-top:0}
+  .route-pick{grid-template-columns:minmax(0,1fr)}
+  .route-pick .swap-btn{justify-self:center;margin-top:0}
 }
 .pp{position:relative}
 .pp:focus-within{z-index:60}

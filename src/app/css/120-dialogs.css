@@ -30,9 +30,6 @@ dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit
 .si-aris p{margin:0 0 16px;background:var(--bg-2);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.94rem;font-weight:500;line-height:1.4}
 /* The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure */
 .si-bot > *{margin-top:12px}
-.officer{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg-2);margin:6px 0 4px}
-.officer p{margin:0 0 6px}
-.share-preview{background:var(--bg-2);border-radius:12px;padding:12px 14px;margin:12px 0 14px;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
 .share-btns{display:flex;flex-wrap:wrap;gap:10px}
 .share-btns .btn-wa{flex:1 1 100%}
 .story-wrap{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:start;margin-top:12px}

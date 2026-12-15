@@ -5,9 +5,7 @@
 .pcard.women{border-color:color-mix(in srgb,var(--rose) 35%,var(--line))}
 .pcard.past{opacity:.6}
 .pcard.past:hover{box-shadow:none;border-color:var(--line-2)}
-.pcard.flash{animation:flash 1.8s ease-out}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes flash{0%{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 35%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .pc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .pc-date{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:1.15rem;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-bottom:1px}
 .pc-rel{font-style:normal;font-size:.74rem;font-weight:600;letter-spacing:0;color:var(--brand-ink);background:var(--brand-tint);padding:3px 8px;border-radius:999px}
@@ -42,7 +40,6 @@
 .riders .stack{display:flex;flex:none}
 .riders .stack .avatar{margin-left:-4px;box-shadow:0 0 0 2px var(--surface)}
 .riders .stack > :first-child{margin-left:0}
-.seat-gap{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--line-2);margin-left:-4px;background:var(--surface);flex:none}
 .riders small{color:var(--ink-3);font-size:.8rem}
 .riders .first{color:var(--brand-ink);font-weight:550;font-size:.86rem}
 .pc-actions{display:flex;align-items:center;gap:6px;flex:none}
@@ -54,10 +51,6 @@
 .avatar{width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;font-weight:600;font-size:.84rem;color:#1F2430;flex:none}
 .avatar.sm{width:28px;height:28px;font-size:.68rem}
 .avatar.lg{width:60px;height:60px;font-size:1.2rem}
-.pc-head{display:flex;align-items:center;gap:10px}
-.pc-host{min-width:0;flex:1}
-.pc-host b{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc-host small{color:var(--ink-3);font-size:.82rem}
 .trip{background:var(--bg-2);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:14px 1fr;column-gap:12px}
 .trip .rt-dot,.ride-route .rt-dot{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--brand);margin-top:5px;background:var(--surface)}
 .trip .rt-dot.to,.ride-route .rt-dot.to{border:0;border-radius:3px;background:var(--ink)}

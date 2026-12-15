@@ -45,7 +45,7 @@ async function liveFetchProfile(){
   let b = await LIVE.sb.from("profile_private").select(featureOn("prefs") ? prefs : basic).eq("id", LIVE.uid).maybeSingle();
   if (b.error && !LIVE.features) b = await LIVE.sb.from("profile_private").select(basic).eq("id", LIVE.uid).maybeSingle();
   const pp = b.data || {};
-  return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "", adult:true,
+  return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "",
     emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
 }
 async function liveCreateProfile(name, campus, gender, phone){
@@ -55,7 +55,7 @@ async function liveCreateProfile(name, campus, gender, phone){
   liveBusy(form, false);
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
   const ps = phone ? await LIVE.sb.from("profile_private").update({phone:phone}).eq("id", LIVE.uid) : {error:null};
-  finishSignIn({name:name, email:LIVE.email || "", campus:campus, gender:gender, phone:(phone && !ps.error) ? phone : "", adult:true});
+  finishSignIn({name:name, email:LIVE.email || "", campus:campus, gender:gender, phone:(phone && !ps.error) ? phone : ""});
   if (ps.error) setTimeout(() => toast("You’re signed up, but your number wasn’t saved. Add it in Profile."), 1600);
   await liveRefresh();
   pushInit();

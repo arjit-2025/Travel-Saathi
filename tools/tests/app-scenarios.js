@@ -6,7 +6,7 @@
   const S = window.__SCENARIOS__ = window.__SCENARIOS__ || {};
 
   /* ---------- helpers ---------- */
-  const signIn = T => T.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000", adult:true});
+  const signIn = T => T.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000"});
   const popOpen = () => { const el = document.getElementById("arisPop"); return !!(el && !el.hidden); };
   /* An open pool the signed-in student is in, with every seat taken. */
   const fullPool = (T, skip) => {

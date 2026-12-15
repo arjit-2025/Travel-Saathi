@@ -1,10 +1,10 @@
 /* ---------- Data ---------- */
 const PLACES = {
-  bidholi:{en:"Bidholi campus", short:"BIDHOLI", kind:"campus", maps:"UPES Bidholi Campus, Dehradun", lat:30.4160, lng:77.9680},
-  kandholi:{en:"Kandoli campus", short:"KANDOLI", kind:"campus", maps:"UPES Kandoli Campus, Dehradun", lat:30.3940, lng:77.9700},
-  isbt:{en:"ISBT Dehradun", short:"ISBT", kind:"hub", maps:"ISBT Dehradun", lat:30.2880, lng:77.9990},
-  rail:{en:"Dehradun railway station", short:"STATION", kind:"hub", maps:"Dehradun Railway Station", lat:30.3157, lng:78.0322},
-  airport:{en:"Jolly Grant Airport", short:"AIRPORT", kind:"hub", maps:"Dehradun Airport, Jolly Grant", lat:30.1897, lng:78.1806}
+  bidholi:{en:"Bidholi campus", kind:"campus", maps:"UPES Bidholi Campus, Dehradun", lat:30.4160, lng:77.9680},
+  kandholi:{en:"Kandoli campus", kind:"campus", maps:"UPES Kandoli Campus, Dehradun", lat:30.3940, lng:77.9700},
+  isbt:{en:"ISBT Dehradun", kind:"hub", maps:"ISBT Dehradun", lat:30.2880, lng:77.9990},
+  rail:{en:"Dehradun railway station", kind:"hub", maps:"Dehradun Railway Station", lat:30.3157, lng:78.0322},
+  airport:{en:"Jolly Grant Airport", kind:"hub", maps:"Dehradun Airport, Jolly Grant", lat:30.1897, lng:78.1806}
 };
 const PLACE_KEYS = ["bidholi","kandholi","isbt","rail","airport"];
 /* A place on the map: {name, addr, lat, lng, key}. key is set only for the five places above. */
@@ -37,9 +37,6 @@ function kmBetween(a, b){
 function near(a, b, km){ return !!a && !!b && kmBetween(a, b) <= (km || timing("matchKm")); }
 /* One meaning of "same route" everywhere (search, popular routes, return trips, and the database's alerts): both ends near. */
 function routeMatches(p, from, to){ return (!from || near(p.from, from)) && (!to || near(p.to, to)); }
-function sameRoute(a, b){ return routeMatches(a, b.from, b.to); }
-function shortName(pl){ return pl.key ? PLACES[pl.key].short : pl.name.toUpperCase().replace(/[^A-Z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 12).trim(); }
-function clip(s, n){ s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 const CABS = {auto:{name:"Auto", seats:3, eg:"Shared auto-rickshaw"}, sedan:{name:"Sedan", seats:4, eg:"Dzire, Etios or similar"}, suv:{name:"SUV", seats:6, eg:"Innova, Ertiga or similar"}};
 const BAGS = {light:"Backpacks only", one:"1 bag each", two:"2+ bags each"};
 /* CO2 estimate: UPES's published approximate road distances (km) and per-vehicle-km factors (kg CO2/km) */
@@ -119,7 +116,7 @@ const pools = [
 
 const state = {
   womenMode:false,
-  find:{from:null, to:null, date:"", cab:"any", slot:"any", women:false, code:""},
+  find:{from:null, to:null, date:"", cab:"any", women:false, code:""},
   ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
   notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false
 };

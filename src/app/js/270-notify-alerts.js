@@ -6,7 +6,7 @@ function openNotify(){
     '<p class="hint" style="margin:0 0 14px">We’ll let you know as soon as someone posts a pool that starts and ends near these places.</p>'+placeFields()+
     '<div class="row2"><div class="field"><label class="flabel" for="nDate">Date</label><input class="inp" type="date" id="nDate" value="'+(F.date||isoDate(new Date()))+'"></div><div class="field"><label class="flabel" for="nSlot">Time of day</label><select class="inp" id="nSlot"><option value="any">Any time</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option><option value="night">Night, 12–6 am</option></select></div></div>'+
     '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="nSet">'+ic("bell",16)+'Set alert</button></div>',
-    b => { $("#nSlot", b).value = F.slot;
+    b => {
       picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
       picker($("#nTo", b), {get:() => al.to, set:pl => { al.to = pl; }}).sync();
       $("#nSet", b).addEventListener("click", () => {

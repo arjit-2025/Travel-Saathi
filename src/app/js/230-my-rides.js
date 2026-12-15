@@ -1,7 +1,7 @@
 /* ---------- My rides ---------- */
 function renderRides(){
   const body = $("#ridesBody");
-  if (!me){ body.innerHTML = emptyState("ticket","Sign in to see your rides","Pools you join or start show up here with their chat, contacts and fare plan.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
+  if (!me){ body.innerHTML = emptyState("Sign in to see your rides","Pools you join or start show up here with their chat, contacts and fare plan.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
   const mine = myPools();
   const active = mine.filter(p=>!isDeparted(p)).sort((a,b)=>a.time-b.time);
   const started = mine.filter(p=>p.host==="me").sort((a,b)=>a.time-b.time);
@@ -9,9 +9,9 @@ function renderRides(){
   const coriders = new Set(); mine.forEach(p => p.members.forEach(m => { if (m!=="me") coriders.add(m); }));
   body.innerHTML =
     '<div class="stats">'+
-      '<div class="stat c-cobalt"><span class="si">'+ic("ticket",20)+'</span><b data-count="'+active.length+'">0</b><small>Active pools</small></div>'+
+      '<div class="stat"><span class="si">'+ic("ticket",20)+'</span><b data-count="'+active.length+'">0</b><small>Active pools</small></div>'+
       '<div class="stat c-gold"><span class="si">'+ic("leaf",20)+'</span><b data-kg="'+mine.reduce((t,x)=>t+myCo2(x),0)+'">0 kg</b><small>CO₂ avoided, your share (est.)</small></div>'+
-      '<div class="stat c-clay"><span class="si">'+ic("users",20)+'</span><b data-count="'+coriders.size+'">0</b><small>Co-riders connected</small></div>'+
+      '<div class="stat"><span class="si">'+ic("users",20)+'</span><b data-count="'+coriders.size+'">0</b><small>Co-riders connected</small></div>'+
       '<div class="stat"><span class="si">'+ic("check",20)+'</span><b data-count="'+history.length+'">0</b><small>Pools completed</small></div>'+
     '</div>'+
     '<div class="tabs" role="tablist">'+[["active","Active and upcoming",active.length],["started","Pools I started",started.length],["history","History",history.length]].map(t =>
@@ -21,7 +21,7 @@ function renderRides(){
   $$("[data-kg]", body).forEach(el => countUpKg(el, +el.dataset.kg));
   const list = state.ridesTab==="active" ? active : state.ridesTab==="started" ? started : history;
   $("#ridesList").innerHTML = list.length ? list.map((p,i)=>rideCard(p,i)).join("") :
-    emptyState("ticket","No rides found in this category","You haven’t joined or started any pools that fit here yet.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Search available pools</a>');
+    emptyState("No rides found in this category","You haven’t joined or started any pools that fit here yet.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Search available pools</a>');
 }
 function rideCard(p, i){
   const past = isDeparted(p), f = free(p), e = ends(p);

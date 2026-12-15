@@ -24,7 +24,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF8133'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='%230A1033' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap">
 <style>
 /* ---------- Design system (home page v37, with app v46): the same tokens as the app ----------
    A sand page with cream cards; deep navy only for words and the chunky outlines with their hard shadows; electric
@@ -35,32 +35,31 @@
 :root{
   color-scheme:light;
   --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:#D9CCBC; --line-2:#C9B9A4;
-  --hard:#0A1033; --cobalt-ink:#1A3BD6; --brand-ink:#A3370A;
+  --hard:#0A1033; --brand-ink:#A3370A;
   --bg-2:#EADCC8; --surface:#FFFBF5; --surface-2:#F4EBDD; --edge:#0A1033;
-  --brand:#FF8133; --brand-hover:#FF9150; --brand-tint:#FFE6D6; --on-brand:#0A1033;
+  --brand:#FF8133; --brand-hover:#FF9150; --on-brand:#0A1033;
   --cobalt:#1F4BFF; --cobalt-hover:#1838CC; --on-cobalt:#FFFFFF;
   --hero:var(--cobalt); --on-hero:#FFFFFF; --ride:var(--brand);
   --sand:#F2E6D6; --cream:#FFFBF5; --navy:#0A1033;
   --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
-  --dark:#1F4BFF; --dark-line:rgba(255,255,255,.26); --on-dark:#FFFFFF; --on-dark-2:#DCE3FF; --on-dark-accent:#FFE2D0;
+  --dark:#1F4BFF; --on-dark:#FFFFFF; --on-dark-2:#DCE3FF; --on-dark-accent:#FFE2D0;
   --map:#EADCC8; --map-grid:rgba(10,16,51,.06); --road:#FFFBF5; --road-edge:rgba(10,16,51,.22);
   --shadow-1:0 1px 2px rgba(10,16,51,.06),0 1px 1px rgba(10,16,51,.04);
   --shadow-2:0 12px 32px -14px rgba(10,16,51,.22),0 2px 6px rgba(10,16,51,.05);
   --shadow-pop:0 30px 70px -24px rgba(10,16,51,.35),0 2px 8px rgba(10,16,51,.06);
   --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
-    --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
+    --hard:#2B3CB0; --brand-ink:#FF9F66;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
-  --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
+  --hard:#2B3CB0; --brand-ink:#FF9F66;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -443,14 +442,14 @@ h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
   .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
   .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
   .story.is-live .story-step.is-active,.sf){
-    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .site-head{border-bottom-color:rgba(242,230,214,.25)}
 }
 :where(:root[data-theme="dark"]) :where(
   .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
   .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
   .story.is-live .story-step.is-active,.sf){
-  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .site-head{border-bottom-color:rgba(242,230,214,.25)}
 
 /* ---------- Motion (only when the visitor hasn't asked for less motion) ---------- */
@@ -512,7 +511,7 @@ h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
         <div class="phone">
           <div class="ph-status"><span>9:41</span><span class="ph-island"></span><span class="ph-sig"><i></i><i></i><i></i></span></div>
           <div class="ph-body">
-            <div class="ph-top"><div><small id="phGreet">Hello,</small><b>Aarav</b></div><span class="ph-av">AR</span></div>
+            <div class="ph-top"><div><small>Hello,</small><b>Aarav</b></div><span class="ph-av">AR</span></div>
             <p class="ph-h">Where are you going?</p>
             <div class="ph-search"><svg class="ic accent" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span><b>Search a destination</b></span></div>
             <div class="ph-next">
@@ -609,7 +608,7 @@ h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
     </div>
   </section>
 
-  <section class="section routes" id="routes" aria-labelledby="routesTitle">
+  <section class="section" id="routes" aria-labelledby="routesTitle">
     <div class="wrap">
       <div class="sec-row">
         <div class="sec-head">
@@ -644,7 +643,7 @@ h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
     </div>
   </section>
 
-  <section class="section faq" id="faq" aria-labelledby="faqTitle">
+  <section class="section" id="faq" aria-labelledby="faqTitle">
     <div class="wrap faq-grid">
       <div>
         <div class="sec-head">

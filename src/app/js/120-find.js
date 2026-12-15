@@ -36,8 +36,8 @@ function renderFind(){
   const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : "";
   $("#findSub").textContent = sub; $("#findSub").hidden = !sub;
   $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
-    needSignIn ? '<div style="grid-column:1/-1">'+emptyState("lock","Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
-    '<div style="grid-column:1/-1">'+emptyState("alert","No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
+    needSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
+    '<div style="grid-column:1/-1">'+emptyState("No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
 ["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));
 // laptops: a click anywhere on the date box opens the calendar (phones open it on their own; a preview frame may refuse)

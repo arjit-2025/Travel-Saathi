@@ -1,5 +1,5 @@
 /* ---------- Live data (Supabase) ---------- */
-const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true, adult:false};
+const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true};
 
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in". */
 function authState(){ return me ? "in" : (LIVE.on && LIVE.uid) ? "needsProfile" : "out"; }

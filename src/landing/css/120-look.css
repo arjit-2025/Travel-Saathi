@@ -41,14 +41,14 @@ h1,h2,h3,.sec-title{font-weight:800;letter-spacing:-.04em;font-stretch:88%}
   .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
   .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
   .story.is-live .story-step.is-active,.sf){
-    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .site-head{border-bottom-color:rgba(242,230,214,.25)}
 }
 :where(:root[data-theme="dark"]) :where(
   .btn-ghost,.chip,.contact-card,.float,.hero-search,.icon-btn,.ph-wrap,.route-card,.story-bubble,.story-num,.story-scene,
   .story-step.is-active,.trust,.av-stack i.gap,.hs-val select option,.ph-card,.ph-search,.ph-tabs,
   .story.is-live .story-step.is-active,.sf){
-  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;color:var(--ink);color-scheme:light}
+  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .site-head{border-bottom-color:rgba(242,230,214,.25)}
 
 /* ---------- Motion (only when the visitor hasn't asked for less motion) ---------- */

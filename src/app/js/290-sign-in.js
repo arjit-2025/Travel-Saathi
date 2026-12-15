@@ -13,7 +13,7 @@ function requireSignIn(fn){
   $("#dlgSignin").showModal(); setTimeout(()=>$("#siEmail").focus(), 40);
 }
 function finishSignIn(profile){
-  me = Object.assign({id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, adult:false}, profile);
+  me = Object.assign({id:"me", phone:"", emergency:null, shareDefault:false, alerts:true}, profile);
   $("#dlgSignin").close();
   toast("Signed in. Welcome, "+me.name.split(" ")[0]+"!");
   renderTop(); renderView(); renderExplore();
@@ -41,9 +41,9 @@ $("#siProfileForm").addEventListener("submit", e => {
   if (!ph){ er2.textContent = $("#siPhone").value.trim() ? "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries." : "Add your mobile number, so co-riders can reach you at the pickup point."; er2.hidden = false; $("#siPhone").focus(); return; }
   if (!$("#siAgree").checked){ er2.textContent = "Confirm you’re 18 or older and agree to the Terms to continue."; er2.hidden = false; return; }
   if (LIVE.on){ liveCreateProfile(n, $("#siCampus").value, $("#siGender").value, ph); return; }
-  finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph, adult:true, agreedAt:new Date()});
+  finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph});
 });
-$("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000", adult:true, agreedAt:new Date()}));
+$("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000"}));
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });

@@ -1,7 +1,7 @@
 /* ---------- Profile ---------- */
 function renderProfile(){
   const body = $("#profileBody");
-  if (!me){ body.innerHTML = emptyState("user","Sign in to see your profile","Your verified UPES account, safety contacts and ride history live here.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
+  if (!me){ body.innerHTML = emptyState("Sign in to see your profile","Your verified UPES account, safety contacts and ride history live here.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
   const mine = myPools();
   const hosted = mine.filter(p=>p.host==="me").length, joined = mine.filter(p=>p.host!=="me").length;
   const coriders = new Set(); mine.forEach(p => p.members.forEach(m => { if (m!=="me") coriders.add(m); }));
@@ -27,8 +27,8 @@ function renderProfile(){
       '<div>'+
         '<div class="stats">'+
           '<div class="stat c-gold"><span class="si">'+ic("leaf",20)+'</span><b data-kg="'+mine.reduce((t,x)=>t+myCo2(x),0)+'">0 kg</b><small>CO₂ avoided (est.)</small></div>'+
-          '<div class="stat c-cobalt"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
-          '<div class="stat c-clay"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
+          '<div class="stat"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
+          '<div class="stat"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
           '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
         '<div id="wrapEntry"></div>'+
         '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
@@ -41,7 +41,7 @@ function renderProfile(){
   const tab = $("#pfTab");
   if (state.profileTab==="history"){
     tab.innerHTML = mine.length ? mine.slice().sort((a,b)=>b.time-a.time).map(p => '<div class="history-item"><div><b>'+esc(routeText(p))+'</b><small>'+fmtDay(p.time)+', '+fmt12(p.time)+', '+(p.host==="me"?"hosted":"joined")+'</small></div><button class="btn btn-ghost btn-sm" type="button" data-act="board" data-id="'+p.id+'">Open</button></div>').join("") :
-      emptyState("inbox","No rides yet","Pools you join or start will show up here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a>').replace('class="empty-state"','class="empty-state" style="border:0"');
+      emptyState("No rides yet","Pools you join or start will show up here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a>').replace('class="empty-state"','class="empty-state" style="border:0"');
   } else {
     tab.innerHTML =
       '<div class="toggle-card pf-theme"><div><b>Appearance</b></div><div class="seg" role="group" aria-label="Appearance">'+

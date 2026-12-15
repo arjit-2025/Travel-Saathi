@@ -25,7 +25,7 @@ function renderExplore(){
   // Six fill two rows on a laptop; phones and tablets show the first four (050-home.css).
   const list = openPools().filter(p => !isMember(p) && free(p) > 0).slice(0, 6);
   $("#exploreGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
-    '<div style="grid-column:1/-1">'+emptyState("inbox","No pools leaving soon","Start one in under a minute, and students going the same way can join you.",'<a class="btn btn-primary btn-sm" href="#start">Start a pool</a>')+'</div>';
+    '<div style="grid-column:1/-1">'+emptyState("No pools leaving soon","Start one in under a minute, and students going the same way can join you.",'<a class="btn btn-primary btn-sm" href="#start">Start a pool</a>')+'</div>';
 }
 document.addEventListener("click", function(e){
   if (e.target.closest("[data-home-search]")){ setTimeout(() => { const to = $("#fTo"); if (to) to.focus(); }, 120); return; }

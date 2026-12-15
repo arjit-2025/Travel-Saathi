@@ -22,17 +22,17 @@
   --yellow:#CA8A04; --yellow-tint:#FEF9C3; --yellow-ink:#854D0E;
   --rose:#DB2777; --rose-tint:#FCE7F3; --rose-ink:#9D174D;
   --red:#DC2626; --red-tint:#FEE2E2; --red-ink:#991B1B;
-  --dark:#1F4BFF; --dark-2:#1838CC; --on-dark:#FFFFFF; --on-dark-2:#DCE3FF;
+  --dark:#1F4BFF; --on-dark:#FFFFFF; --on-dark-2:#DCE3FF;
   --shadow-1:0 1px 2px rgba(10,16,51,.06),0 1px 1px rgba(10,16,51,.04);
   --shadow-2:0 12px 32px -14px rgba(10,16,51,.22),0 2px 6px rgba(10,16,51,.05);
   --shadow-pop:0 24px 60px -18px rgba(10,16,51,.32),0 2px 8px rgba(10,16,51,.06);
-  --r-sm:10px; --r:14px; --r-lg:20px;
+  --r:14px; --r-lg:20px;
   /* page edges: .wrap's side space and .view's top space, which the cobalt panels reach past on phones */
   --gutter:clamp(16px,4vw,40px); --view-top:clamp(20px,3vw,36px);
   --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   /* names that older code still uses inline */
-  --sky:var(--brand-ink); --signal:var(--brand); --ok:var(--green-ink); --danger:var(--red);
+  --sky:var(--brand-ink); --signal:var(--brand);
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);

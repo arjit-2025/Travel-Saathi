@@ -7,32 +7,31 @@
 :root{
   color-scheme:light;
   --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:#D9CCBC; --line-2:#C9B9A4;
-  --hard:#0A1033; --cobalt-ink:#1A3BD6; --brand-ink:#A3370A;
+  --hard:#0A1033; --brand-ink:#A3370A;
   --bg-2:#EADCC8; --surface:#FFFBF5; --surface-2:#F4EBDD; --edge:#0A1033;
-  --brand:#FF8133; --brand-hover:#FF9150; --brand-tint:#FFE6D6; --on-brand:#0A1033;
+  --brand:#FF8133; --brand-hover:#FF9150; --on-brand:#0A1033;
   --cobalt:#1F4BFF; --cobalt-hover:#1838CC; --on-cobalt:#FFFFFF;
   --hero:var(--cobalt); --on-hero:#FFFFFF; --ride:var(--brand);
   --sand:#F2E6D6; --cream:#FFFBF5; --navy:#0A1033;
   --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
-  --dark:#1F4BFF; --dark-line:rgba(255,255,255,.26); --on-dark:#FFFFFF; --on-dark-2:#DCE3FF; --on-dark-accent:#FFE2D0;
+  --dark:#1F4BFF; --on-dark:#FFFFFF; --on-dark-2:#DCE3FF; --on-dark-accent:#FFE2D0;
   --map:#EADCC8; --map-grid:rgba(10,16,51,.06); --road:#FFFBF5; --road-edge:rgba(10,16,51,.22);
   --shadow-1:0 1px 2px rgba(10,16,51,.06),0 1px 1px rgba(10,16,51,.04);
   --shadow-2:0 12px 32px -14px rgba(10,16,51,.22),0 2px 6px rgba(10,16,51,.05);
   --shadow-pop:0 30px 70px -24px rgba(10,16,51,.35),0 2px 8px rgba(10,16,51,.06);
   --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
-    --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
+    --hard:#2B3CB0; --brand-ink:#FF9F66;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#070B24; --ink:#F2E6D6; --ink-2:#D9DEF5; --ink-3:#B4BCE0; --line:rgba(242,230,214,.18); --line-2:rgba(242,230,214,.3);
-  --hard:#2B3CB0; --cobalt-ink:#A9B8FF; --brand-ink:#FF9F66;
+  --hard:#2B3CB0; --brand-ink:#FF9F66;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}

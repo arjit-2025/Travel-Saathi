@@ -41,6 +41,6 @@ function poolCard(p, opts){
 /* "Left 5 min ago" keeps up with the clock: the minute timer (990-boot) moves these words along
    instead of redrawing whole pages (v39). */
 function tickLeftWords(){ $$("[data-left]").forEach(el => { el.textContent = "Left " + ago(new Date(+el.dataset.left)); }); }
-function emptyState(icon, title, text, buttons){
+function emptyState(title, text, buttons){
   return '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async"><h3>'+title+'</h3><p>'+text+'</p><div class="cta-row">'+(buttons||"")+'</div></div>';
 }

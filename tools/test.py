@@ -240,7 +240,7 @@ def landing_checks(b, folder, wanted):
 
 
 SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"woman", '
-           'phone:"+91 90000 00000", adult:true}); 1')
+           'phone:"+91 90000 00000"}); 1')
 
 
 def screenshots(b, folder):

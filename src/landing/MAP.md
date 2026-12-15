@@ -13,7 +13,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 50 | weak on purpose (:where): the dark-mode list in 120-look must be able to give a light box that is a link its navy words |
+| css/000-tokens-base.css | 49 | weak on purpose (:where): the dark-mode list in 120-look must be able to give a light box that is a link its navy words |
 | css/010-header.css | 12 | Header |
 | css/020-buttons.css | 18 | Buttons, chips and small labels |
 | css/030-hero.css | 31 | Hero: the headline, a real search and the app on a phone; The cobalt panel (v37), as at the top of the app: outlined in navy with a hard shadow, white words |

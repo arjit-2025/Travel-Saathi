@@ -31,8 +31,8 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 
 /* buttons, chips, fields: outlined, with hard shadows that press in. Orange buttons carry navy writing (7.4 to 1). */
 .btn{border:2px solid var(--edge);font-weight:700;transition:transform .12s ease,box-shadow .12s ease,background-color .15s}
-.btn-primary,.btn-find,.btn-cobalt{background:var(--brand);color:var(--on-brand);box-shadow:3px 3px 0 var(--hard)}
-.btn-primary:hover,.btn-find:hover,.btn-cobalt:hover{background:var(--brand-hover)}
+.btn-primary,.btn-find{background:var(--brand);color:var(--on-brand);box-shadow:3px 3px 0 var(--hard)}
+.btn-primary:hover,.btn-find:hover{background:var(--brand-hover)}
 .btn-ghost{background:var(--surface);border-color:var(--edge);box-shadow:3px 3px 0 var(--hard)}
 .btn-soft{background:var(--surface-2);border-color:var(--edge)}
 .btn:hover{transform:translate(-1px,-1px)}
@@ -79,9 +79,9 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
-  .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
-  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seat-gap,.seg button[aria-pressed="true"],
-  .share-preview,.si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
+  .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
+  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
+  .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
   .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified){
     --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
@@ -91,9 +91,9 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
   .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
-  .officer,.pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
-  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seat-gap,.seg button[aria-pressed="true"],
-  .share-preview,.si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
+  .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
+  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
+  .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
   .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified){
   --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}

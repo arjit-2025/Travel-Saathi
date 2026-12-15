@@ -37,7 +37,7 @@
   <div class="wrap topbar-row">
     <a class="brand" href="#explore" aria-label="Travel Saathi, go to Explore">
       <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#0A1033" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span class="wordmark">Travel <span class="wm-pop">Saathi</span></span>
+      <span>Travel <span class="wm-pop">Saathi</span></span>
     </a>
     <nav class="nav" aria-label="Main" id="topNav"></nav>
     <div class="top-end">
@@ -54,7 +54,7 @@
 
 <div class="demo-note" data-demo><div class="wrap"><p>Demo version: pools, people and chats are samples, and sign-in is simulated.</p></div></div>
 <div class="demo-note net-note" id="netNote" role="status" hidden><div class="wrap"><p></p></div></div>
-<main id="app">
+<main>
   <div class="wrap">
     <!-- EXPLORE -->
     <section class="view" data-view="explore" aria-labelledby="exploreTitle">
@@ -75,7 +75,7 @@
             <button class="qchip" type="button" data-qroute="airport>any">From the airport</button>
           </div>
         </div>
-        <aside class="home-side" id="homeSide" aria-label="Your next ride"></aside>
+        <aside id="homeSide" aria-label="Your next ride"></aside>
       </div>
 
       <div class="sec-head">
@@ -87,7 +87,7 @@
 
     <!-- FIND -->
     <section class="view" data-view="find" hidden aria-labelledby="findTitle">
-      <div class="search-panel on-panel">
+      <div class="search-panel">
         <h1 class="page-title" id="findTitle" tabindex="-1">Find a pool</h1>
         <div class="route-box">
           <div class="rb-field"><label class="rb-label" for="fFrom">From</label><div class="pp"><input class="inp" id="fFrom" placeholder="Anywhere" maxlength="120"></div></div>
@@ -119,7 +119,7 @@
             <h2 class="fs-title" data-ic="pin">Route</h2>
             <div class="route-pick">
               <div><label class="flabel" for="sFrom">Pickup</label><div class="pp"><input class="inp" id="sFrom" placeholder="Search a place" maxlength="120"></div><div class="pp-addr" id="sFromAddr"></div></div>
-              <button class="swap-btn light" type="button" id="sSwap" aria-label="Swap pickup and drop-off"></button>
+              <button class="swap-btn" type="button" id="sSwap" aria-label="Swap pickup and drop-off"></button>
               <div><label class="flabel" for="sTo">Drop-off</label><div class="pp"><input class="inp" id="sTo" placeholder="Search a place" maxlength="120"></div><div class="pp-addr" id="sToAddr"></div></div>
             </div>
             <div id="sMapBox" hidden><div class="map" id="sMap"></div></div>
@@ -129,9 +129,9 @@
             <h2 class="fs-title" data-ic="clock">Schedule</h2>
             <div class="row2">
               <div class="field"><label class="flabel" for="sDate">Date</label><input class="inp" type="date" id="sDate"></div>
-              <div class="field"><label class="flabel" for="sTime" id="sTimeLbl">Departure time</label><input class="inp" type="time" id="sTime"></div>
+              <div class="field"><label class="flabel" for="sTime">Departure time</label><input class="inp" type="time" id="sTime"></div>
             </div>
-            <div class="field" id="sTripField"><label class="flabel" for="sTrip">Train, bus or flight number (optional)</label><input class="inp" id="sTrip" maxlength="20" placeholder="e.g. 6E 2134 or 12017"><p class="hint trip-match" id="sTripMatch" hidden></p></div>
+            <div class="field"><label class="flabel" for="sTrip">Train, bus or flight number (optional)</label><input class="inp" id="sTrip" maxlength="20" placeholder="e.g. 6E 2134 or 12017"><p class="hint trip-match" id="sTripMatch" hidden></p></div>
           </div>
           <div class="fs">
             <h2 class="fs-title" data-ic="car">Cab and fare</h2>

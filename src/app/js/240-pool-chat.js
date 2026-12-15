@@ -7,9 +7,9 @@ function currentBoardPool(){
 }
 function renderBoardView(){
   const body = $("#boardBody");
-  if (!me){ body.innerHTML = emptyState("chat","Sign in to use pool chat","Each pool you join gets a private group chat with contacts, a fare plan and safety tools.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
+  if (!me){ body.innerHTML = emptyState("Sign in to use pool chat","Each pool you join gets a private group chat with contacts, a fare plan and safety tools.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
   const p = currentBoardPool();
-  if (!p){ body.innerHTML = emptyState("inbox","No pools to coordinate yet","Join a pool or start one, and its private chat appears here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a><a class="btn btn-ghost btn-sm" href="#start">Start a pool</a>'); return; }
+  if (!p){ body.innerHTML = emptyState("No pools to coordinate yet","Join a pool or start one, and its private chat appears here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a><a class="btn btn-ghost btn-sm" href="#start">Start a pool</a>'); return; }
   if (state.boardTab === "chat"){ p.unread = 0; markRead(p); }
   const mine = myPools().sort((a,b)=>a.time-b.time);
   const e = ends(p), f = free(p), past = isDeparted(p);

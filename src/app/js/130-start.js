@@ -27,7 +27,7 @@ function renderPreview(){
   const d = readStart();
   const tm = $("#sTripMatch"), hits = (d.code && d.code.length>=3) ? openPools().filter(x => x.code===d.code) : [];
   if (hits.length){ tm.hidden = false; tm.innerHTML = "<b>"+hits.length+(hits.length===1?" pool is":" pools are")+" already on "+esc($("#sTrip").value.trim().toUpperCase())+".</b> Join instead of starting a new one? <button class=\"link-btn\" type=\"button\" data-act=\"seeCode\">See "+(hits.length===1?"it":"them")+"</button>"; } else tm.hidden = true;
-  if (!d.from || !d.to){ $("#startPreview").innerHTML = emptyState("pin","Pick a pickup and drop-off","Search an address, or pick a common place from the list.",""); return; }
+  if (!d.from || !d.to){ $("#startPreview").innerHTML = emptyState("Pick a pickup and drop-off","Search an address, or pick a common place from the list.",""); return; }
   const p = {id:"preview", host: me?"me":"u0", members:[me?"me":"u0"], from:d.from, to:d.to, time:d.time||new Date(Date.now()+7200000), cab:d.cab, fare:d.fare, bags:d.bags, note:d.note, women:d.women, stops:d.stops, arrival:d.arrival};
   if (!me) users.u0 = users.u0 || {name:"You", gender:"other", hosted:0};
   $("#startPreview").innerHTML = poolCard(p, {preview:true});
