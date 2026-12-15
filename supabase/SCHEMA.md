@@ -84,6 +84,9 @@ Row security: on. Rules: "Students send reports" (insert, authenticated)
 Columns: `user_id` uuid, `pool_id` uuid, `departs_at` timestamptz, `from_name` text, `to_name` text, `from_lat` double precision, `from_lng` double precision, `to_lat` double precision, `to_lng` double precision, `cab` text, `riders` integer, `fare` integer, `was_host` boolean, `women_only` boolean, `saved_at` timestamptz
 Row security: on. No rules: only functions reach it.
 
+### `private.admins` (made in update 15)
+Columns: `user_id` uuid, `added_at` timestamptz
+
 ### `private.email_worker` (made in update 8 · changed in update 9)
 Columns: `id` boolean, `secret` text, `url` text, `joins_since` timestamptz, `worker_version` integer
 
@@ -93,6 +96,9 @@ Columns: `user_id` uuid, `pool_id` uuid, `at` timestamptz
 ### `private.push_keys` (made in update 10)
 Columns: `id` boolean, `public_key` text, `private_jwk` jsonb, `created_at` timestamptz
 
+### `private.suspensions` (made in update 15)
+Columns: `user_id` uuid, `since` timestamptz
+
 ## Functions
 
 Who can call (with the site's public key): **anyone** (also signed-out visitors), **signed-in students**, **server only** (timers, Edge Functions, other database code) or **trigger only**. Functions that run as owner still check inside who is asking (for example `auth.uid()`).
@@ -101,6 +107,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | --- | --- | --- | --- | --- |
 | `public.accept_fare_plan(p_pool uuid, p_version integer)` → void | signed-in students | yes |  | update 2 |
 | `public.add_host_as_member()` → trigger | trigger only | yes | The person who starts a pool is its first member. | setup |
+| `public.admin_email(p_user uuid)` → text | signed-in students | yes | One student's email, only when the site owner taps Copy email. | update 15 |
+| `public.admin_overview()` → jsonb | signed-in students | yes | The numbers at the top, the weekly chart, popular routes and the health check. | update 15 |
+| `public.admin_pools(p_tab text, p_search text)` → jsonb | signed-in students | yes | Every pool with its host and riders: 'up' = coming up, anything else = past and cancelled. Pools are deleted 30 days after the trip; older ones come from the ride history (kept 400 days). | update 15 |
+| `public.admin_remove_pool(p_pool uuid, p_reason text)` → void | signed-in students | yes | Remove a pool that breaks the rules. Its riders, the host too, get a notice (on_pool_cancelled). | update 15 |
+| `public.admin_reports(p_status text)` → jsonb | signed-in students | yes | Reports with one status ('new', 'reviewed' or 'resolved'), newest first. | update 15 |
+| `public.admin_set_report(p_id bigint, p_status text, p_note text)` → void | signed-in students | yes | Mark a report reviewed or resolved (or new again), and keep a note on it. | update 15 |
+| `public.admin_students(p_search text)` → jsonb | signed-in students | yes | Students: suspended ones first, then those with the most reports, then the newest. Search by name or email. | update 15 |
+| `public.admin_suspend(p_user uuid, p_on boolean)` → void | signed-in students | yes | Suspend a student, or lift it. | update 15 |
 | `public.app_settings()` → jsonb | anyone | no | Every limit, in one place (same as update 8, plus the five limits against flooding). | update 14 |
 | `public.archive_departed_rides()` → integer | server only | yes | Keep each saved ride in step with its pool until the pool is deleted | update 13 |
 | `public.before_alert()` → trigger | trigger only | yes | Limit, expiry, and filling in alerts set by an older copy of the app. | update 7 |
@@ -108,7 +122,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.check_join()` → trigger | trigger only | yes | The join check from the setup file, plus: nobody joins a pool where they and a member have blocked each other. | update 2 |
 | `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up keeps the history before deleting old pools (same as update 5, plus the first and last lines) | update 12 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Creates a person's profile after they sign in. Only UPES student emails are accepted. | setup |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 14 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 15 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | Same as update 9, with the retry rules, and reminders now say whose they are (so a failed one can be put back). | update 11 |
@@ -117,6 +131,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.guard_member_delete()` → trigger | trigger only | yes | Hosts cancel instead of leaving | update 3 |
 | `public.guard_pool_update()` → trigger | trigger only | no | Cancelled pools stay cancelled (same as update 1) | update 2 |
 | `public.hook_before_user_created(event jsonb)` → jsonb | server only | no | Optional sign-up check: refuses accounts for emails that aren't UPES student emails, so nobody can use your site to send codes to other people. Switch it on in Supabase: Authentication > Auth Hooks > "Before User… | update 7 |
+| `public.is_admin()` → boolean | signed-in students | yes | Is the person asking on the admin list? False for everyone else, and for visitors. The app asks this to show the Admin card. | update 15 |
 | `public.is_pool_member(p_pool uuid)` → boolean | anyone | yes | Helper functions | setup |
 | `public.is_student()` → boolean | signed-in students | yes | Only students who finished sign-up (they have a profile) can see other students' names. Before this, anyone who signed in with any email could. | update 7 |
 | `public.is_woman()` → boolean | anyone | yes |  | setup |
@@ -131,7 +146,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.on_fare_plan()` → trigger | trigger only | yes | Someone proposed a fare plan (same as update 5), at most one notice per co-rider every planNoticeMinutes. | update 14 |
 | `public.on_member_added()` → trigger | trigger only | yes | Someone joined your pool (same as update 5), but leaving and rejoining sends no new notice. | update 14 |
 | `public.on_member_removed()` → trigger | trigger only | yes | Someone left your pool, or you were removed from one (same as update 5), but leaving again after rejoining sends no new notice. | update 14 |
-| `public.on_pool_cancelled()` → trigger | trigger only | yes | The host cancelled a pool you were in. | update 5 |
+| `public.on_pool_cancelled()` → trigger | trigger only | yes | The host cancelled a pool you were in (same as update 5), or the site owner removed it (admin_remove_pool). | update 15 |
 | `public.on_pool_posted()` → trigger | trigger only | yes | A new pool that starts and ends near an alert's places: tell that student (same as update 7), at most maxAlertNoticesPerDay times a day. | update 14 |
 | `public.place_lat(p text)` → double precision | anyone | no | Approximate map points of the old fixed places. | update 7 |
 | `public.place_lng(p text)` → double precision | anyone | no |  | update 7 |
@@ -149,6 +164,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.push_report(p_secret text, p_retry bigint[], p_gone text[], p_failed text[], p_ok text[])` → void | server only | yes | The push function reports back after sending: p_retry notices where no phone got it because of a temporary problem p_gone phones the push service says no longer exist p_failed phones that refused this time (forgotten… | update 11 |
 | `public.push_retry()` → void | server only | yes | The every-minute backup also wakes the push function for retries. | update 11 |
 | `public.refresh_members_count()` → trigger | trigger only | yes | Keeps pools.members_count correct. | setup |
+| `public.refuse_suspended()` → trigger | trigger only | yes | Suspended students can't start or join pools or write in pool chats | update 15 |
 | `public.rejoined_recently(p_user uuid, p_pool uuid)` → boolean | server only | yes | Did this student already join this pool within rejoinQuietHours? (The join being made now is already in the log.) | update 14 |
 | `public.remove_push_subscription(p_endpoint text)` → void | signed-in students | yes | Turn off notifications for this device. | update 10 |
 | `public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)` → void | signed-in students | yes | Turn on notifications for this device (or move this device to whoever is signed in now). Up to 5 devices per student; the oldest is dropped. | update 10 |
@@ -165,6 +181,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `blocks_remove_from_hosted` | `public.blocks` | after insert | `public.on_block` | update 5 |
 | `fare_plans_notify` | `public.fare_plans` | after insert or update | `public.on_fare_plan` | update 5 |
 | `messages_limit` | `public.messages` | before insert | `public.limit_messages` | update 7 |
+| `messages_refuse_suspended` | `public.messages` | before insert | `public.refuse_suspended` | update 15 |
 | `notifications_push_kick` | `public.notifications` | after insert | `public.push_kick` | update 10 |
 | `pool_alerts_before_insert` | `public.pool_alerts` | before insert | `public.before_alert` | update 5 |
 | `pool_members_check_join` | `public.pool_members` | before insert | `public.check_join` | setup |
@@ -173,12 +190,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `pool_members_notify_added` | `public.pool_members` | after insert | `public.on_member_added` | update 5 |
 | `pool_members_notify_removed` | `public.pool_members` | after delete | `public.on_member_removed` | update 5 |
 | `pool_members_refresh_count` | `public.pool_members` | after insert or delete | `public.refresh_members_count` | setup |
+| `pool_members_refuse_suspended` | `public.pool_members` | before insert | `public.refuse_suspended` | update 15 |
 | `pools_add_host` | `public.pools` | after insert | `public.add_host_as_member` | setup |
 | `pools_fill_route` | `public.pools` | before insert | `public.pools_fill_route` | update 7 |
 | `pools_guard_update` | `public.pools` | before update | `public.guard_pool_update` | update 2 |
 | `pools_limit_per_day` | `public.pools` | before insert | `public.limit_pools` | update 14 |
 | `pools_notify_alerts` | `public.pools` | after insert | `public.on_pool_posted` | update 5 |
 | `pools_notify_cancelled` | `public.pools` | after update | `public.on_pool_cancelled` | update 5 |
+| `pools_refuse_suspended` | `public.pools` | before insert | `public.refuse_suspended` | update 15 |
 | `profile_private_guard_gender` | `public.profile_private` | before update | `public.guard_gender_change` | update 5 |
 | `reports_limit` | `public.reports` | before insert | `public.limit_reports` | update 7 |
 | `reports_stamp_review` | `public.reports` | before update | `public.stamp_report_review` | update 3 |

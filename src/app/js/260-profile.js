@@ -16,7 +16,7 @@ function renderProfile(){
     '<dl class="kv"><dt>Campus</dt><dd>'+PLACES[me.campus].en+'</dd><dt>Email</dt><dd>'+esc(me.email)+'</dd><dt>Phone</dt><dd>'+(me.phone?esc(me.phone):'<span style="color:var(--ink-2)">Not added</span>')+'</dd><dt>Gender</dt><dd>'+genderTxt+'</dd><dt>Age</dt><dd>18+ confirmed</dd><dt>Emergency contact</dt><dd>'+(me.emergency?esc(me.emergency.name):'<span style="color:var(--ink-2)">Not added</span>')+'</dd></dl>'+
     '<button class="btn btn-ghost btn-sm btn-block" type="button" id="pfEdit">'+ic("edit",15)+'Edit profile</button>'+
     '<button class="btn btn-soft btn-sm btn-block pf-signout" type="button" id="pfSignOut">'+ic("logout",15)+'Sign out</button>';
-  body.innerHTML =
+  body.innerHTML = (adminAllowed() ? adminCardHTML() : '')+
     '<div class="profile-layout">'+
       '<div>'+
         '<div class="panel"><div class="pf-top">'+avatar("me","lg")+'<div><h2>'+esc(me.name)+'</h2><span class="verified">'+ic("check",13)+'Verified UPES student</span></div></div>'+left+'</div>'+

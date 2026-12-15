@@ -55,6 +55,8 @@ flowchart LR
 
 **Visitors.** Signed-out visitors read the board through `visitor_pools()` (update 14): the same pools without exact addresses, notes, train or flight numbers or hosts, and with map points rounded to about 1 km. Signed-in students read the `pools` table. Pool cards check `me` before showing those details, so demo previews look the same as the live site.
 
+**Admin page.** `#admin` (`350-admin`, `485-live-admin`, update 15) is only for the site owner. Signed in as usual, the app asks `is_admin()`; for an admin, Profile shows an Admin card. The page shows numbers for the last 7 days, reports to check, every pool with its host and riders (coming up from `pools`, past ones also from `ride_history`), students, and a health check. Every number and button calls an `admin_*` function that checks the private admin list first, so anyone else who opens the page gets "This page is for the site owner" and nothing more. The owner can mark reports, keep notes, copy a student’s email, remove a pool (its riders get a notice) and suspend a student (who then can’t start or join pools or write in chats). It never shows pool chats, phone numbers or emergency contacts. The demo shows made-up examples.
+
 **Staying up to date.** The app listens to Supabase Realtime for changes to pools, messages, fare plans and notifications, and reloads the board shortly after. Pool members aren't watched: Supabase sends every deleted row's key to everyone listening, and a pool's member count changes anyway. It also refreshes every 45 seconds (every 15 if the live connection drops) and whenever the tab comes back into view.
 
 ## Notifications
@@ -76,7 +78,7 @@ flowchart LR
 ## Security
 
 - Sign-in uses one-time codes sent to UPES student emails only, checked in the app and in the database. Once a site key is set (`TURNSTILE_SITE_KEY`), each code request also carries a Cloudflare Turnstile token, which Supabase checks when CAPTCHA protection is on (`415-live-botcheck`).
-- Row-level security on every table, and private data only through functions that check who is asking.
+- Row-level security on every table, and private data only through functions that check who is asking. The admin page’s functions all check the private admin list (`is_admin()`), which only the owner can change, in Supabase.
 - Security headers in [`site/vercel.json`](../site/vercel.json): a content security policy that allows only the services above, no framing, no sniffing.
 
 ## Checks

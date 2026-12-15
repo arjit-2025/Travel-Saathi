@@ -82,7 +82,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never){
     --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
@@ -94,7 +94,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never){
   --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 

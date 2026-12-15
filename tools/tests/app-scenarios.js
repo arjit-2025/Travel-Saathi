@@ -237,6 +237,95 @@
     R.opensItsPage = T.state.view === "rides" && document.getElementById("bellMenu").hidden;
     R.markedRead = T.state.notifs[0].read === true;
   };
+  /* The admin page in the demo (v51): the Profile card, the six parts, and its buttons working on made-up examples. */
+  S.adminDemo = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(300);
+    const card = document.querySelector(".adm-entry");
+    R.cardInProfile = !!card; if (!card) return;
+    card.click(); await h.wait(500);
+    R.opensAdmin = T.state.view === "admin" && !document.getElementById("admOnly").hidden;
+    R.sixParts = document.querySelectorAll("#admGlance .stat").length === 4 && document.querySelectorAll("#admReportList .adm-report").length === 2 &&
+      document.querySelectorAll("#admHealthList li").length === 6 && document.querySelectorAll("#admChart .adm-chart div").length === 8 &&
+      !!document.querySelector("#admPopular .adm-bar") && document.querySelectorAll("#admStudentRows .adm-person").length > 3;
+    R.saysExamples = !!document.querySelector(".adm-sample");
+    const pool = document.querySelector("#admPoolRows .adm-pool");
+    R.poolWithHostAndRiders = !!pool && !!pool.querySelector(".adm-riders li.host") && /Hosted by/.test(pool.textContent);
+    document.querySelector('[data-adm="ptab"][data-v="past"]').click(); await h.wait(300);
+    R.pastPools = /Left with|Cancelled/.test(document.getElementById("admPoolRows").textContent) && !!document.querySelector(".adm-keep");
+    const q = document.getElementById("admStudentQ"); q.value = "Kabir"; q.dispatchEvent(new Event("input", {bubbles:true})); await h.wait(500);
+    const rows = document.querySelectorAll("#admStudentRows .adm-person");
+    R.studentSearch = rows.length === 1 && /Kabir/.test(rows[0].textContent);
+    document.querySelector('[data-adm="status"][data-v="reviewed"]').click(); await h.wait(400);
+    R.markReviewed = document.querySelectorAll("#admReportList .adm-report").length === 1;
+    document.querySelector('[data-adm="ptab"][data-v="up"]').click(); await h.wait(300);
+    const rm = document.querySelector('#admPoolRows [data-adm="remove"]'), id = rm && rm.dataset.id;
+    if (rm){ rm.click(); await h.wait(200); document.getElementById("admRemoveGo").click(); await h.wait(400); }
+    R.removePool = !!id && T.findPool(id).cancelled === true && !document.querySelector('#admPoolRows [data-id="'+id+'"]');
+  };
+  /* Only the site owner (v51): visitors and other students get "This page is for the site owner", no Admin card, and the
+     page never asks the database for admin data. Before update 15 the app doesn't even ask whether you're an admin. */
+  S.adminOwnerOnly = async (T, R, h) => {
+    T.go("admin"); await h.wait(300);
+    R.visitorSeesOwnerOnly = /This page is for the site owner/.test(document.getElementById("adminBody").textContent) && document.getElementById("admOnly").hidden;
+    const asked = [];
+    const sb = {rpc(fn){ asked.push(fn); return Promise.resolve({data:fn === "is_admin" ? false : null, error:null}); },
+                from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
+                        then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
+    T.LIVE.on = true; T.LIVE.uid = "student-1"; T.LIVE.sb = sb; T.LIVE.features = {version:14};
+    signIn(T); await T.liveAdminCheck();
+    R.noCheckBeforeUpdate = asked.length === 0 && T.state.isAdmin === false;
+    T.LIVE.features = {version:15, admin:true};
+    await T.liveAdminCheck();
+    R.studentIsNotAdmin = asked.join() === "is_admin" && T.state.isAdmin === false;
+    T.go("profile"); await h.wait(300);
+    R.noCardForStudent = !document.querySelector(".adm-entry");
+    T.go("admin"); await h.wait(400);
+    R.studentSeesOwnerOnly = /This page is for the site owner/.test(document.getElementById("adminBody").textContent);
+    R.noAdminCalls = !asked.some(fn => /^admin_/.test(fn));
+    R.asked = asked.join(", ");
+  };
+  /* The live admin page (v51) with a pretend database: what it shows, that students' words are shown as text, and that
+     each button calls the right database function. */
+  S.adminLive = async (T, R, h) => {
+    const now = Date.now(), iso = ms => new Date(now + ms).toISOString(), calls = [];
+    const data = {
+      is_admin:true,
+      admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
+        weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
+        routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:15}},
+      admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
+        about_name:"Kabir <N>", about_suspended:false, reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
+        departs_at:iso(-3600000), nth:2}],
+      admin_pools:[{id:"p-1", departs_at:iso(86400000), created_at:iso(-86400000), from_name:"Bidholi campus", to_name:"ISBT Dehradun", seats:4,
+        riders_count:2, women_only:false, cancelled:false, archived:false, host:"s-2", reports:0,
+        riders:[{id:"s-2", name:"Riya S.", joined:iso(-86400000), host:true}, {id:"s-1", name:"Kabir N.", joined:iso(-3600000), host:false}]}],
+      admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, suspended_since:null}]
+    };
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:15, admin:true};
+    T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); },
+                 from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
+                         then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
+    signIn(T); await T.liveAdminCheck();
+    T.go("admin"); await h.wait(600);
+    const body = document.getElementById("adminBody");
+    R.numbers = document.querySelector("#admGlance .stat b").textContent === "120" && /1 open|3 open/.test(document.getElementById("admGlance").textContent);
+    const rep = document.querySelector("#admReportList .adm-report");
+    R.wordsShownAsText = !!rep && /Kabir <N>/.test(rep.textContent) && /<b>We<\/b> waited/.test(rep.textContent) && !rep.querySelector("blockquote b");
+    R.repeatReport = !!rep && /2nd report in 30 days about Kabir/.test(rep.textContent);
+    const riders = [...document.querySelectorAll("#admPoolRows .adm-riders li")].map(li => li.textContent);
+    R.hostThenRiders = riders.length === 2 && /Riya S\..*host/.test(riders[0]) && /Kabir N\..*joined/.test(riders[1]);
+    R.health = document.querySelectorAll("#admHealthList .adm-dot.ok").length === 5;
+    rep.querySelector('[data-adm="status"][data-v="reviewed"]').click(); await h.wait(300);
+    R.markReviewedCalls = calls.some(c => c[0] === "admin_set_report" && c[1].p_id === 7 && c[1].p_status === "reviewed" && c[1].p_note === null);
+    document.querySelector('#admPoolRows [data-adm="remove"]').click(); await h.wait(200);
+    document.getElementById("admRemoveWhy").value = "Fake pool"; document.getElementById("admRemoveGo").click(); await h.wait(300);
+    R.removeCalls = calls.some(c => c[0] === "admin_remove_pool" && c[1].p_pool === "p-1" && c[1].p_reason === "Fake pool");
+    document.querySelector('#admStudentRows [data-adm="suspend"]').click(); await h.wait(200);
+    document.getElementById("admSuspendGo").click(); await h.wait(300);
+    R.suspendCalls = calls.some(c => c[0] === "admin_suspend" && c[1].p_user === "s-1" && c[1].p_on === true);
+    R.noChatOrPhone = !calls.some(c => /message|phone|contact/i.test(c[0])) && !/\+91/.test(body.textContent);
+  };
   /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
   S.findDays = async (T, R, h) => {
     T.go("find"); await h.wait(300);
@@ -386,8 +475,8 @@
     for (const theme of ["light", "dark"]){
       document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
       const found = [];
-      for (const v of ["explore", "find", "start", "rides", "board", "profile"]){
-        T.go(v); await h.wait(250);
+      for (const v of ["explore", "find", "start", "rides", "board", "profile", "admin"]){
+        T.go(v); await h.wait(v === "admin" ? 500 : 250);
         window.__readable(document.body).forEach(x => found.push(v + ": " + x));
       }
       R[theme] = found.length === 0;

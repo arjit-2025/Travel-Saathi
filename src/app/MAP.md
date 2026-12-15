@@ -13,7 +13,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/040-toasts.js | 38 | toast, burst, burstCenter, countUp, countUpKg |
 | js/050-notifications.js | 59 | notify, readKey, readMap, markRead, bellItems, renderBell |
 | js/060-topbar-nav.js | 27 | renderTop; vars: NAV |
-| js/070-router.js | 34 | go, route, show, renderView; vars: VIEWS |
+| js/070-router.js | 35 | go, route, show, renderView; vars: VIEWS |
 | js/080-pool-card.js | 46 | poolCard, tickLeftWords, emptyState |
 | js/090-explore.js | 33 | greeting, renderHomeSide, renderExplore |
 | js/110-places-maps.js | 232 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, SMAP |
@@ -39,6 +39,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
+| js/350-admin.js | 305 | adminAllowed, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, ADM_PARTS, ADM_DOW |
 | js/400-live-state.js | 85 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
 | js/410-live-signin.js | 119 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
@@ -49,7 +50,8 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/460-live-actions.js | 49 | livePublish, liveJoin, liveLeave, liveSend |
 | js/470-live-blocking.js | 23 | liveBlock, liveUnblock |
 | js/480-live-settings.js | 12 | liveSavePrefs, liveReport |
-| js/490-live-startup.js | 42 | initLive |
+| js/485-live-admin.js | 15 | liveAdminCheck, liveAdminCall |
+| js/490-live-startup.js | 43 | initLive |
 | js/990-boot.js | 15 | ; vars: lastOpen, lastDay |
 
 ## css
@@ -71,5 +73,6 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/120-dialogs.css | 52 | Dialogs; The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure; CO2 method |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
 | css/150-wrapped.css | 40 | Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose |
+| css/155-admin.css | 98 | Admin page (v51), only for the site owner; All pools: host and riders |
 | css/160-toasts.css | 14 | Toasts, confetti, loading |
 | css/170-look.css | 117 | type: Bricolage everywhere, headings heavy and a little narrow; top bar and tab bar; laptop menu: every tab is its own outlined box; the page you are on is cobalt; the boxed tabs need room: up to 1500px wide the Women-only and name buttons show their icon only; buttons, chips, fields: outlined, with |

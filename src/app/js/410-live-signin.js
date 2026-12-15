@@ -30,7 +30,7 @@ async function liveVerify(code){
 async function liveAfterAuth(){
   let prof = null;
   try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
+  if (prof){ finishSignIn(prof); liveAdminCheck(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";

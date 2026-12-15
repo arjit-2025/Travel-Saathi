@@ -118,7 +118,7 @@ const state = {
   womenMode:false,
   find:{from:null, to:null, date:"", cab:"any", women:false, code:""},
   ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
-  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false
+  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false
 };
 let startForm = {from:null, to:null, cab:"sedan", stops:[]};
 

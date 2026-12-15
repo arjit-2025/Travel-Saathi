@@ -18,11 +18,12 @@ async function initLive(){
     if (session){
       LIVE.uid = session.user.id; LIVE.email = session.user.email || "";
       try { const prof = await liveFetchProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){}
+      if (me) liveAdminCheck();
     }
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; renderTop(); liveRefresh(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; renderTop(); liveRefresh(); }
         else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });

@@ -177,6 +177,24 @@ Set it up (about 2 minutes), **after the new website (app v44) is live**:
 
 Nothing else changes. Anyone who had the site open before you ran it may need to refresh the page once. If you run it before the new website is live, visitors see an error until it is.
 
+## Update 15: the admin page
+
+A page only you can open, from **Profile > Admin**. It shows the numbers for the last 7 days, reports to check, every pool with who hosted it and who joined, students, and whether emails, phone notifications and the nightly clean-up are working. From it you can mark reports reviewed or resolved, keep a note on a report, copy a student’s email, remove a pool that breaks the rules (its riders, the host too, get a notice) and suspend a student. A suspended student can still sign in and see their rides, but can’t start or join pools or write in pool chats until you lift it. The page never shows pool chats, phone numbers or emergency contacts.
+
+Set it up (about 2 minutes), **after the new website (app v51) is live**:
+
+1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-15.sql`, **Run**. It shows "Success. No rows returned".
+2. Put yourself on the admin list. In a new query, paste this line, put **your own UPES email** (the one you sign in with) between the quotes, and **Run**:
+
+   ```sql
+   insert into private.admins (user_id) select id from auth.users where lower(email) = lower('your.email@stu.upes.ac.in') on conflict do nothing;
+   ```
+
+   Your email stays only in your database: it is never written into the website’s code, which is public.
+3. Check it worked: `select count(*) from private.admins;` shows 1. Then open the app, sign out and in again, and you’ll see **Admin** at the top of Profile.
+
+Anyone else who opens the admin page sees "This page is for the site owner", and the database refuses to give them anything. To take someone off the list later: `delete from private.admins where user_id = (select id from auth.users where lower(email) = lower('their.email@stu.upes.ac.in'));`
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.
