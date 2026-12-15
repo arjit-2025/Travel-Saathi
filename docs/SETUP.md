@@ -195,6 +195,12 @@ Set it up (about 2 minutes), **after the new website (app v51) is live**:
 
 Anyone else who opens the admin page sees "This page is for the site owner", and the database refuses to give them anything. To take someone off the list later: `delete from private.admins where user_id = (select id from auth.users where lower(email) = lower('their.email@stu.upes.ac.in'));`
 
+## Update 16: fix for starting, joining and chatting
+
+Update 15 had a mistake: starting a pool, joining one and writing in a pool chat failed for everyone with `record "new" has no field "host_id"`. Update 16 fixes it and changes nothing else.
+
+1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-16.sql`, **Run**. It shows "Success. No rows returned".
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.

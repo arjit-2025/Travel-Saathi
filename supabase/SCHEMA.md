@@ -122,7 +122,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.check_join()` → trigger | trigger only | yes | The join check from the setup file, plus: nobody joins a pool where they and a member have blocked each other. | update 2 |
 | `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up keeps the history before deleting old pools (same as update 5, plus the first and last lines) | update 12 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Creates a person's profile after they sign in. Only UPES student emails are accepted. | setup |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 15 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 16 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | Same as update 9, with the retry rules, and reminders now say whose they are (so a failed one can be put back). | update 11 |
@@ -164,7 +164,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.push_report(p_secret text, p_retry bigint[], p_gone text[], p_failed text[], p_ok text[])` → void | server only | yes | The push function reports back after sending: p_retry notices where no phone got it because of a temporary problem p_gone phones the push service says no longer exist p_failed phones that refused this time (forgotten… | update 11 |
 | `public.push_retry()` → void | server only | yes | The every-minute backup also wakes the push function for retries. | update 11 |
 | `public.refresh_members_count()` → trigger | trigger only | yes | Keeps pools.members_count correct. | setup |
-| `public.refuse_suspended()` → trigger | trigger only | yes | Suspended students can't start or join pools or write in pool chats | update 15 |
+| `public.refuse_suspended()` → trigger | trigger only | yes | Suspended students can't start or join pools or write in pool chats (same as update 15). The row is read as JSON, because pools has host_id and the other two tables have user_id: naming a missing column fails, even… | update 16 |
 | `public.rejoined_recently(p_user uuid, p_pool uuid)` → boolean | server only | yes | Did this student already join this pool within rejoinQuietHours? (The join being made now is already in the log.) | update 14 |
 | `public.remove_push_subscription(p_endpoint text)` → void | signed-in students | yes | Turn off notifications for this device. | update 10 |
 | `public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)` → void | signed-in students | yes | Turn on notifications for this device (or move this device to whoever is signed in now). Up to 5 devices per student; the oldest is dropped. | update 10 |
