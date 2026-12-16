@@ -34,15 +34,15 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/260-profile.js | 81 | renderProfile |
 | js/270-notify-alerts.js | 18 | openNotify |
 | js/280-co2.js | 13 | openCo2Info |
-| js/290-sign-in.js | 53 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
+| js/290-sign-in.js | 54 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
 | js/300-global-actions.js | 20 | - |
 | js/310-women-check.js | 8 | canWomen, openWomenCheck |
 | js/320-policies.js | 51 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/350-admin.js | 305 | adminAllowed, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, ADM_PARTS, ADM_DOW |
-| js/400-live-state.js | 85 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
-| js/410-live-signin.js | 120 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
+| js/400-live-state.js | 86 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
+| js/410-live-signin.js | 154 | liveSendCode, liveVerify, liveAfterAuth, liveProfileAgain, liveLoadProfile, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile; vars: PROFILE_LOST |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
 | js/420-live-load.js | 140 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
 | js/430-live-realtime.js | 23 | rtOk, liveWatch |
@@ -53,7 +53,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/475-live-thanks.js | 23 | liveThanksLoad, liveThank |
 | js/480-live-settings.js | 12 | liveSavePrefs, liveReport |
 | js/485-live-admin.js | 15 | liveAdminCheck, liveAdminCall |
-| js/490-live-startup.js | 43 | initLive |
+| js/490-live-startup.js | 44 | initLive |
 | js/990-boot.js | 15 | ; vars: lastOpen, lastDay |
 
 ## css

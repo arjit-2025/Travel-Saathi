@@ -38,7 +38,8 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
                   "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad", "liveSendCode",
-                  "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut"]
+                  "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
+                  "initLive", "requireSignIn", "liveAfterAuth"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
                   "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks

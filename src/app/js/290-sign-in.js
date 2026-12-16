@@ -6,6 +6,7 @@ function siStep(n){ $("#siEmailForm").hidden = n!==1; $("#siCodeForm").hidden = 
 function requireSignIn(fn){
   if (me){ if (fn) fn(); return; }
   if (LIVE.down){ toast("Can’t reach the Travel Saathi server right now. Try again in a minute."); return; }
+  if (authState() === "unknown"){ liveProfileAgain(fn); return; }   // signed in, the profile didn't load: load it again
   pending = fn; const need = authState() === "needsProfile"; siStep(need ? 3 : 1);
   if (need && !$("#siName").value) $("#siName").value = guessName(LIVE.email);
   $("#siWho").textContent = need && LIVE.email ? "Signing up as "+LIVE.email+"." : "";

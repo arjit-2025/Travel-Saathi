@@ -1,8 +1,9 @@
 /* ---------- Live data (Supabase) ---------- */
 const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true};
 
-/* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in". */
-function authState(){ return me ? "in" : (LIVE.on && LIVE.uid) ? "needsProfile" : "out"; }
+/* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in", or "unknown" (signed
+   in, but the profile didn't load: never taken as "no profile", see liveAfterAuth). */
+function authState(){ return me ? "in" : !(LIVE.on && LIVE.uid) ? "out" : LIVE.profileErr ? "unknown" : "needsProfile"; }
 /* An action started before sign-in only runs if this sign-in finishes. */
 $("#dlgSignin").addEventListener("close", () => { if (!me) pending = null; });
 /* "Send a new code" waits 60 seconds between emails. */

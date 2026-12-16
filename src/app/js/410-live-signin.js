@@ -21,26 +21,55 @@ async function liveVerify(code){
   LIVE.authBusy = true;
   let res = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"email"});
   if (res.error){ const again = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"signup"}); if (!again.error) res = again; }
-  liveBusy(form, false);
-  if (res.error || !res.data || !res.data.user){ LIVE.authBusy = false; er.textContent = "That code didn’t work. Check it, or go back and ask for a new one."; er.hidden = false; return; }
+  if (res.error || !res.data || !res.data.user){ liveBusy(form, false); LIVE.authBusy = false; er.textContent = "That code didn’t work. Check it, or go back and ask for a new one."; er.hidden = false; return; }
   LIVE.uid = res.data.user.id; LIVE.email = email;
-  await liveAfterAuth();
-  LIVE.authBusy = false;
+  try { await liveAfterAuth(); }   // the button keeps saying "Checking..." while the profile loads
+  finally { liveBusy(form, false); LIVE.authBusy = false; }
 }
-async function liveAfterAuth(){
+/* After a sign-in, and from "Sign in" when the profile didn't load: a profile signs the student in, and only the
+   database saying there is none asks them to sign up. A profile that didn't load (a weak connection, a server hiccup)
+   is never taken as "no profile": that asked students who have one to sign up again, and the database refused the
+   second profile ("duplicate key value violates unique constraint profiles_pkey"). phone: a number typed into the
+   sign-up form (liveCreateProfile found a profile already there), saved if the profile has none. */
+const PROFILE_LOST = "Your profile didn’t load. Check your connection, then tap Sign in.";
+async function liveAfterAuth(phone){
   let prof = null;
-  try { prof = await liveFetchProfile(); } catch(e){ toast(liveErr(e)); return; }
-  if (prof){ finishSignIn(prof); liveAdminCheck(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return; }
+  try { prof = await liveLoadProfile(); }
+  catch(e){
+    LIVE.profileErr = true; pending = null;
+    if ($("#dlgSignin").open) $("#dlgSignin").close();
+    renderTop(); toast(PROFILE_LOST); return;
+  }
+  LIVE.profileErr = false;
+  if (prof){
+    if (phone && !prof.phone && !(await LIVE.sb.from("profile_private").update({phone:phone}).eq("id", LIVE.uid)).error) prof.phone = phone;
+    finishSignIn(prof); liveAdminCheck(); await liveRefresh(); if (!prof.phone && !dialogBusy()) askPhone(); pushInit(); return;
+  }
   const d = $("#dlgSignin"); if (!d.open) d.showModal();
   if (!$("#siName").value) $("#siName").value = guessName(LIVE.email);
   siStep(3); $("#siWho").textContent = LIVE.email ? "Signing up as "+LIVE.email+"." : "";
   renderTop(); setTimeout(() => $("#siName").focus(), 40);
+}
+/* "Sign in" while the profile hasn't loaded (authState "unknown"): load it again, one try at a time. */
+async function liveProfileAgain(fn){
+  if (LIVE.authBusy) return;
+  pending = fn; LIVE.authBusy = true;
+  try { await liveAfterAuth(); } finally { LIVE.authBusy = false; }
+}
+/* The profile, or null only when the database says there is none. A load that fails is tried twice more, then the
+   error is thrown. */
+async function liveLoadProfile(){
+  for (let i = 0; ; i++){
+    try { return await liveFetchProfile(); }
+    catch(e){ if (i >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (i + 1))); }
+  }
 }
 async function liveFetchProfile(){
   const a = await LIVE.sb.from("profiles").select("name,campus").eq("id", LIVE.uid).maybeSingle();
   if (a.error) throw a.error;
   if (!a.data) return null;
   const b = await LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins").eq("id", LIVE.uid).maybeSingle();
+  if (b.error) throw b.error;   // half a profile (gender "other", no number) could be saved back over the real one
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || LIVE.email || "", gender:pp.gender || "other", phone:pp.phone || "",
     emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
@@ -49,6 +78,11 @@ async function liveCreateProfile(name, campus, gender, phone){
   const form = $("#siProfileForm"), er = $("#siNameErr");
   liveBusy(form, true, "Saving...");
   const res = await LIVE.sb.rpc("create_profile", {p_name:name, p_campus:campus, p_gender:gender, p_adult:true});
+  // a profile is already there (an earlier try whose answer got lost, or one that didn't load): sign in with it
+  if (res.error && (res.error.code === "23505" || /duplicate key/i.test(res.error.message || ""))){
+    try { await liveAfterAuth(phone); } finally { liveBusy(form, false); }
+    return;
+  }
   liveBusy(form, false);
   if (res.error){ er.textContent = liveErr(res.error); er.hidden = false; return; }
   const ps = phone ? await LIVE.sb.from("profile_private").update({phone:phone}).eq("id", LIVE.uid) : {error:null};
@@ -95,7 +129,7 @@ async function liveSignOut(){
   try { await LIVE.sb.auth.signOut(); } catch(e){}
   LIVE.uid = null; LIVE.email = "";
   me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
-  state.isAdmin = false; thanksReset();
+  state.isAdmin = false; thanksReset(); LIVE.profileErr = false;
   LIVE.notifsLoaded = false; LIVE.serverReads = {};
   toast("Signed out."); go("explore");
   await liveRefresh();

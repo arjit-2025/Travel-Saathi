@@ -602,6 +602,58 @@
     R.underTopBar = m.top >= bar.bottom - 1;
     R.wide = m.width >= innerWidth - 30;
   };
+  /* A profile that didn't load is never "no profile" (v53). Before, a student whose profile didn't load at start-up (a
+     weak connection, a server hiccup) was asked to sign up again, and the database refused the second profile with
+     "duplicate key value violates unique constraint "profiles_pkey"". With a pretend database: start-up tries three
+     times, then says so (no sign-up box; the button says Sign in, not Finish sign-up); Sign in loads the profile; the
+     sign-up form sent by a student who already has a profile signs them in with it (keeping the number they typed);
+     a load that fails right after the code closes the box instead of asking to sign up. */
+  S.profileNotLoaded = async (T, R, h) => {
+    let ok = false, reads = 0, saved = null;
+    const asked = [];
+    const answer = ops => {
+      if (ops[0] === "profiles"){ reads++; return ok ? {data:{name:"Riya S.", campus:"bidholi"}, error:null} : {data:null, error:{message:"TypeError: Failed to fetch"}}; }
+      const up = ops.find(o => o[0] === "update");
+      if (ops[0] === "profile_private" && up){ saved = up[1][0].phone; return {data:null, error:null}; }
+      if (ops[0] === "profile_private") return {data:{email:"riya.s@stu.upes.ac.in", gender:"woman", phone:""}, error:null};
+      return {data:[], error:null};
+    };
+    const chain = first => { const ops = [first]; const q = new Proxy({}, {get(_, k){
+      return k === "then" ? (f, r) => Promise.resolve(answer(ops)).then(f, r) : (...a) => { ops.push([k, a]); return q; }; }}); return q; };
+    const sb = {from:chain, channel:chain,
+      rpc(fn){ asked.push(fn);
+        if (fn === "db_features") return Promise.resolve({data:{version:17}, error:null});
+        if (fn === "create_profile") return Promise.resolve({data:null, error:{code:"23505", message:'duplicate key value violates unique constraint "profiles_pkey"'}});
+        return Promise.resolve({data:[], error:null}); },
+      auth:{getSession(){ return Promise.resolve({data:{session:{user:{id:"s-1", email:"riya.s@stu.upes.ac.in"}}}, error:null}); },
+            onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; }, signOut(){ return Promise.resolve({error:null}); }}};
+    window.supabase = {createClient:() => sb};
+    const dlg = document.getElementById("dlgSignin"), said = () => document.getElementById("toasts").textContent,
+          topBtn = () => document.getElementById("signInTop");
+    // start-up with a saved session, and the profile doesn't load
+    await T.initLive();
+    R.triedThreeTimes = reads === 3;
+    R.noSignUpBox = !dlg.open && !T.me;
+    R.buttonSaysSignIn = !!topBtn() && topBtn().textContent === "Sign in";
+    R.toldWhy = /profile didn’t load/.test(said());
+    // Sign in loads it again
+    ok = true; topBtn().click(); await h.wait(500);
+    R.signInLoadsIt = !!T.me && T.me.name === "Riya S." && T.me.gender === "woman" && !dlg.open && !asked.includes("create_profile");
+    // the sign-up form, sent by a student who already has a profile
+    T.me = null; T.requireSignIn(null); await h.wait(100);
+    R.formShown = dlg.open && !document.getElementById("siProfileForm").hidden;
+    document.getElementById("siName").value = "Riya Sharma";
+    document.getElementById("siPhone").value = "98765 43210";
+    document.getElementById("siAgree").checked = true;
+    document.getElementById("siProfileForm").requestSubmit(); await h.wait(600);
+    R.alreadyThereSignsIn = asked.includes("create_profile") && !!T.me && T.me.name === "Riya S." && !dlg.open;
+    R.noDatabaseWords = !/duplicate key|profiles_pkey/.test(said() + document.getElementById("siNameErr").textContent);
+    R.typedNumberKept = saved === "+91 98765 43210" && !!T.me && T.me.phone === saved;
+    // a load that fails right after the code: the box closes, nothing asks to sign up
+    T.me = null; ok = false; T.requireSignIn(null); await h.wait(100);
+    await T.liveAfterAuth();
+    R.failClosesBox = !dlg.open && !T.me && !!topBtn() && topBtn().textContent === "Sign in";
+  };
 
   /* Readable everywhere (v46): no words too faint for what is behind them on any screen, in light or dark mode.
      window.__readable is tools/tests/readable.js. */

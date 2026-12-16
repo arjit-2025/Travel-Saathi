@@ -17,13 +17,14 @@ async function initLive(){
     const session = s && s.data && s.data.session;
     if (session){
       LIVE.uid = session.user.id; LIVE.email = session.user.email || "";
-      try { const prof = await liveFetchProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){}
+      // a profile that didn't load isn't "no profile" (see liveAfterAuth): the student is told, and Sign in tries again
+      try { const prof = await liveLoadProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){ LIVE.profileErr = true; }
       if (me) liveAdminCheck();
     }
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); renderTop(); liveRefresh(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); LIVE.profileErr = false; renderTop(); liveRefresh(); }
         else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });
@@ -37,7 +38,7 @@ async function initLive(){
   sharedReady = true; openSharedPool();
   phoneCheck();
   pushInit();
-  if (LIVE.on && LIVE.uid && !me) requireSignIn(null);
+  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else requireSignIn(null); }
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
 }
 
