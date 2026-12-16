@@ -35,7 +35,7 @@ function rideCard(p, i){
     '<div class="ride-mid"><div class="host-card" style="background:none;padding:0">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?"You":nm(p.host))+'</b><small>Host</small></div></div>'+
       '<div class="riders"><small>Co-riders ('+(p.members.length-1)+' of '+(cap(p)-1)+')</small><span class="stack">'+p.members.filter(m=>m!==p.host).map(m=>avatar(m,"sm")).join("")+'</span></div>'+
       (p.fare?'<div class="fare"><b>'+rupees(p.fare)+'</b><small>est. total</small></div>':'')+'</div>'+
-    banner+returnBanner(p)+
+    banner+returnBanner(p)+thanksStrip(p)+
     '<div class="ride-actions"><button class="btn btn-primary" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open pool chat'+(p.unread?' ('+p.unread+')':'')+'</button>'+
       '<button class="btn btn-soft" type="button" data-act="split" data-id="'+p.id+'">'+ic("calc",16)+'Fare split</button>'+
       '<button class="btn btn-soft" type="button" data-act="contacts" data-id="'+p.id+'">'+ic("phone",16)+'Contacts</button>'+

@@ -101,6 +101,15 @@ def main():
                             pglast.parse_plpgsql(piece)
                         except Exception as e:
                             bad.append("%s: %s" % (".".join(x.sval for x in node.funcname), str(e)[:160]))
+                    elif langs == ["sql"]:
+                        # a plain SQL function's body is a string to the parser above: parse it on its own too
+                        body = [o.arg for o in (node.options or []) if o.defname == "as"]
+                        text = body[0][0].sval if body and isinstance(body[0], tuple) and body[0] and hasattr(body[0][0], "sval") else None
+                        if text:
+                            try:
+                                pglast.parse_sql(text)
+                            except Exception as e:
+                                bad.append("%s (SQL body): %s" % (".".join(x.sval for x in node.funcname), str(e)[:160]))
             say(not bad, "%s (%d statements)%s" % (f.relative_to(ROOT).as_posix(), len(stmts), "" if not bad else ": " + "; ".join(bad)))
         except Exception as e:
             say(False, "%s: %s" % (f.relative_to(ROOT).as_posix(), str(e)[:240]))

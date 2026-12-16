@@ -42,3 +42,5 @@
   #signOut{display:none}
 }
 @media (max-width:430px){.topbar-row{gap:10px}.brand{font-size:1rem;gap:8px}.brand-mark{width:30px;height:30px}.top-end{gap:6px}.top-end .icon-btn{width:36px;height:36px}.women-pill{height:36px}}
+/* phones: the notifications menu hangs under the whole top bar (on the bell it ran off the left edge) */
+@media (max-width:480px){.bell-wrap{position:static}.bell-menu{left:12px;right:12px;width:auto;top:calc(100% + 8px)}}

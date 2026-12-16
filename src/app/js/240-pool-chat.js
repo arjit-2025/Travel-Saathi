@@ -22,6 +22,7 @@ function renderBoardView(){
       '<button class="btn btn-soft btn-sm" type="button" data-act="contacts" data-id="'+p.id+'">'+ic("phone",16)+'Contacts</button>'+
       '<button class="btn btn-soft btn-sm" type="button" data-act="safety" data-id="'+p.id+'">'+ic("shield",16)+'Safety</button>'+
       (past?'':'<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share pool">'+ic("share",17)+'</button>')+'</div>'+
+    thanksStrip(p)+
     '<div class="sb-layout">'+
       '<aside class="panel trip-panel">'+
         '<div class="tp-head"><b><span class="live-dot" aria-hidden="true"></span>Trip details</b>'+(poolStatus(p)==="departed"?'<span class="status past">Completed</span>':poolStatus(p)==="full"?'<span class="status full">Pool full</span>':'<span class="status open">'+f+' open</span>')+'</div>'+

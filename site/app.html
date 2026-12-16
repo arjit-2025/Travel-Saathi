@@ -134,6 +134,8 @@ h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
   #signOut{display:none}
 }
 @media (max-width:430px){.topbar-row{gap:10px}.brand{font-size:1rem;gap:8px}.brand-mark{width:30px;height:30px}.top-end{gap:6px}.top-end .icon-btn{width:36px;height:36px}.women-pill{height:36px}}
+/* phones: the notifications menu hangs under the whole top bar (on the bell it ran off the left edge) */
+@media (max-width:480px){.bell-wrap{position:static}.bell-menu{left:12px;right:12px;width:auto;top:calc(100% + 8px)}}
 /* ---------- Phone tab bar: Home, Search, Start (centre), Chats, Rides ---------- */
 .tabbar{display:none}
 @media (max-width:760px){
@@ -580,6 +582,30 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .plan-note.warn{background:var(--red-tint);border-color:transparent;color:var(--red-ink)}
 .agreed-tag{color:var(--green-ink);font-weight:600;font-size:.78rem}
 .new-pill{position:sticky;bottom:8px;align-self:center;z-index:2;font:inherit;font-weight:550;font-size:.84rem;border:0;border-radius:999px;background:var(--brand);color:#FFFFFF;height:32px;padding:0 14px;box-shadow:var(--shadow-2);cursor:pointer}
+/* ---------- Thanks after a ride (v52) ---------- */
+.thx{margin:4px 0 14px;padding:14px 16px;border-radius:16px;background:var(--brand-tint);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--hard)}
+.thx-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.thx-head > span{width:38px;height:38px;flex:none;border-radius:12px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;border:2px solid var(--edge)}
+.thx-head b{display:block;font-size:1.02rem}
+.thx-head small{display:block;color:var(--ink-2);font-size:.85rem;line-height:1.4}
+.thx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.thx-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--edge);border-radius:12px;padding:7px 8px 7px 10px}
+.thx-list b{display:block;font-size:.93rem}
+.thx-list small{display:block;color:var(--ink-3);font-size:.78rem}
+.thx-done{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;background:var(--green-tint);color:var(--green-ink);font-weight:700;font-size:.88rem}
+.thx-who{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+.thx-who b{display:block}
+.thx-who small{color:var(--ink-2);font-size:.86rem}
+.thx-ask{margin:0 0 6px;font-weight:650}
+.thx-ask span{color:var(--ink-3);font-weight:500}
+.thx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.thx-chips .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
+.thx-note{margin:0 0 14px;color:var(--ink-2);font-size:.86rem}
+.thx-me{display:flex;gap:14px;align-items:center;margin-top:12px}
+.thx-me .thx-big{font-size:1.65rem;font-weight:650;letter-spacing:-.03em;line-height:1.1}
+.thx-me small{display:block;color:var(--ink-2);font-size:.86rem;line-height:1.4}
+.thx-me > span{width:42px;height:42px;flex:none;border-radius:12px;background:var(--brand-tint);color:var(--brand-ink);display:grid;place-items:center;border:2px solid var(--edge)}
+.summary .thx-host{display:flex;align-items:center;gap:6px;color:var(--green-ink);font-weight:700}
 /* ---------- Profile ---------- */
 .profile-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:920px){.profile-layout{grid-template-columns:1fr}}
@@ -900,7 +926,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never,.thx){
     --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
@@ -912,7 +938,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never,.thx){
   --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:#D9CCBC;--line-2:#C9B9A4;--brand-ink:#A3370A;--cobalt-ink:#1A3BD6;--sky:#A3370A;color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 
@@ -1192,6 +1218,7 @@ const ICONS = {
   ticket:'<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
   chat:'<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.3l7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
   users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
@@ -1339,7 +1366,7 @@ const pools = [
       messages:[S("Meher J. started the pool.",400), S("Sana V. joined the pool.",380), S("Pooja D. joined the pool.",300), S("Tanvi R. joined the pool.",200), S("Pool is full. Time to book the cab together!",200,true), M("u5","Booking a Dzire for all four of us now.",190)]}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(1300), cab:"auto", host:"u6", members:["u6"], fare:400, bags:"light"}),
   mk({dir:"in", campus:"bidholi", hub:"isbt", time:inMin(1700), cab:"sedan", host:"u7", members:["u7","u12"], fare:500, arrival:"Arrives on a Delhi bus"}),
-  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","u1"], fare:600}),
+  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], fare:600}),
   mk({dir:"in", campus:"kandholi", hub:"airport", time:inMin(-320), cab:"sedan", host:"u9", members:["u9","u11","u14","u2"], fare:1500, women:true}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(-1500), cab:"auto", host:"u10", members:["u10","u3","u6"], fare:400}),
   mk({dir:"out", campus:"kandholi", hub:"isbt", time:inMin(-2900), cab:"suv", host:"u11", members:["u11","u2","u5","u7","u12","u14"], fare:900}),
@@ -1351,7 +1378,8 @@ const state = {
   womenMode:false,
   find:{from:null, to:null, date:"", cab:"any", women:false, code:""},
   ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
-  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false
+  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false,
+  thanks:{count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}
 };
 let startForm = {from:null, to:null, cab:"sedan", stops:[]};
 
@@ -1370,7 +1398,7 @@ function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed
    Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }
@@ -1473,7 +1501,7 @@ function renderBell(){
   const menu = $("#bellMenu");
   if (!menu.hidden){
     menu.innerHTML = '<h3>Notifications</h3>' + (items.length ? items.slice(0,8).map((n,i) =>
-      '<button type="button" class="bell-item'+(n.read?"":" unread")+'" data-n="'+i+'">'+ic(n.view==="board"?"chat":"bell",18)+'<span>'+esc(n.text)+'<small>'+ago(n.at)+'</small></span></button>').join("") : '<p class="bell-empty">Nothing yet. Updates about your pools show up here.</p>');
+      '<button type="button" class="bell-item'+(n.read?"":" unread")+'" data-n="'+i+'">'+ic(n.kind==="thanks"?"heart":n.view==="board"?"chat":"bell",18)+'<span>'+esc(n.text)+'<small>'+ago(n.at)+'</small></span></button>').join("") : '<p class="bell-empty">Nothing yet. Updates about your pools show up here.</p>');
   }
 }
 $("#bellBtn").addEventListener("click", function(e){
@@ -2014,7 +2042,7 @@ function joinPool(p){
   if (p.women && !canWomen()){ openWomenCheck(); return; }
   if (free(p)===0){ toast("This pool just filled up."); return; }
   openDialog("Join this pool",
-    '<div class="summary"><p class="big">'+esc(routeText(p))+'</p><p>'+fmtDay(p.time)+', '+fmt12(p.time)+'. Hosted by '+esc(nm(p.host).replace(/\.$/, ""))+'.</p><p>'+CABS[p.cab].name+', '+free(p)+' of '+cap(p)+' seats free'+(p.fare?', est. total '+rupees(p.fare):'')+'.</p></div>'+
+    '<div class="summary"><p class="big">'+esc(routeText(p))+'</p><p>'+fmtDay(p.time)+', '+fmt12(p.time)+'. Hosted by '+esc(nm(p.host).replace(/\.$/, ""))+'.</p>'+thanksLine(p.host)+'<p>'+CABS[p.cab].name+', '+free(p)+' of '+cap(p)+' seats free'+(p.fare?', est. total '+rupees(p.fare):'')+'.</p></div>'+
     '<p class="hint">You’ll get the pool chat: group messages, contacts (only if both opt in) and a fare plan your group agrees on.</p>'+
     '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="confirmJoin">'+ic("users",16)+'Join pool</button></div>',
     body => $("#confirmJoin", body).addEventListener("click", () => { closeDialog(); doJoin(p); }));
@@ -2730,7 +2758,7 @@ function rideCard(p, i){
     '<div class="ride-mid"><div class="host-card" style="background:none;padding:0">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?"You":nm(p.host))+'</b><small>Host</small></div></div>'+
       '<div class="riders"><small>Co-riders ('+(p.members.length-1)+' of '+(cap(p)-1)+')</small><span class="stack">'+p.members.filter(m=>m!==p.host).map(m=>avatar(m,"sm")).join("")+'</span></div>'+
       (p.fare?'<div class="fare"><b>'+rupees(p.fare)+'</b><small>est. total</small></div>':'')+'</div>'+
-    banner+returnBanner(p)+
+    banner+returnBanner(p)+thanksStrip(p)+
     '<div class="ride-actions"><button class="btn btn-primary" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open pool chat'+(p.unread?' ('+p.unread+')':'')+'</button>'+
       '<button class="btn btn-soft" type="button" data-act="split" data-id="'+p.id+'">'+ic("calc",16)+'Fare split</button>'+
       '<button class="btn btn-soft" type="button" data-act="contacts" data-id="'+p.id+'">'+ic("phone",16)+'Contacts</button>'+
@@ -2762,6 +2790,7 @@ function renderBoardView(){
       '<button class="btn btn-soft btn-sm" type="button" data-act="contacts" data-id="'+p.id+'">'+ic("phone",16)+'Contacts</button>'+
       '<button class="btn btn-soft btn-sm" type="button" data-act="safety" data-id="'+p.id+'">'+ic("shield",16)+'Safety</button>'+
       (past?'':'<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share pool">'+ic("share",17)+'</button>')+'</div>'+
+    thanksStrip(p)+
     '<div class="sb-layout">'+
       '<aside class="panel trip-panel">'+
         '<div class="tp-head"><b><span class="live-dot" aria-hidden="true"></span>Trip details</b>'+(poolStatus(p)==="departed"?'<span class="status past">Completed</span>':poolStatus(p)==="full"?'<span class="status full">Pool full</span>':'<span class="status open">'+f+' open</span>')+'</div>'+
@@ -2914,6 +2943,92 @@ function renderSplit(p){
   status(); paintNote();
 }
 
+/* ---------- Thanks after a ride (v52) ----------
+   Once a pool has left, everyone who rode in it can thank each co-rider, the host too, for boardDays (7) days, while the ride is still in My rides: on that ride in
+   My rides and at the top of its pool chat. Once per person per ride, positive only (problems go to Report). The person
+   thanked gets a notice; only they see who thanked them, other signed-in students see just the number (join box).
+   On the live site this needs database update 17 (featureKnown("thanks")); the demo shows it with made-up students. */
+const THANKS_KINDS = [["on_time", "On time"], ["friendly", "Friendly"], ["fair", "Fair with the fare"], ["safe", "Felt safe"]];
+const THANKS_WORDS = {on_time:"being on time", friendly:"being friendly", fair:"being fair with the fare", safe:"making the ride feel safe"};
+const DEMO_THANKS = {u1:12, u2:9, u3:4, u4:2, u5:7, u6:1, u7:5, u8:6, u9:3, u11:8, u12:2, u13:3, u14:1};
+
+function thanksOn(){ return !LIVE.on || featureKnown("thanks"); }
+/* On sign-out: the next student on this phone starts with none of the last one's thanks. */
+function thanksReset(){ state.thanks = {count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}; }
+function thanksCount(id){ return LIVE.on ? (state.thanks.counts[id] || 0) : (DEMO_THANKS[id] || 0); }
+function thanksSent(p, id){ return !!state.thanks.sent[p.id + ":" + id]; }
+/* Who you can thank on a ride: everyone else who rode, except students you've blocked (the database also refuses thanks
+   between a student and someone who blocked them). */
+function thanksPeople(p){ return p.members.filter(m => m !== "me" && state.blocked.indexOf(m) < 0); }
+function canThank(p){
+  return thanksOn() && !!me && isMember(p) && poolStatus(p) === "departed" &&
+    Date.now() - p.time.getTime() < timing("boardDays")*86400000 && thanksPeople(p).length > 0;
+}
+/* The card on a finished ride: every co-rider, the host too, with a Thank button (or "Thanked"). */
+function thanksStrip(p){
+  if (!canThank(p)) return "";
+  const until = fullDay(new Date(p.time.getTime() + timing("boardDays")*86400000));
+  return '<div class="thx"><div class="thx-head"><span>'+ic("heart",20)+'</span><div><b>How was the ride?</b>'+
+    '<small>Say thanks to your co-riders. You can until '+until+'.</small></div></div><ul class="thx-list">'+
+    thanksPeople(p).map(m => '<li>'+avatar(m,"sm")+'<span><b>'+esc(nm(m))+'</b><small>'+(m === p.host ? "Host" : "Co-rider")+'</small></span>'+
+      (thanksSent(p, m) ? '<span class="thx-done">'+ic("check",16)+'Thanked</span>'
+        : '<button class="btn btn-ghost btn-sm" type="button" data-thank="'+esc(m)+'" data-pool="'+esc(p.id)+'">'+ic("heart",15)+'Thank</button>')+'</li>').join("")+
+    '</ul></div>';
+}
+/* Profile: how many thanks, and what for most often. */
+function thanksCardHTML(){
+  if (!thanksOn()) return "";
+  const T = state.thanks, top = Object.keys(T.kinds).filter(k => THANKS_WORDS[k] && T.kinds[k] > 0).sort((a, b) => T.kinds[b] - T.kinds[a]).slice(0, 2);
+  return '<div class="panel thx-me"><span>'+ic("heart",20)+'</span><div><div class="thx-big">'+T.count+'</div><small>'+
+    (T.count ? "Thanks from co-riders"+(top.length ? " · most often for "+top.map(k => THANKS_WORDS[k]).join(" and ") : "")
+      : "No thanks yet. After a ride, your co-riders can thank you here.")+'</small></div></div>';
+}
+/* The join box: a small line other signed-in students see before joining this host's pool. */
+function thanksLine(id){
+  const n = thanksOn() && me ? thanksCount(id) : 0;
+  return n ? '<p class="thx-host">'+ic("heart",14)+'Thanked '+n+(n === 1 ? " time" : " times")+' by co-riders</p>' : "";
+}
+
+function openThank(p, id){
+  const first = nm(id).split(" ")[0];
+  const t = openDialog(ic("heart",22)+" Thank "+esc(first)+"?",
+    '<div class="thx-who">'+avatar(id)+'<div><b>'+esc(nm(id))+'</b><small>'+(id === p.host ? "Host" : "Co-rider")+' of your ride to '+esc(ends(p)[1].name)+'</small></div></div>'+
+    '<p class="thx-ask">What went well? <span>(optional)</span></p>'+
+    '<div class="thx-chips" role="group" aria-label="What went well">'+THANKS_KINDS.map(k => '<button class="chip" type="button" data-kind="'+k[0]+'" aria-pressed="false">'+k[1]+'</button>').join("")+'</div>'+
+    '<p class="thx-note">'+esc(first)+' gets a notice. Only they see who thanked them.</p>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="thxSend">'+ic("heart",16)+'Send thanks</button></div>',
+    box => {
+      $$(".thx-chips .chip", box).forEach(c => c.addEventListener("click", () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
+      const send = $("#thxSend", box);
+      send.addEventListener("click", async () => {
+        const kinds = $$('.thx-chips .chip[aria-pressed="true"]', box).map(c => c.dataset.kind);
+        send.disabled = true;
+        if (LIVE.on){ if (!(await liveThank(p, id, kinds))){ if (dialogIs(t)) send.disabled = false; return; } }
+        else demoThank(p, id);
+        state.thanks.sent[p.id + ":" + id] = true;
+        if (dialogIs(t)) closeDialog();
+        toast("Thanks sent to "+first+".");
+        renderView();
+      });
+    });
+}
+/* The demo: the first thanks you send, a co-rider thanks you back a moment later. */
+function demoThank(p, id){
+  if (state.thanks.demoBack) return;
+  state.thanks.demoBack = true;
+  const back = thanksPeople(p).find(m => m !== id) || id;
+  setTimeout(() => {
+    if (!me || LIVE.on) return;
+    state.thanks.count++; state.thanks.kinds.friendly = (state.thanks.kinds.friendly || 0) + 1;
+    state.notifs.unshift({text:nm(back)+" thanked you for the ride to "+ends(p)[1].name+": friendly.", at:new Date(), read:false, view:"profile", pool:null, kind:"thanks"});
+    renderTop(); if (state.view === "profile") renderView();
+  }, 2500);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-thank]"); if (!b) return;
+  const p = findPool(b.dataset.pool); if (!p || !canThank(p) || thanksPeople(p).indexOf(b.dataset.thank) < 0 || dialogBusy()) return;
+  openThank(p, b.dataset.thank);
+});
 /* ---------- Contacts & safety ---------- */
 function openContacts(p){
   if (LIVE.on){ liveContacts(p); return; }
@@ -2988,6 +3103,7 @@ function renderProfile(){
           '<div class="stat"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
           '<div class="stat"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
           '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
+        thanksCardHTML()+
         '<div id="wrapEntry"></div>'+
         '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
         '<div class="panel" id="pfTab"></div>'+
@@ -3116,7 +3232,7 @@ $("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", 
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false;
+  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false; thanksReset();
   toast("Signed out."); go("explore"); renderTop(); renderView();
 }
 
@@ -3149,7 +3265,7 @@ function openWomenCheck(){
 }
 
 /* ---------- Privacy policy and Terms ---------- */
-const DOC_DATE = "10 November 2026", PRIVACY_DATE = "16 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees)
+const DOC_DATE = "10 November 2026", PRIVACY_DATE = "16 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees; v52: thanks after a ride, shown once the database has it)
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const DRAFT = '<div class="draft"><b>Draft.</b> A plain-language starting point, not legal advice.</div>';
 function docHTML(kind, asPage){
@@ -3164,14 +3280,15 @@ function docHTML(kind, asPage){
       '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
       '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees each pool’s places, day and time. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students. Still, pick a public meeting point, not your room.</td></tr>'+
       '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Only you can see it.</td></tr>'+
+      (thanksOn() ? '<tr><td>Thanks after a ride</td><td>When you thank a co-rider: who thanked whom, for which ride, and what went well if you picked it. The person you thank sees your name. Other signed-in students see only how many times someone has been thanked.</td></tr>' : '')+
       '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
       '<tr><td>Emergency contact (optional)</td><td>So you can call them quickly during a ride. Only you can see it.</td></tr>'+
       '<tr><td>Alerts you set, which pool messages you’ve read, and your notifications</td><td>To tell you about matching pools and keep your unread count the same on every device.</td></tr>'+
       '<tr><td>Suggestions you send through the form</td><td>Collected with Google Forms and kept in our Google account, so we can improve Travel Saathi.</td></tr>'+
     '</tbody></table></div>'+
     '<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
-    '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see your name, host count and the pools you post.</li><li><b>Co-riders on your pool</b> see your pool chat messages, and your phone number only if you both opt in.</li><li><b>The site owner</b> sees reports, each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, only to keep students safe and act on misuse. They never see pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
-    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
+    '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see your name, host count'+(thanksOn() ? ', how many times co-riders have thanked you' : '')+' and the pools you post.</li><li><b>Co-riders on your pool</b> see your pool chat messages, and your phone number only if you both opt in'+(thanksOn() ? '. A co-rider you thank sees your name' : '')+'.</li><li><b>The site owner</b> sees reports, each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, only to keep students safe and act on misuse. They never see pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
+    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history'+(thanksOn() ? ' and thanks' : '')+': deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
     '<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
     '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
     '<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. We use a hosting provider for the database and sign-in, an email provider to send sign-in codes, '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, ' : '')+'and Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service, and the map comes from OpenStreetMap; we don’t send them your name or email. We plan to keep all data in India; if that changes, we’ll update this policy first.</p>'+
@@ -3730,6 +3847,7 @@ async function liveSignOut(){
   try { await LIVE.sb.auth.signOut(); } catch(e){}
   LIVE.uid = null; LIVE.email = "";
   me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
+  state.isAdmin = false; thanksReset();
   LIVE.notifsLoaded = false; LIVE.serverReads = {};
   toast("Signed out."); go("explore");
   await liveRefresh();
@@ -3828,7 +3946,7 @@ async function liveLoad(){
     const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
     if (!nf.error){
       const known = new Set(state.notifs.map(n => n.id));
-      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
+      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.kind === "thanks" ? "profile" : r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
       if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
       LIVE.notifsLoaded = true;
     }
@@ -3852,6 +3970,8 @@ async function liveLoad(){
 
   Object.keys(users).forEach(k => { delete users[k]; });
   const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
+  // thanks: the numbers once a minute, or straight away when a new thanks notice has come in
+  if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
   rows.forEach(r => person(r.host_id)); mem.forEach(x => person(x.user_id)); msgs.forEach(x => person(x.user_id)); state.blocked.forEach(person);
 
   const mapPlan = pl => { if (!pl) return null; const am = {}; Object.keys(pl.amounts || {}).forEach(id => { am[K(id)] = pl.amounts[id]; }); return {total:pl.total, amounts:am, by:K(pl.proposed_by), accepted:(pl.accepted || []).map(K), version:pl.version == null ? null : pl.version}; };
@@ -4115,6 +4235,29 @@ async function liveUnblock(id){
   if (state.view === "profile") renderProfile();
 }
 
+/* thanks after a ride (update 17): your count, whom you've thanked on recent rides, and the hosts' counts for the join box */
+async function liveThanksLoad(hostIds, force){
+  if (!LIVE.on || !LIVE.uid || !featureKnown("thanks")) return;
+  if (!force && Date.now() - (state.thanks.at || 0) < 60000) return;   // at most once a minute with the board's refreshes
+  state.thanks.at = Date.now();
+  try {
+    const both = await Promise.all([LIVE.sb.rpc("my_thanks"), LIVE.sb.rpc("thanks_counts", {p_users:(hostIds || []).filter(Boolean)})]);
+    const mine = both[0].data, counts = both[1].data;
+    if (!both[0].error && mine){
+      state.thanks.count = +mine.count || 0; state.thanks.kinds = mine.kinds || {};
+      state.thanks.sent = {}; (mine.sent || []).forEach(s => { state.thanks.sent[s.pool + ":" + s.to] = true; });
+    }
+    if (!both[1].error && counts) state.thanks.counts = counts;
+  } catch(e){}
+  if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
+}
+async function liveThank(p, id, kinds){
+  try {
+    const r = await LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:kinds});
+    if (r.error) throw r.error;
+    return true;
+  } catch(e){ toast(liveErr(e)); return false; }
+}
 /* settings */
 async function liveSavePrefs(fields, okText, undo){
   const res = await LIVE.sb.from("profile_private").update(fields).eq("id", LIVE.uid);
@@ -4167,7 +4310,7 @@ async function initLive(){
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; renderTop(); liveRefresh(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); renderTop(); liveRefresh(); }
         else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });

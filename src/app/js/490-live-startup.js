@@ -23,7 +23,7 @@ async function initLive(){
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; renderTop(); liveRefresh(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); renderTop(); liveRefresh(); }
         else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });

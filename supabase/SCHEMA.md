@@ -18,8 +18,8 @@ Don't edit them by hand: after adding an update, run the tool again.
   (tried up to 3 times; if a function stops halfway, unsent ones go back too).
 - **Nightly clean-up** (`cleanup_old_data`, 21:30 UTC = 3:00 am in India): saves ride history for Wrapped
   (`archive_departed_rides`, refreshed every night until the pool is deleted), then deletes pools, chats and
-  notifications older than `cleanupDays`, old reports, expired alerts, ride history older than 400 days and
-  unfinished sign-ups.
+  notifications older than `cleanupDays`, old reports, expired alerts, ride history and thanks older than 400 days
+  and unfinished sign-ups.
 - **Edge Functions** live in `supabase/functions/`. They are pasted into Supabase > Edge Functions with "Verify JWT" off.
 
 ## How to add a database update
@@ -84,6 +84,10 @@ Row security: on. Rules: "Students send reports" (insert, authenticated)
 Columns: `user_id` uuid, `pool_id` uuid, `departs_at` timestamptz, `from_name` text, `to_name` text, `from_lat` double precision, `from_lng` double precision, `to_lat` double precision, `to_lng` double precision, `cab` text, `riders` integer, `fare` integer, `was_host` boolean, `women_only` boolean, `saved_at` timestamptz
 Row security: on. No rules: only functions reach it.
 
+### `public.thanks` (made in update 17)
+Columns: `from_id` uuid, `to_id` uuid, `pool_id` uuid, `departs_at` timestamptz, `kinds` text[], `created_at` timestamptz
+Row security: on. No rules: only functions reach it.
+
 ### `private.admins` (made in update 15)
 Columns: `user_id` uuid, `added_at` timestamptz
 
@@ -115,14 +119,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.admin_set_report(p_id bigint, p_status text, p_note text)` → void | signed-in students | yes | Mark a report reviewed or resolved (or new again), and keep a note on it. | update 15 |
 | `public.admin_students(p_search text)` → jsonb | signed-in students | yes | Students: suspended ones first, then those with the most reports, then the newest. Search by name or email. | update 15 |
 | `public.admin_suspend(p_user uuid, p_on boolean)` → void | signed-in students | yes | Suspend a student, or lift it. | update 15 |
-| `public.app_settings()` → jsonb | anyone | no | Every limit, in one place (same as update 8, plus the five limits against flooding). | update 14 |
+| `public.app_settings()` → jsonb | anyone | no | Every limit, in one place (same as update 14, but boardDays is 7 instead of 4). | update 17 |
 | `public.archive_departed_rides()` → integer | server only | yes | Keep each saved ride in step with its pool until the pool is deleted | update 13 |
 | `public.before_alert()` → trigger | trigger only | yes | Limit, expiry, and filling in alerts set by an older copy of the app. | update 7 |
 | `public.chat_grace()` → interval | anyone | no | How long pool chat stays open after departure. Change it here only. | update 5 |
 | `public.check_join()` → trigger | trigger only | yes | The join check from the setup file, plus: nobody joins a pool where they and a member have blocked each other. | update 2 |
-| `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up keeps the history before deleting old pools (same as update 5, plus the first and last lines) | update 12 |
+| `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up (same as update 12, plus thanks older than 400 days). | update 17 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Creates a person's profile after they sign in. Only UPES student emails are accepted. | setup |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 16 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 17 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | Same as update 9, with the retry rules, and reminders now say whose they are (so a failed one can be put back). | update 11 |
@@ -142,6 +146,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.limit_reports()` → trigger | trigger only | yes | No report floods. | update 7 |
 | `public.mark_read(p_pool uuid, p_at timestamptz)` → void | signed-in students | yes |  | update 5 |
 | `public.my_rides()` → jsonb | signed-in students | yes | What the app calls: your own rides (saved ones plus trips that have left but are still in the database) | update 12 |
+| `public.my_thanks()` → jsonb | signed-in students | yes | Your thanks: how many you've had, what for, and whom you've thanked on recent rides (so the app shows "Thanked"). | update 17 |
 | `public.on_block()` → trigger | trigger only | yes | Blocking removes the person from upcoming pools you host | update 5 |
 | `public.on_fare_plan()` → trigger | trigger only | yes | Someone proposed a fare plan (same as update 5), at most one notice per co-rider every planNoticeMinutes. | update 14 |
 | `public.on_member_added()` → trigger | trigger only | yes | Someone joined your pool (same as update 5), but leaving and rejoining sends no new notice. | update 14 |
@@ -172,6 +177,8 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.setting_int(p_key text)` → integer | anyone | no |  | update 5 |
 | `public.stamp_report_review()` → trigger | trigger only | no |  | update 3 |
 | `public.stops_ok(s text[])` → boolean | anyone | no | At most 3 stops of up to 40 letters each. | update 7 |
+| `public.thank_rider(p_pool uuid, p_to uuid, p_kinds text[])` → void | signed-in students | yes | Thank a co-rider: both rode in the pool, it has left, at most boardDays (7) days ago. A second thanks to the same person for the same ride changes nothing and sends no second notice. | update 17 |
+| `public.thanks_counts(p_users uuid[])` → jsonb | signed-in students | yes | How many thanks each of these students has had: just the numbers, and only for students who finished sign-up. | update 17 |
 | `public.visitor_pools(p_since timestamptz)` → setof record | anyone | yes | The board for signed-out visitors: the same cards, without exact addresses, the note, the train or flight number or who the host is, and with map points rounded to about 1 km (enough for "near" search). Departed… | update 14 |
 
 ## Triggers

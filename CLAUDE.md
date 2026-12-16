@@ -50,6 +50,7 @@ Not in the repository (local only): `archive/`, `previews/`, `releases/`, `tools
 | Shared pool links (`#pool=ID`), return trip, demo co-riders | `200-shared-links`, `210-return-trip`, `220-demo-coriders` |
 | My rides, pool chat and fare plan, contacts and SOS | `230-my-rides`, `240-pool-chat`, `250-contacts-safety` |
 | Profile (preferences and history tabs), "Get notified" alerts, CO2 method | `260-profile`, `270-notify-alerts`, `280-co2` |
+| Thanks after a ride (card on a finished ride and its chat, Profile count, join box line) and its database calls | `245-thanks`, `475-live-thanks` (CSS `105-thanks`) |
 | Sign-in box, page-wide click actions, women-only check, privacy policy and terms text, contact, theme | `290-sign-in`, `300-global-actions`, `310-women-check`, `320-policies`, `330-contact`, `340-theme` |
 | Admin page, only for the site owner (`#admin`, the card in Profile; made-up examples in the demo), and its database calls | `350-admin`, `485-live-admin` (CSS `155-admin`) |
 | Live data (Supabase): state and modes, sign-in and phone ask, bot check at sign-in (Cloudflare Turnstile), loading the board, realtime, phone numbers, alerts, actions (join, leave, start, …), blocking, settings | `400-live-state`, `410-live-signin`, `415-live-botcheck`, `420-live-load`, `430-live-realtime`, `440-live-contacts`, `450-live-alerts`, `460-live-actions`, `470-live-blocking`, `480-live-settings` |

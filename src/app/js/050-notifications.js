@@ -37,7 +37,7 @@ function renderBell(){
   const menu = $("#bellMenu");
   if (!menu.hidden){
     menu.innerHTML = '<h3>Notifications</h3>' + (items.length ? items.slice(0,8).map((n,i) =>
-      '<button type="button" class="bell-item'+(n.read?"":" unread")+'" data-n="'+i+'">'+ic(n.view==="board"?"chat":"bell",18)+'<span>'+esc(n.text)+'<small>'+ago(n.at)+'</small></span></button>').join("") : '<p class="bell-empty">Nothing yet. Updates about your pools show up here.</p>');
+      '<button type="button" class="bell-item'+(n.read?"":" unread")+'" data-n="'+i+'">'+ic(n.kind==="thanks"?"heart":n.view==="board"?"chat":"bell",18)+'<span>'+esc(n.text)+'<small>'+ago(n.at)+'</small></span></button>').join("") : '<p class="bell-empty">Nothing yet. Updates about your pools show up here.</p>');
   }
 }
 $("#bellBtn").addEventListener("click", function(e){

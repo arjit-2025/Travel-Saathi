@@ -47,7 +47,7 @@ $("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", 
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false;
+  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false; thanksReset();
   toast("Signed out."); go("explore"); renderTop(); renderView();
 }
 

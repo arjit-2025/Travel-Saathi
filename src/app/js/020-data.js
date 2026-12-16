@@ -106,7 +106,7 @@ const pools = [
       messages:[S("Meher J. started the pool.",400), S("Sana V. joined the pool.",380), S("Pooja D. joined the pool.",300), S("Tanvi R. joined the pool.",200), S("Pool is full. Time to book the cab together!",200,true), M("u5","Booking a Dzire for all four of us now.",190)]}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(1300), cab:"auto", host:"u6", members:["u6"], fare:400, bags:"light"}),
   mk({dir:"in", campus:"bidholi", hub:"isbt", time:inMin(1700), cab:"sedan", host:"u7", members:["u7","u12"], fare:500, arrival:"Arrives on a Delhi bus"}),
-  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","u1"], fare:600}),
+  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], fare:600}),
   mk({dir:"in", campus:"kandholi", hub:"airport", time:inMin(-320), cab:"sedan", host:"u9", members:["u9","u11","u14","u2"], fare:1500, women:true}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(-1500), cab:"auto", host:"u10", members:["u10","u3","u6"], fare:400}),
   mk({dir:"out", campus:"kandholi", hub:"isbt", time:inMin(-2900), cab:"suv", host:"u11", members:["u11","u2","u5","u7","u12","u14"], fare:900}),
@@ -118,7 +118,8 @@ const state = {
   womenMode:false,
   find:{from:null, to:null, date:"", cab:"any", women:false, code:""},
   ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
-  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false
+  notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false,
+  thanks:{count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}
 };
 let startForm = {from:null, to:null, cab:"sedan", stops:[]};
 

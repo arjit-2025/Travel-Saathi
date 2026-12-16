@@ -31,8 +31,8 @@ Don't edit them by hand: after adding an update, run the tool again.
   (tried up to 3 times; if a function stops halfway, unsent ones go back too).
 - **Nightly clean-up** (`cleanup_old_data`, 21:30 UTC = 3:00 am in India): saves ride history for Wrapped
   (`archive_departed_rides`, refreshed every night until the pool is deleted), then deletes pools, chats and
-  notifications older than `cleanupDays`, old reports, expired alerts, ride history older than 400 days and
-  unfinished sign-ups.
+  notifications older than `cleanupDays`, old reports, expired alerts, ride history and thanks older than 400 days
+  and unfinished sign-ups.
 - **Edge Functions** live in `supabase/functions/`. They are pasted into Supabase > Edge Functions with "Verify JWT" off.
 
 ## How to add a database update

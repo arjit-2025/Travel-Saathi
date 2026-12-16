@@ -7,8 +7,8 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | file | lines | inside |
 | --- | ---: | --- |
 | js/000-config.js | 10 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, TURNSTILE_SITE_KEY, MAP_MODE, LIVE, reduce, MIN |
-| js/010-icons.js | 50 | ic, hydrateIcons; vars: ICONS |
-| js/020-data.js | 124 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, myCo2, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
+| js/010-icons.js | 51 | ic, hydrateIcons; vars: ICONS |
+| js/020-data.js | 125 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, myCo2, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
 | js/030-utils.js | 41 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, timing, chatGrace, chatOpen, isDeparted, ends, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
 | js/040-toasts.js | 38 | toast, burst, burstCenter, countUp, countUpKg |
 | js/050-notifications.js | 59 | notify, readKey, readMap, markRead, bellItems, renderBell |
@@ -28,27 +28,29 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/210-return-trip.js | 8 | leavesCampus, hasReturn, startReturn, offerReturn, returnBanner |
 | js/220-demo-coriders.js | 44 | replyLater, autoReply, simulateJoin |
 | js/230-my-rides.js | 45 | renderRides, rideCard |
-| js/240-pool-chat.js | 176 | currentBoardPool, renderBoardView, renderChat, paintSending, sendMsg, planState, planKey, draftDiffers, renderSplit; vars: sendBusy |
+| js/240-pool-chat.js | 177 | currentBoardPool, renderBoardView, renderChat, paintSending, sendMsg, planState, planKey, draftDiffers, renderSplit; vars: sendBusy |
+| js/245-thanks.js | 86 | thanksOn, thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksCardHTML, thanksLine, openThank, demoThank; vars: THANKS_KINDS, THANKS_WORDS, DEMO_THANKS |
 | js/250-contacts-safety.js | 42 | openContacts, openSafety |
-| js/260-profile.js | 80 | renderProfile |
+| js/260-profile.js | 81 | renderProfile |
 | js/270-notify-alerts.js | 18 | openNotify |
 | js/280-co2.js | 13 | openCo2Info |
 | js/290-sign-in.js | 53 | siStep, requireSignIn, finishSignIn, signOut; vars: pending |
 | js/300-global-actions.js | 20 | - |
 | js/310-women-check.js | 8 | canWomen, openWomenCheck |
-| js/320-policies.js | 50 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
+| js/320-policies.js | 51 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/350-admin.js | 305 | adminAllowed, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, ADM_PARTS, ADM_DOW |
 | js/400-live-state.js | 85 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
-| js/410-live-signin.js | 119 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
+| js/410-live-signin.js | 120 | liveSendCode, liveVerify, liveAfterAuth, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
-| js/420-live-load.js | 138 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
+| js/420-live-load.js | 140 | liveLoad, liveRefresh, boardSig, liveRender; vars: liveLoading, liveAgain |
 | js/430-live-realtime.js | 23 | rtOk, liveWatch |
 | js/440-live-contacts.js | 33 | liveContacts |
 | js/450-live-alerts.js | 44 | alertText, liveAlerts; vars: SLOT_NAMES |
 | js/460-live-actions.js | 49 | livePublish, liveJoin, liveLeave, liveSend |
 | js/470-live-blocking.js | 23 | liveBlock, liveUnblock |
+| js/475-live-thanks.js | 23 | liveThanksLoad, liveThank |
 | js/480-live-settings.js | 12 | liveSavePrefs, liveReport |
 | js/485-live-admin.js | 15 | liveAdminCheck, liveAdminCall |
 | js/490-live-startup.js | 43 | initLive |
@@ -59,7 +61,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | file | lines | inside |
 | --- | ---: | --- |
 | css/000-tokens-base.css | 65 | dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it; weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words |
-| css/010-topbar.css | 44 | Top bar |
+| css/010-topbar.css | 46 | Top bar; phones: the notifications menu hangs under the whole top bar (on the bell it ran off the left edge) |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 33 | Buttons; Chips |
 | css/040-views.css | 64 | Pages; Empty state; Footer; Policies; Contact |
@@ -69,6 +71,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/080-forms-start.css | 88 | Forms; Start a pool |
 | css/090-rides.css | 23 | My rides |
 | css/100-pool-chat.css | 64 | Pool chat |
+| css/105-thanks.css | 24 | Thanks after a ride (v52) |
 | css/110-profile.css | 23 | Profile; Appearance (v40): follow the phone, light or dark |
 | css/120-dialogs.css | 52 | Dialogs; The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure; CO2 method |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |

@@ -13,7 +13,7 @@ function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed
    Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:4, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }

@@ -21,7 +21,7 @@ async function liveLoad(){
     const nf = await sb.from("notifications").select("id,kind,body,pool_id,read,created_at").order("created_at", {ascending:false}).limit(30);
     if (!nf.error){
       const known = new Set(state.notifs.map(n => n.id));
-      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
+      state.notifs = (nf.data || []).map(r => ({id:r.id, text:r.body, at:new Date(r.created_at), read:r.read, view:r.kind === "thanks" ? "profile" : r.pool_id ? "board" : null, pool:r.pool_id || null, kind:r.kind}));
       if (LIVE.notifsLoaded) state.notifs.filter(n => !n.read && !known.has(n.id)).slice(0, 2).forEach(n => toast(n.text));
       LIVE.notifsLoaded = true;
     }
@@ -45,6 +45,8 @@ async function liveLoad(){
 
   Object.keys(users).forEach(k => { delete users[k]; });
   const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
+  // thanks: the numbers once a minute, or straight away when a new thanks notice has come in
+  if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
   rows.forEach(r => person(r.host_id)); mem.forEach(x => person(x.user_id)); msgs.forEach(x => person(x.user_id)); state.blocked.forEach(person);
 
   const mapPlan = pl => { if (!pl) return null; const am = {}; Object.keys(pl.amounts || {}).forEach(id => { am[K(id)] = pl.amounts[id]; }); return {total:pl.total, amounts:am, by:K(pl.proposed_by), accepted:(pl.accepted || []).map(K), version:pl.version == null ? null : pl.version}; };

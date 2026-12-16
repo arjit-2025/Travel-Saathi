@@ -30,6 +30,7 @@ function renderProfile(){
           '<div class="stat"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
           '<div class="stat"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
           '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
+        thanksCardHTML()+
         '<div id="wrapEntry"></div>'+
         '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
         '<div class="panel" id="pfTab"></div>'+

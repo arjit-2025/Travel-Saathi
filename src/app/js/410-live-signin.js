@@ -95,6 +95,7 @@ async function liveSignOut(){
   try { await LIVE.sb.auth.signOut(); } catch(e){}
   LIVE.uid = null; LIVE.email = "";
   me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
+  state.isAdmin = false; thanksReset();
   LIVE.notifsLoaded = false; LIVE.serverReads = {};
   toast("Signed out."); go("explore");
   await liveRefresh();

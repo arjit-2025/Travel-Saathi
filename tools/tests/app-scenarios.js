@@ -468,6 +468,141 @@
     R.offWithoutKey = sent.length === 3 && !("captchaToken" in sent[2].options);
   };
 
+  /* ---------- thanks after a ride (v52) ---------- */
+  /* The demo: the finished ride in My rides > History has a thanks card with a Thank button for every co-rider, the
+     host too. Thanking opens the box with the optional reasons; then that co-rider shows "Thanked", a co-rider thanks
+     you back (the demo's made-up notice: a heart in the bell, opens Profile) and Profile counts it. The same card is at
+     the top of that ride's pool chat; upcoming pools and rides over a week old have none; the join box shows how often
+     a host was thanked, only to signed-in students; the words are readable in light and dark. */
+  S.thanksDemo = async (T, R, h) => {
+    signIn(T);
+    const past = T.pools.find(p => T.isMember(p) && T.isDeparted(p) && !p.cancelled);
+    R.demoRide = !!past;
+    if (!past) return;
+    const others = past.members.filter(m => m !== "me"), who = others.find(m => m !== past.host);
+    T.state.ridesTab = "history"; T.go("rides"); await h.wait(400);
+    let card = document.querySelector("#ridesList .thx");
+    R.cardOnRide = !!card && /How was the ride\?/.test(card.textContent) && /You can until/.test(card.textContent);
+    R.buttonPerCoRider = !!card && card.querySelectorAll("[data-thank]").length === others.length && !!card.querySelector('[data-thank="' + past.host + '"]');
+    if (!card) return;
+    for (const theme of ["light", "dark"]){
+      document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
+      const faint = window.__readable(card);
+      R[theme + "Readable"] = faint.length === 0;
+      if (faint.length) R[theme + "Faint"] = faint.slice(0, 4).join(" | ");
+    }
+    document.documentElement.removeAttribute("data-theme"); await h.wait(300);
+    card.querySelector('[data-thank="' + who + '"]').click(); await h.wait(300);
+    const dlg = document.getElementById("dlg");
+    R.boxOpens = dlg.open && /Thank /.test(document.getElementById("dlgTitle").textContent) && dlg.querySelectorAll(".thx-chips .chip").length === 4;
+    const chip = dlg.querySelector('.thx-chips [data-kind="on_time"]');
+    chip.click();
+    R.reasonPicked = chip.getAttribute("aria-pressed") === "true";
+    R.boxReadable = window.__readable(dlg).length === 0;
+    document.getElementById("thxSend").click(); await h.wait(400);
+    card = document.querySelector("#ridesList .thx");
+    R.boxCloses = !dlg.open;
+    R.showsThanked = !!card && !card.querySelector('[data-thank="' + who + '"]') && /Thanked/.test(card.textContent) &&
+      card.querySelectorAll("[data-thank]").length === others.length - 1;
+    await h.wait(2800);
+    const n = T.state.notifs[0];
+    R.thankedBack = !!n && n.kind === "thanks" && /thanked you for the ride/.test(n.text);
+    document.getElementById("bellBtn").click(); await h.wait(200);
+    const item = document.querySelector("#bellMenu [data-n]");
+    R.heartInBell = !!item && item.innerHTML.indexOf("M20.8 4.6") >= 0;
+    if (item) item.click();
+    await h.wait(400);
+    R.opensProfile = T.state.view === "profile";
+    const mine = document.querySelector(".thx-me");
+    R.profileCounts = !!mine && mine.querySelector(".thx-big").textContent === "1" && /most often for being friendly/.test(mine.textContent);
+    T.state.boardPool = past.id; T.go("board"); await h.wait(400);
+    R.inPoolChat = !!document.querySelector('[data-view="board"] .thx');
+    const soon = T.pools.find(p => !T.isDeparted(p));
+    R.noneBeforeLeaving = T.thanksStrip(Object.assign({}, soon, {members:["me"].concat(soon.members)})) === "";
+    R.noneAfterAWeek = T.thanksStrip(Object.assign({}, past, {time:new Date(Date.now() - 8*86400000)})) === "";
+    T.state.blocked.push(past.host);
+    const strip = document.createElement("div"); strip.innerHTML = T.thanksStrip(past);
+    R.blockedLeftOut = !strip.querySelector('[data-thank="' + past.host + '"]') && strip.querySelectorAll("li").length === others.length - 1;
+    T.state.blocked.pop();
+    const jp = T.pools.find(p => !T.isDeparted(p) && !T.isMember(p) && !p.women && T.free(p) > 0 && T.thanksLine(p.host));
+    if (jp) T.joinPool(jp);
+    await h.wait(300);
+    R.joinBoxLine = !!jp && dlg.open && /Thanked \d+ times? by co-riders/.test(dlg.querySelector(".thx-host") ? dlg.querySelector(".thx-host").textContent : "");
+    T.closeDialog();
+    const keep = T.me; T.me = null;
+    R.noneForVisitors = !!jp && T.thanksLine(jp.host) === "";
+    T.me = keep;
+  };
+  /* Thanks on the live site (v52), with a pretend database: nothing at all until update 17 is installed (no calls, no
+     card, no privacy policy lines); then the numbers load (at most once a minute, unless a new thanks notice came in),
+     "Thanked" comes from the database, Profile and the join box show the numbers, sending calls thank_rider with the
+     reasons, a refusal is shown, and a thanks notice from the database opens Profile. */
+  S.thanksLive = async (T, R, h) => {
+    const calls = [], thanksCalls = () => calls.filter(c => /thank/.test(c[0]));
+    const data = {my_thanks:{count:3, kinds:{fair:2, on_time:1}, sent:[{pool:"p-9", to:"s-2"}]}, thanks_counts:{"s-2":5}};
+    let refuse = false;
+    const rpc = (fn, args) => { calls.push([fn, args]);
+      if (refuse && fn === "thank_rider") return Promise.resolve({data:null, error:{message:"Thanks can only be sent in the first 7 days after a ride."}});
+      return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); };
+    T.LIVE.on = true; T.LIVE.uid = "student-1"; T.LIVE.features = {version:16};
+    T.LIVE.sb = {rpc:rpc};
+    signIn(T);
+    const past = T.pools.find(p => T.isMember(p) && T.isDeparted(p) && !p.cancelled);
+    await T.liveThanksLoad(["s-2"], true);
+    T.go("profile"); await h.wait(300);
+    R.hiddenBeforeUpdate = thanksCalls().length === 0 && !T.canThank(past) && !document.querySelector(".thx-me") && T.thanksLine("s-2") === "";
+    T.go("privacy"); await h.wait(200);
+    R.policyWaits = !/Thanks after a ride/.test(document.getElementById("privacyBody").textContent);
+    T.LIVE.features = {version:17, thanks:true};
+    await T.liveThanksLoad(["s-2"], true);
+    R.loads = thanksCalls().map(c => c[0]).join() === "my_thanks,thanks_counts" && JSON.stringify(thanksCalls()[1][1]) === JSON.stringify({p_users:["s-2"]});
+    R.counted = T.state.thanks.count === 3 && T.state.thanks.counts["s-2"] === 5 && T.state.thanks.sent["p-9:s-2"] === true;
+    await T.liveThanksLoad(["s-2"]);
+    R.onceAMinute = thanksCalls().length === 2;
+    T.go("profile"); await h.wait(300);
+    const mine = document.querySelector(".thx-me");
+    R.profileCard = !!mine && mine.querySelector(".thx-big").textContent === "3" && /most often for being fair with the fare and being on time/.test(mine.textContent);
+    R.joinLine = /Thanked 5 times by co-riders/.test(T.thanksLine("s-2"));
+    R.canThankNow = T.canThank(past);
+    const ride = Object.assign({}, past, {id:"p-9", host:"s-2", members:["s-2", "me", "s-3"]});
+    const d = document.createElement("div"); d.innerHTML = T.thanksStrip(ride);
+    R.thankedFromDatabase = !d.querySelector('[data-thank="s-2"]') && !!d.querySelector('[data-thank="s-3"]') && /Thanked/.test(d.textContent);
+    T.go("privacy"); await h.wait(200);
+    R.policyMentions = /Thanks after a ride/.test(document.getElementById("privacyBody").textContent);
+    calls.length = 0;
+    R.sendCalls = (await T.liveThank(ride, "s-3", ["friendly"])) === true && calls.length === 1 && calls[0][0] === "thank_rider" &&
+      JSON.stringify(calls[0][1]) === JSON.stringify({p_pool:"p-9", p_to:"s-3", p_kinds:["friendly"]});
+    refuse = true;
+    R.refusalShown = (await T.liveThank(ride, "s-3", [])) === false && /first 7 days/.test(document.getElementById("toasts").textContent);
+    // a thanks notice from the database: opens Profile, and brings the numbers straight away
+    const notice = {id:41, kind:"thanks", body:"Riya S. thanked you for the ride to ISBT Dehradun: on time.", pool_id:null, read:false, created_at:new Date().toISOString()};
+    const table = name => { const q = new Proxy({}, {get(_, k){
+      return k === "then" ? (f, r) => Promise.resolve({data:name === "notifications" ? [notice] : [], error:null}).then(f, r) : () => q; }}); return q; };
+    T.LIVE.sb = {rpc:rpc, from:table};
+    T.state.thanks.at = Date.now() - 30000;   // loaded half a minute ago
+    calls.length = 0;
+    await T.liveLoad(); await h.wait(200);
+    const n = T.state.notifs.find(x => x.id === 41);
+    R.noticeOpensProfile = !!n && n.view === "profile" && n.kind === "thanks";
+    R.newNoticeReloads = calls.some(c => c[0] === "my_thanks");
+    // signing out forgets this student's thanks, so the next student on this phone starts fresh
+    T.state.thanks.count = 3; T.state.thanks.sent = {"p-9:s-2":true}; T.state.thanks.counts = {"s-2":5}; T.state.isAdmin = true;
+    T.LIVE.sb.auth = {signOut(){ return Promise.resolve({error:null}); }};
+    await T.liveSignOut();
+    R.signOutForgets = T.state.thanks.count === 0 && !Object.keys(T.state.thanks.sent).length && !Object.keys(T.state.thanks.counts).length && T.state.isAdmin === false;
+  };
+  /* The notifications menu on a phone (v52): it hangs under the whole top bar, inside the screen. Before, on a 390px
+     phone it started about 32px off the left edge. */
+  S.bellOnPhone = async (T, R, h) => {
+    signIn(T); T.go("explore"); await h.wait(300);
+    document.getElementById("bellBtn").click(); await h.wait(300);
+    const m = document.getElementById("bellMenu").getBoundingClientRect(), bar = document.querySelector(".topbar").getBoundingClientRect();
+    R.phoneSized = innerWidth <= 480;
+    R.insideScreen = m.left >= 8 && m.right <= innerWidth - 8;
+    R.underTopBar = m.top >= bar.bottom - 1;
+    R.wide = m.width >= innerWidth - 30;
+  };
+
   /* Readable everywhere (v46): no words too faint for what is behind them on any screen, in light or dark mode.
      window.__readable is tools/tests/readable.js. */
   S.readableText = async (T, R, h) => {
