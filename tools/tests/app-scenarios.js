@@ -1,6 +1,7 @@
-/* Travel Saathi app checks, run by tools/test.py in a demo-mode copy of site/app.html in headless Edge.
+/* Travel Saathi app checks, run by tools/test.py in a demo-mode copy of site/app.html in headless Edge or Chrome.
    Each scenario gets T (the app's insides, see HOOK_NAMES in tools/test.py), R (put results here: true = good) and helpers.
    Name every result so that true means "works": a false value or a thrown error fails the scenario.
+   Never count on the computer being fast or slow enough: hold things back and release them in order (see shareClosedEarly).
    They run on a phone-sized page (390 x 844); one whose name ends in "Laptop" gets 1280 x 800.
    To add a check for a new feature: add a scenario here, then run  tools\.venv\Scripts\python tools\test.py <name> */
 (function(){
@@ -175,24 +176,30 @@
   };
 
   /* ---------- in-between states found on 13 Dec 2026 (v39) ---------- */
-  /* A story picture that is ready after its share box was closed is dropped, not kept in memory. */
+  /* A story picture that is ready after its share box was closed is dropped, not kept in memory, also when another share
+     box is open by then. Finished pictures wait in "ready" until the check hands them over, so a fast and a slow computer
+     go through the same order. (Before, the check closed the box after 50 ms and counted on the picture not being done
+     yet: a quick computer can have it by then, and the check failed on GitHub although the app was right.) */
   S.shareClosedEarly = async (T, R, h) => {
     signIn(T); T.go("explore"); await h.wait(300);
-    const make = URL.createObjectURL; let made = 0;
+    const make = URL.createObjectURL, draw = HTMLCanvasElement.prototype.toBlob, ready = []; let made = 0;
     URL.createObjectURL = function(x){ made++; return make.call(URL, x); };
+    HTMLCanvasElement.prototype.toBlob = function(done, type){ draw.call(this, b => ready.push(() => done(b)), type); };
+    const drawn = async n => { for (let i = 0; i < 100 && ready.length < n; i++) await h.wait(100); };
+    const handOver = async i => { ready[i](); await h.wait(50); };
     try {
-      const share = () => document.querySelector('#exploreGrid [data-act="share"]');
+      const share = () => document.querySelector('#exploreGrid [data-act="share"]'), picture = () => document.querySelector("#shThumb img");
       R.shareButton = !!share(); if (!share()) return;
-      share().click(); await h.wait(50);
-      R.boxOpened = document.getElementById("dlg").open;
+      share().click(); R.boxOpened = document.getElementById("dlg").open;
+      await drawn(1); T.closeDialog(); await handOver(0);
+      R.closedBoxPictureDropped = made === 0;
+      share().click(); await drawn(2); T.closeDialog();   // closed early again, and another box is open...
+      share().click(); await drawn(3); await handOver(1);   // ...when the closed one's picture arrives
+      R.notInAnotherBox = made === 0 && !picture();
+      await handOver(2);
+      R.openBoxGetsPicture = made === 1 && !!picture();
       T.closeDialog();
-      share().click();  // a second box: its picture must still arrive, and be the only one made
-      for (let i = 0; i < 100 && !document.querySelector("#shThumb img"); i++) await h.wait(100);
-      R.openBoxGetsPicture = !!document.querySelector("#shThumb img");
-      await h.wait(1500);
-      R.closedBoxPictureDropped = made === 1;
-      T.closeDialog();
-    } finally { URL.createObjectURL = make; }
+    } finally { URL.createObjectURL = make; HTMLCanvasElement.prototype.toBlob = draw; }
   };
   /* "Left 5 min ago" moves with the clock without redrawing the page. */
   S.timeWords = async (T, R, h) => {
