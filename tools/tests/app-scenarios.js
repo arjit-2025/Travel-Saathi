@@ -724,50 +724,51 @@
     const on = () => root.getAttribute("data-look") === "blush", saved = () => localStorage.getItem("ts-look"),
           page = () => css(document.body, "backgroundColor"), bars = () => [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join(" "),
           pressed = v => $('[data-look-set="' + v + '"]').getAttribute("aria-pressed") === "true";
+    const note = (point, good) => { R[point] = good; if (!good) R[point + "Saw"] = [root.getAttribute("data-look"), saved(), page(), bars(), $("#toasts").textContent].join(" | "); };   // what it saw instead
     const forget = () => { localStorage.removeItem("ts-look"); localStorage.removeItem("ts-look-told"); T.lookPick = ""; T.lookTold = false; };
     const prefs = async () => { T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300); };
     const change = async g => { $("#pfEdit").click(); $("#pfGender").value = g; $("#pfForm").requestSubmit(); await h.wait(700); };   // colours fade over
     const SAND = "rgb(242, 230, 214)", USUAL_BARS = "#F2E6D6 #070B24";
     forget(); root.setAttribute("data-theme", "light"); await h.wait(700);
-    R.visitorsUsual = !T.me && !on() && page() === SAND && bars() === USUAL_BARS;
+    note("visitorsUsual", !T.me && !on() && page() === SAND && bars() === USUAL_BARS);
     for (const g of ["man", "other"]){
       signIn(T, g); await prefs();
-      R[g + "Usual"] = !on() && saved() === null && page() === SAND && !$("[data-look-set]");
+      note(g + "Usual", !on() && saved() === null && page() === SAND && !$("[data-look-set]"));
     }
     // she changes her profile to Woman: the look comes at once, with its switch and its message
     await change("woman");
-    R.followsProfile = on() && saved() === "blush" && page() === "rgb(252, 238, 242)" && bars() === "#FCEEF2 #1F0A17" && pressed("blush");
+    note("followsProfile", on() && saved() === "blush" && page() === "rgb(252, 238, 242)" && bars() === "#FCEEF2 #1F0A17" && pressed("blush"));
     await h.wait(1200);
     const classic = [...document.querySelectorAll("#toasts button")].find(b => b.textContent === "Use classic");
-    R.toldOnce = !!classic && /blush look/.test($("#toasts").textContent) && localStorage.getItem("ts-look-told") === "1";
+    note("toldOnce", !!classic && /blush look/.test($("#toasts").textContent) && localStorage.getItem("ts-look-told") === "1");
     if (classic) classic.click(); await h.wait(700);
-    R.classicFromMessage = !on() && saved() === "classic" && page() === SAND && bars() === USUAL_BARS && pressed("classic");
+    note("classicFromMessage", !on() && saved() === "classic" && page() === SAND && bars() === USUAL_BARS && pressed("classic"));
     // Classic stays after signing out and in again; the switch brings the look back; no second message
     $("#pfSignOut").click(); await h.wait(300);
     signIn(T, "woman"); await prefs();
-    R.classicRemembered = !on() && saved() === "classic" && pressed("classic");
+    note("classicRemembered", !on() && saved() === "classic" && pressed("classic"));
     $('[data-look-set="blush"]').click(); await h.wait(2200);
-    R.switchBack = on() && saved() === "blush" && pressed("blush") && !/Prefer the classic/.test($("#toasts").textContent);
+    note("switchBack", on() && saved() === "blush" && pressed("blush") && !/Prefer the classic/.test($("#toasts").textContent));
     // dark mode: a plum page, and the cards keep their light colours and navy words
     T.go("find"); root.setAttribute("data-theme", "dark"); await h.wait(700);
     const card = $("#findGrid .pcard");
-    R.plumPage = page() === "rgb(31, 10, 23)";
-    R.cardsStayLight = css(card, "backgroundColor") === "rgb(255, 251, 252)" && css(card, "color") === "rgb(10, 16, 51)";
+    note("plumPage", page() === "rgb(31, 10, 23)");
+    note("cardsStayLight", css(card, "backgroundColor") === "rgb(255, 251, 252)" && css(card, "color") === "rgb(10, 16, 51)");
     root.setAttribute("data-theme", "light");
     // the next visit opens in the look, and loading keeps it until the profile is there
     const opener = document.body.querySelector("script");   // the small one at the very top of the page (shell.html)
     root.removeAttribute("data-look"); new Function(opener.textContent)();
-    R.opensInIt = on() && root.classList.contains("booting");
+    note("opensInIt", on() && root.classList.contains("booting"));
     const her = T.me; T.me = null; T.paintLook();
-    R.loadingKeepsIt = on() && saved() === "blush";
+    note("loadingKeepsIt", on() && saved() === "blush");
     T.me = her; root.classList.remove("booting"); T.paintLook();
     await prefs(); await change("man");
-    R.endsWithProfile = !on() && saved() === null && !$("[data-look-set]");
+    note("endsWithProfile", !on() && saved() === null && !$("[data-look-set]"));
     await change("woman"); $("#pfSignOut").click(); await h.wait(700);
-    R.endsWithSignOut = !T.me && !on() && saved() === null && page() === SAND && bars() === USUAL_BARS;
+    note("endsWithSignOut", !T.me && !on() && saved() === null && page() === SAND && bars() === USUAL_BARS);
     // the demo has an account for each look
     $("#signInTop").click(); await h.wait(150); $('[data-demo-as="woman"]').click(); await h.wait(300);
-    R.demoWoman = on() && T.me.gender === "woman" && !$("#dlgSignin").open;
+    note("demoWoman", on() && T.me.gender === "woman" && !$("#dlgSignin").open);
     root.removeAttribute("data-theme"); forget();
   };
   /* The blush look at start-up on the live site, with a pretend database: with a saved sign-in the page opens in the look
@@ -792,6 +793,7 @@
     eye.observe(root, {attributes:true, attributeFilter:["data-look"]});
     await open();
     R.keepsHerLook = !!T.me && T.LIVE.on && look() === "blush" && flips === 0 && localStorage.getItem("ts-look") === "blush";
+    if (!R.keepsHerLook) R.saw = [!!T.me, T.LIVE.on, look(), flips, localStorage.getItem("ts-look")].join(" | ");
     session = null; await open();
     R.signedOutSinceThen = !T.me && look() === null && localStorage.getItem("ts-look") === null;
     eye.disconnect();

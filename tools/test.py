@@ -8,7 +8,7 @@
 App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html.
 Home page checks (the scroll story) are written below in Python. Results: "ok" or "FAIL" per check.
 """
-import base64, json, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import base64, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, traceback, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -16,8 +16,11 @@ SITE = ROOT / "site"
 
 def find_browser():
     """Chrome, Edge or Chromium on this computer; TS_BROWSER=<path> picks one by hand."""
-    import os
-    picks = [os.environ.get("TS_BROWSER")]
+    if os.environ.get("TS_BROWSER"):   # a wrong path stops here: quietly testing another browser would mislead
+        if os.path.exists(os.environ["TS_BROWSER"]):
+            return os.environ["TS_BROWSER"]
+        sys.exit("test: TS_BROWSER is not a file: " + os.environ["TS_BROWSER"])
+    picks = []
     if sys.platform.startswith("win"):
         picks += [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
                   r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
@@ -48,7 +51,7 @@ RUNNER = r'''<script>
 (async function(){
   const name = new URLSearchParams(location.search).get("s");
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const R = {};
+  const R = window.__R = {};   // read by tools/test.py when a check runs out of time
   try {
     for (let i = 0; i < 80 && !window.__ts; i++) await wait(100);
     const T = window.__ts; if (!T) throw new Error("the test hook was not found in the app");
@@ -89,12 +92,13 @@ class Browser:
     (With a fixed port, a run could meet a browser left open by an earlier one, with that one's saved settings.)"""
     def __init__(self):
         import websocket  # noqa: F401  (fails early with a clear message if the tools' Python isn't used)
+        program = find_browser()
         self.profile = tempfile.mkdtemp(prefix="ts-browser-")
         flags = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0", "--user-data-dir=" + self.profile,
                  "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check"]
         if sys.platform.startswith("linux"):
             flags.append("--no-sandbox")   # needed on most Linux build machines, such as GitHub's
-        self.proc = subprocess.Popen([find_browser()] + flags + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.proc = subprocess.Popen([program] + flags + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.door = None
         for _ in range(80):
             try:   # the browser writes its port here once it is up
@@ -183,9 +187,18 @@ class Page:
         urllib.request.urlopen(self.http + "/json/close/" + self.tgt["id"], timeout=5)
 
 
+def tell_github(title, words):
+    """On GitHub, puts a line on the run's own page, which anyone can read: the full log is only for signed-in people."""
+    if os.environ.get("GITHUB_ACTIONS"):
+        print("::error title=%s::%s" % (title, words.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")))
+
+
 def report(name, res, errors):
     bad = [k for k, v in res.items() if v is False or k == "error"]
     print(("FAIL  " if bad else "ok    ") + name + "  " + json.dumps(res, ensure_ascii=False)[:600] + (("  page errors: %s" % errors) if errors else ""))
+    if bad:
+        why = {k: v for k, v in res.items() if v is not True}
+        tell_github(name + " failed", json.dumps(why, ensure_ascii=False)[:1500] + (("  page errors: %s" % errors) if errors else ""))
     return not bad
 
 
@@ -324,11 +337,11 @@ def screenshots(b, folder):
 def main():
     args = [x for x in sys.argv[1:] if not x.startswith("--")]
     folder = pathlib.Path(tempfile.mkdtemp(prefix="ts-test-"))
-    names = make_test_copy(folder)
-    chosen = [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
-    b = Browser()
-    ok = []
+    b, ok = None, []
     try:
+        names = make_test_copy(folder)
+        chosen = [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
+        b = Browser()
         for n in chosen:
             p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", *((1280, 800) if n.endswith("Laptop") else (390, 844)))
             title = ""
@@ -337,13 +350,18 @@ def main():
                 title = p.ev("document.title") or ""
                 if title.startswith("RESULT"):
                     break
-            res = json.loads(title[7:]) if title.startswith("RESULT") else {"error": "no result (page title: %s)" % title[:80]}
+            if title.startswith("RESULT"):
+                res = json.loads(title[7:])
+            else:   # out of time: say how far it got
+                res = p.ev("window.__R") or {}
+                res["error"] = "out of time after: %s (page title: %s)" % (", ".join(res) or "nothing", title[:80])
             ok.append(report(n, res, p.errors)); p.close()
         ok += landing_checks(b, folder, args)
         if "--shots" in sys.argv:
             screenshots(b, folder)
     finally:
-        b.close()
+        if b:
+            b.close()
         shutil.rmtree(folder, ignore_errors=True)
     print()
     print("ALL %d CHECKS PASSED" % len(ok) if all(ok) else "%d OF %d CHECKS FAILED" % (ok.count(False), len(ok)))
@@ -351,4 +369,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception:
+        tell_github("tools/test.py stopped", traceback.format_exc()[-1500:])
+        raise
+    sys.exit(code)
