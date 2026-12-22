@@ -1,5 +1,5 @@
 /* ---------- Privacy policy and Terms ---------- */
-const DOC_DATE = "10 November 2026", PRIVACY_DATE = "16 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees; v52: thanks after a ride, shown once the database has it)
+const DOC_DATE = "10 November 2026", PRIVACY_DATE = "23 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees; v52: thanks after a ride, shown once the database has it; v54: gender also picks the colours)
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const DRAFT = '<div class="draft"><b>Draft.</b> A plain-language starting point, not legal advice.</div>';
 function docHTML(kind, asPage){
@@ -10,7 +10,7 @@ function docHTML(kind, asPage){
     '<h2>What we collect and why</h2><div class="doc-table-wrap"><table><thead><tr><th>What</th><th>Why</th></tr></thead><tbody>'+
       '<tr><td>University email, name, campus</td><td>To confirm you’re a student and show co-riders who you are.</td></tr>'+
       '<tr><td>That you’re 18 or older</td><td>Travel Saathi is for adults only. You confirm this when you sign up.</td></tr>'+
-      '<tr><td>Gender (optional)</td><td>Used only for women-only pools.</td></tr>'+
+      '<tr><td>Gender (optional)</td><td>Used only for women-only pools and for the app’s colours: women see the blush look, and can switch to the classic one in Profile.</td></tr>'+
       '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
       '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees each pool’s places, day and time. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students. Still, pick a public meeting point, not your room.</td></tr>'+
       '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Only you can see it.</td></tr>'+

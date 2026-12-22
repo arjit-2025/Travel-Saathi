@@ -9,6 +9,7 @@ Live at **https://travelsaathi.site**
 - Women-only pools, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
 - Alerts, trip reminders and "someone joined your pool", by email and phone notification.
 - The mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
+- Light and dark mode, and a softer look for women, who can switch to the classic one.
 
 ## How it's built
 

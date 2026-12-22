@@ -1,12 +1,13 @@
 /* Travel Saathi app checks, run by tools/test.py in a demo-mode copy of site/app.html in headless Edge.
    Each scenario gets T (the app's insides, see HOOK_NAMES in tools/test.py), R (put results here: true = good) and helpers.
    Name every result so that true means "works": a false value or a thrown error fails the scenario.
+   They run on a phone-sized page (390 x 844); one whose name ends in "Laptop" gets 1280 x 800.
    To add a check for a new feature: add a scenario here, then run  tools\.venv\Scripts\python tools\test.py <name> */
 (function(){
   const S = window.__SCENARIOS__ = window.__SCENARIOS__ || {};
 
   /* ---------- helpers ---------- */
-  const signIn = T => T.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000"});
+  const signIn = (T, gender) => T.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:gender || "other", phone:"+91 90000 00000"});
   const popOpen = () => { const el = document.getElementById("arisPop"); return !!(el && !el.hidden); };
   /* An open pool the signed-in student is in, with every seat taken. */
   const fullPool = (T, skip) => {
@@ -639,6 +640,7 @@
     // Sign in loads it again
     ok = true; topBtn().click(); await h.wait(500);
     R.signInLoadsIt = !!T.me && T.me.name === "Riya S." && T.me.gender === "woman" && !dlg.open && !asked.includes("create_profile");
+    R.herLookWithIt = document.documentElement.getAttribute("data-look") === "blush";
     // the sign-up form, sent by a student who already has a profile
     T.me = null; T.requireSignIn(null); await h.wait(100);
     R.formShown = dlg.open && !document.getElementById("siProfileForm").hidden;
@@ -656,9 +658,9 @@
   };
 
   /* Readable everywhere (v46): no words too faint for what is behind them on any screen, in light or dark mode.
-     window.__readable is tools/tests/readable.js. */
-  S.readableText = async (T, R, h) => {
-    signIn(T);
+     window.__readable is tools/tests/readable.js. Both looks (v54), and on a laptop too, which shows a few things a
+     phone doesn't: Home's Search button had white words on orange there from v46 to v53. */
+  const everyScreen = async (T, R, h, look) => {
     for (const theme of ["light", "dark"]){
       document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
       const found = [];
@@ -666,10 +668,17 @@
         T.go(v); await h.wait(v === "admin" ? 500 : 250);
         window.__readable(document.body).forEach(x => found.push(v + ": " + x));
       }
-      R[theme] = found.length === 0;
-      if (found.length) R[theme + "Faint"] = found.slice(0, 8).join(" | ");
+      R[look + theme] = found.length === 0;
+      if (found.length) R[look + theme + "Faint"] = found.slice(0, 8).join(" | ");
     }
     document.documentElement.removeAttribute("data-theme");
+  };
+  S.readableText = async (T, R, h) => { signIn(T); await everyScreen(T, R, h, ""); };
+  S.readableBlush = async (T, R, h) => { signIn(T, "woman"); await everyScreen(T, R, h, ""); };
+  S.readableLaptop = async (T, R, h) => {
+    R.laptopSized = innerWidth === 1280;
+    signIn(T); await everyScreen(T, R, h, "");
+    signIn(T, "woman"); await everyScreen(T, R, h, "blush ");
   };
 
   /* The sand look (v46): a sand page with cream cards outlined in navy, cobalt panels on Home and Search, the orange
@@ -704,5 +713,87 @@
     R.darkCardsStayLight = css(card2, "backgroundColor") === "rgb(255, 251, 245)" && css(card2, "color") === "rgb(10, 16, 51)";
     R.darkPanelStaysCobalt = css(document.querySelector('[data-view="find"] .search-panel'), "backgroundColor") === "rgb(31, 75, 255)";
     root.removeAttribute("data-theme");
+  };
+
+  /* The blush look (v54): softer colours while the profile says Woman; everyone else, and visitors, keep the sand look.
+     It follows a change of gender in Profile and ends with signing out. She can pick Classic, which the device remembers;
+     the first time, a message says what the look is and offers Classic. The page opens in the look it had last time, and
+     loading keeps it until the profile is there. */
+  S.blushLook = async (T, R, h) => {
+    const root = document.documentElement, $ = q => document.querySelector(q), css = (el, prop) => getComputedStyle(el)[prop];
+    const on = () => root.getAttribute("data-look") === "blush", saved = () => localStorage.getItem("ts-look"),
+          page = () => css(document.body, "backgroundColor"), bars = () => [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join(" "),
+          pressed = v => $('[data-look-set="' + v + '"]').getAttribute("aria-pressed") === "true";
+    const forget = () => { localStorage.removeItem("ts-look"); localStorage.removeItem("ts-look-told"); T.lookPick = ""; T.lookTold = false; };
+    const prefs = async () => { T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300); };
+    const change = async g => { $("#pfEdit").click(); $("#pfGender").value = g; $("#pfForm").requestSubmit(); await h.wait(700); };   // colours fade over
+    const SAND = "rgb(242, 230, 214)", USUAL_BARS = "#F2E6D6 #070B24";
+    forget(); root.setAttribute("data-theme", "light"); await h.wait(700);
+    R.visitorsUsual = !T.me && !on() && page() === SAND && bars() === USUAL_BARS;
+    for (const g of ["man", "other"]){
+      signIn(T, g); await prefs();
+      R[g + "Usual"] = !on() && saved() === null && page() === SAND && !$("[data-look-set]");
+    }
+    // she changes her profile to Woman: the look comes at once, with its switch and its message
+    await change("woman");
+    R.followsProfile = on() && saved() === "blush" && page() === "rgb(252, 238, 242)" && bars() === "#FCEEF2 #1F0A17" && pressed("blush");
+    await h.wait(1200);
+    const classic = [...document.querySelectorAll("#toasts button")].find(b => b.textContent === "Use classic");
+    R.toldOnce = !!classic && /blush look/.test($("#toasts").textContent) && localStorage.getItem("ts-look-told") === "1";
+    if (classic) classic.click(); await h.wait(700);
+    R.classicFromMessage = !on() && saved() === "classic" && page() === SAND && bars() === USUAL_BARS && pressed("classic");
+    // Classic stays after signing out and in again; the switch brings the look back; no second message
+    $("#pfSignOut").click(); await h.wait(300);
+    signIn(T, "woman"); await prefs();
+    R.classicRemembered = !on() && saved() === "classic" && pressed("classic");
+    $('[data-look-set="blush"]').click(); await h.wait(2200);
+    R.switchBack = on() && saved() === "blush" && pressed("blush") && !/Prefer the classic/.test($("#toasts").textContent);
+    // dark mode: a plum page, and the cards keep their light colours and navy words
+    T.go("find"); root.setAttribute("data-theme", "dark"); await h.wait(700);
+    const card = $("#findGrid .pcard");
+    R.plumPage = page() === "rgb(31, 10, 23)";
+    R.cardsStayLight = css(card, "backgroundColor") === "rgb(255, 251, 252)" && css(card, "color") === "rgb(10, 16, 51)";
+    root.setAttribute("data-theme", "light");
+    // the next visit opens in the look, and loading keeps it until the profile is there
+    const opener = document.body.querySelector("script");   // the small one at the very top of the page (shell.html)
+    root.removeAttribute("data-look"); new Function(opener.textContent)();
+    R.opensInIt = on() && root.classList.contains("booting");
+    const her = T.me; T.me = null; T.paintLook();
+    R.loadingKeepsIt = on() && saved() === "blush";
+    T.me = her; root.classList.remove("booting"); T.paintLook();
+    await prefs(); await change("man");
+    R.endsWithProfile = !on() && saved() === null && !$("[data-look-set]");
+    await change("woman"); $("#pfSignOut").click(); await h.wait(700);
+    R.endsWithSignOut = !T.me && !on() && saved() === null && page() === SAND && bars() === USUAL_BARS;
+    // the demo has an account for each look
+    $("#signInTop").click(); await h.wait(150); $('[data-demo-as="woman"]').click(); await h.wait(300);
+    R.demoWoman = on() && T.me.gender === "woman" && !$("#dlgSignin").open;
+    root.removeAttribute("data-theme"); forget();
+  };
+  /* The blush look at start-up on the live site, with a pretend database: with a saved sign-in the page opens in the look
+     it had last time and never flips while the profile loads; signed out since then, it goes back to the usual look. */
+  S.blushStartUp = async (T, R, h) => {
+    const root = document.documentElement, look = () => root.getAttribute("data-look");
+    let session = {user:{id:"s-2", email:"riya.s@stu.upes.ac.in"}}, flips = 0;
+    const answer = ops => ops[0] === "profiles" ? {data:{name:"Riya S.", campus:"bidholi"}, error:null}
+      : ops[0] === "profile_private" ? {data:{email:"riya.s@stu.upes.ac.in", gender:"woman", phone:"+91 98765 43210"}, error:null} : {data:[], error:null};
+    const chain = first => { const ops = [first]; const q = new Proxy({}, {get(_, k){
+      return k === "then" ? (f, r) => h.wait(60).then(() => answer(ops)).then(f, r) : (...a) => { ops.push([k, a]); return q; }; }}); return q; };
+    window.supabase = {createClient:() => ({from:chain, channel:chain,
+      rpc(fn){ return Promise.resolve({data:fn === "db_features" ? {version:17} : [], error:null}); },
+      auth:{getSession(){ return Promise.resolve({data:{session:session}, error:null}); }, signOut(){ return Promise.resolve({error:null}); },
+            onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; }}})};
+    const eye = new MutationObserver(list => { flips += list.length; });
+    const open = async () => {
+      localStorage.setItem("ts-look", "blush"); T.lookPick = "blush"; T.me = null; T.LIVE.uid = null;
+      root.classList.add("booting"); root.setAttribute("data-look", "blush"); await h.wait(20); flips = 0;
+      await T.initLive(); await h.wait(50);
+    };
+    eye.observe(root, {attributes:true, attributeFilter:["data-look"]});
+    await open();
+    R.keepsHerLook = !!T.me && T.LIVE.on && look() === "blush" && flips === 0 && localStorage.getItem("ts-look") === "blush";
+    session = null; await open();
+    R.signedOutSinceThen = !T.me && look() === null && localStorage.getItem("ts-look") === null;
+    eye.disconnect();
   };
 })();

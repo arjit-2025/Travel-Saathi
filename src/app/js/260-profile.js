@@ -46,7 +46,7 @@ function renderProfile(){
   } else {
     tab.innerHTML =
       '<div class="toggle-card pf-theme"><div><b>Appearance</b></div><div class="seg" role="group" aria-label="Appearance">'+
-        [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+
+        [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML()+
       '<div class="toggle-card"><div><b>Share my number by default</b></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
       '<div id="pushBox">'+pushCardHtml()+'</div>'+
       '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>'+

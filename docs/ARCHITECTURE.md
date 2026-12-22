@@ -49,6 +49,8 @@ flowchart LR
 
 **Drawing.** Each view has a `render…()` function (`renderExplore`, `renderFind`, `renderProfile`, …) that writes the view's HTML. Anything a student typed goes through `esc()`. Buttons carry `data-act="…"` and one listener handles them (`300-global-actions`). The router (`070-router`) shows a view when the address changes.
 
+**Two looks.** A signed-in student whose profile says Woman gets the blush look (soft pink page, berry panels, coral buttons); everyone else, and visitors, get the usual one. `paintLook()` (`345-look`) runs first in `renderTop()`, so the look follows every sign-in, sign-out, start-up and Profile save. It only sets `data-look="blush"` on `<html>`; the styling is in `175-blush`. The device remembers it (`ts-look`), so the page already opens in the right look while the profile loads. She can switch to Classic in Profile, and the first time a message offers it. The gender itself is in `profile_private`, which only the student can read.
+
 **Pop-ups.** There is one shared dialog box. Each opening gets a ticket, so a flow that waited for the network only touches the box if it is still its own (`dialogIs`). `dialogBusy()` says whether anything is on screen, including the sign-in box, Saathi Wrapped and ARIS's "Pool full!", so nothing opens on top of something else.
 
 **Demo or live.** On start (`490-live-startup`), the app connects to Supabase, reads `db_features()` to learn which database updates are installed, restores the session and loads the board. If Supabase can't be reached, the live site shows a notice. Preview copies, tests and `tools/serve.py` instead use sample data (`LIVE_FALLBACK = "demo"`): sample pools, co-riders and rides, with no network calls. Features that need a database update check `featureKnown("flag")` first, so the site works before and after the owner runs it; once the update is installed, the check comes out again (v50 removed those for updates 2 to 14).
@@ -88,5 +90,5 @@ flowchart LR
 ## Checks
 
 - `tools/check.py`: the built pages match their pieces, and there are no syntax errors in any script, function or SQL file.
-- `tools/test.py`: browser checks in headless Chrome or Edge with sample data (`tools/tests/app-scenarios.js`), plus checks of the home page story on a laptop, a phone and with animations off.
+- `tools/test.py`: browser checks in headless Chrome or Edge with sample data (`tools/tests/app-scenarios.js`; `readableText`, `readableBlush` and `readableLaptop` look for words too faint to read in either look), plus checks of the home page story on a laptop, a phone and with animations off.
 - GitHub runs both on every push and pull request (`.github/workflows/checks.yml`).

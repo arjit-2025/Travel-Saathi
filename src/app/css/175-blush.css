@@ -1,0 +1,42 @@
+/* ---------- The blush look: softer colours for women (v54) ----------
+   On while <html> has data-look="blush" (345-look sets it when the profile says Woman). Loaded last. Nearly all of it is
+   colour tokens, so every piece that uses tokens follows by itself: here --cobalt is berry and --brand is coral, still
+   with navy writing. Below them are the few places that write a colour by hand: a new one of those needs a line here too.
+   Checks: blushLook, blushStartUp, readableBlush and readableLaptop. */
+:root[data-look="blush"]{
+  --bg:#FCEEF2; --bg-2:#F8E1E9; --surface:#FFFBFC; --surface-2:#FBEAF0;
+  --box-line:#EBCFD9; --box-line-2:#DDB7C5; --box-brand-ink:#A3195B; --box-cobalt-ink:#A3195B;
+  --edge:#3B0F26; --hard:#5B1236;
+  --brand:#FF7A93; --brand-hover:#FF8FA4; --brand-tint:#FFE3EA;
+  --cobalt:#A3195B; --cobalt-hover:#8A1450; --dark:#A3195B; --on-dark-2:#FFD9E4;
+  --green-ink:#0A7037;  /* a touch darker, to stay clear on the pink boxes (5 to 1) */
+}
+/* dark mode: a deep plum page with blush words; the boxes keep their light colours, as in the usual look */
+@media (prefers-color-scheme: dark){
+  :root[data-look="blush"]:not([data-theme="light"]){
+    --bg:#1F0A17; --ink:#FBE4EC; --ink-2:#F0D3DE; --ink-3:#D3AFBE; --line:rgba(251,228,236,.18); --line-2:rgba(251,228,236,.3);
+    --hard:#8E2C5E; --cobalt-ink:#FF9DB8; --brand-ink:#FF9DB8;
+  }
+}
+:root[data-look="blush"][data-theme="dark"]{
+  --bg:#1F0A17; --ink:#FBE4EC; --ink-2:#F0D3DE; --ink-3:#D3AFBE; --line:rgba(251,228,236,.18); --line-2:rgba(251,228,236,.3);
+  --hard:#8E2C5E; --cobalt-ink:#FF9DB8; --brand-ink:#FF9DB8;
+}
+/* the big panels and the next-ride ticket are softly shaded, and the cards are rounder */
+[data-look="blush"] .home-main,[data-look="blush"] .search-panel{background:linear-gradient(160deg,#C2185B,#A3195B 60%,#8A1450)}
+[data-look="blush"] .home-main > *,[data-look="blush"] .search-panel > *{--hard:var(--edge)}
+[data-look="blush"] .next-ride{background:linear-gradient(160deg,#FFB0BF,#FF7A93)}
+[data-look="blush"] :is(.pcard,.panel,.next-ride,.home-search,.start-promo,.chat-panel,.form-card){border-radius:24px}
+/* Women only: a solid berry label, so it still stands out on a pink page */
+[data-look="blush"] .pcard.women{border-color:var(--edge)}
+[data-look="blush"] .facts .women{background:var(--cobalt);color:#FFFFFF;border-radius:999px;padding:1px 9px}
+[data-look="blush"] .women-pill,[data-look="blush"] .chip.rose{background:#FFFFFF;color:var(--cobalt);border-color:var(--edge)}
+[data-look="blush"] .women-pill[aria-pressed="true"],[data-look="blush"] .chip.rose[aria-pressed="true"]{background:var(--cobalt);color:#FFFFFF;border-color:var(--edge)}
+/* navy writing on coral, where the usual look writes white on orange */
+[data-look="blush"] :is(.msg.me .bubble,.new-pill,.send-btn,.map-pin:not(.to)){color:var(--on-brand)}
+[data-look="blush"] .wrap-entry:hover{background:var(--cobalt-hover)}
+/* plum where the usual look is navy: Saathi Wrapped's cards and the toasts */
+[data-look="blush"] :is(.wrap-card.w1,.wrap-card.w2){background:#2B0C20}
+[data-look="blush"] .wrap-card.w3{background:#3A1029}
+[data-look="blush"] :is(.wrap-grid div,.wrap-badges div,.wrap-shot){background:#4A1531}
+:root[data-look="blush"] .toast,:root[data-look="blush"][data-theme="dark"] .toast{background:#4A1531;border-color:#4A1531;color:#FCEEF2}

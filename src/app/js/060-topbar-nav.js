@@ -1,6 +1,7 @@
 /* ---------- Top bar & nav ---------- */
 const NAV = [["explore","home","Home"],["find","search","Find a pool"],["start","pluscircle","Start a pool"],["rides","ticket","My rides"],["board","chat","Pool chat"]];
 function renderTop(){
+  paintLook();
   const unreadChat = myPools().some(p => p.unread > 0);
   $("#topNav").innerHTML = NAV.map(n => '<a href="#'+n[0]+'"'+(state.view===n[0]?' aria-current="page"':'')+'>'+ic(n[1],18)+'<span class="lbl">'+n[2]+'</span>'+(n[0]==="board"&&unreadChat?'<span class="dot-badge" aria-label="new messages"></span>':'')+'</a>').join("");
   const TABS = [["explore","home","Home"],["find","search","Search"],["start","plus","Start a pool"],["board","chat","Chats"],["rides","ticket","Rides"]];

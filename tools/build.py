@@ -36,7 +36,7 @@ HEAD_TAGS = (THEME_TAGS +
 
 SEARCH_APP = ('<meta name="claude:search" content="A working demo of Travel Saathi, a cab-pooling web app for UPES students in Dehradun. '
               'You search for a ride by destination, browse sample pools as cards, join one, start your own and chat with co-riders. '
-              'A bold sand-coloured look with chunky navy outlines, electric blue panels and orange buttons, a top bar on laptops and a tab bar on phones. Like a carpool or ride-sharing app.">\n')
+              'A bold sand-coloured look with chunky navy outlines, electric blue panels and orange buttons, a soft pink one for women, a top bar on laptops and a tab bar on phones. Like a carpool or ride-sharing app.">\n')
 SEARCH_LANDING = ('<meta name="claude:search" content="The home page of Travel Saathi, a cab-pooling site for UPES students in Dehradun. '
                   'It explains how pooling a cab works with a scrolling story, safety points and a mascot, with buttons that open the app. '
                   'A student website, like a startup landing page.">\n')

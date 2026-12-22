@@ -38,7 +38,7 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
    - `py tools/build.py` joins the pieces into `site/`.
    - `py tools/check.py` finds syntax errors in the pages, the functions and the SQL, and notices hand edits to built files.
    - `py tools/test.py` runs the browser checks in headless Chrome or Edge.
-   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
+   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Checks run on a phone-sized screen; one whose name ends in `Laptop` runs at 1280 px. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
 4. **Open a pull request** with the pieces and the rebuilt `site/` files. GitHub runs the same build, check and test steps, and a green tick means they passed. Fill in the checklist in the pull request form.
 
 ## Database changes

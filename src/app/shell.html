@@ -31,7 +31,7 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<script>document.documentElement.classList.add("booting");</script>
+<script>document.documentElement.classList.add("booting"); try { if (localStorage.getItem("ts-look") === "blush") document.documentElement.setAttribute("data-look", "blush"); } catch (e) {}</script>
 
 <header class="topbar">
   <div class="wrap topbar-row">
@@ -223,7 +223,7 @@
       <div class="si-aris"><img src="aris-laptop.webp" alt="ARIS with a laptop" width="64" height="123"><p>Hi, I’m ARIS! Sign in with your UPES email and I’ll find you a ride.</p></div>
       <div class="field"><label class="flabel" for="siEmail">UPES student email</label><input class="inp" id="siEmail" type="email" autocomplete="email" placeholder="yourname@stu.upes.ac.in"></div>
       <p class="error" id="siEmailErr" hidden></p>
-      <div class="dlg-foot" style="justify-content:space-between;align-items:center"><button class="link-btn" type="button" id="siDemo" data-demo>Use a demo account</button><button class="btn btn-primary" type="submit">Send code</button></div>
+      <div class="dlg-foot" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0" data-demo>Demo account: <button class="link-btn" type="button" data-demo-as="woman">woman</button> or <button class="link-btn" type="button" data-demo-as="man">man</button></span><button class="btn btn-primary" type="submit">Send code</button></div>
     </form>
     <form id="siCodeForm" novalidate hidden>
       <p class="hint" id="siCodeHint" style="margin:0 0 12px"></p>
@@ -243,7 +243,7 @@
         <div class="field"><label class="flabel" for="siCampus">Campus</label><select class="inp" id="siCampus"><option value="bidholi">Bidholi</option><option value="kandholi">Kandoli</option></select></div>
         <div class="field"><label class="flabel" for="siGender">Gender</label><select class="inp" id="siGender"><option value="woman">Woman</option><option value="man">Man</option><option value="other" selected>Prefer not to say</option></select></div>
       </div>
-      <p class="hint" style="margin:-6px 0 12px">Gender is used only to let women host and join women-only pools.</p>
+      <p class="hint" style="margin:-6px 0 12px">Gender lets women host and join women-only pools, and sets the app’s colours.</p>
       <label class="consent" for="siAgree"><input type="checkbox" id="siAgree"><span>I’m 18 or older, and I agree to the <button class="link-btn" type="button" data-doc="terms">Terms</button> and have read the <button class="link-btn" type="button" data-doc="privacy">Privacy policy</button>.</span></label>
       <p class="error" id="siNameErr" hidden></p>
       <div class="dlg-foot"><button class="btn btn-ghost" type="button" id="siRestart">Use another email</button><button class="btn btn-primary" type="submit">Finish</button></div>

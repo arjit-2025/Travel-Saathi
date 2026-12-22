@@ -12,7 +12,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/030-utils.js | 41 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, timing, chatGrace, chatOpen, isDeparted, ends, fmt12, fmt24, dayKey, fmtDay, mapsUrl, fullDay, ago, rupees, isoDate, findPool, isMember, routeText, visible, openPools, myPools, hostLine; vars: $, $$, TIMING_DEFAULTS |
 | js/040-toasts.js | 38 | toast, burst, burstCenter, countUp, countUpKg |
 | js/050-notifications.js | 59 | notify, readKey, readMap, markRead, bellItems, renderBell |
-| js/060-topbar-nav.js | 27 | renderTop; vars: NAV |
+| js/060-topbar-nav.js | 28 | renderTop; vars: NAV |
 | js/070-router.js | 35 | go, route, show, renderView; vars: VIEWS |
 | js/080-pool-card.js | 46 | poolCard, tickLeftWords, emptyState |
 | js/090-explore.js | 33 | greeting, renderHomeSide, renderExplore |
@@ -40,6 +40,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/320-policies.js | 51 | docHTML, renderDoc; vars: DOC_DATE, PRIVACY_DATE, OFFICER, DRAFT |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 31 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
+| js/345-look.js | 42 | keepLook, keepLookTold, blushOn, paintLook, tellLook, setLook, lookCardHTML; vars: LOOK_BARS, lookPick, lookTold |
 | js/350-admin.js | 305 | adminAllowed, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, ADM_PARTS, ADM_DOW |
 | js/400-live-state.js | 86 | authState, paintResend, setMode, liveRetry, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, resendTimer, departTimer |
 | js/410-live-signin.js | 154 | liveSendCode, liveVerify, liveAfterAuth, liveProfileAgain, liveLoadProfile, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile; vars: PROFILE_LOST |
@@ -60,7 +61,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 
 | file | lines | inside |
 | --- | ---: | --- |
-| css/000-tokens-base.css | 65 | dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it; weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words |
+| css/000-tokens-base.css | 66 | dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it; weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words |
 | css/010-topbar.css | 46 | Top bar; phones: the notifications menu hangs under the whole top bar (on the bell it ran off the left edge) |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 33 | Buttons; Chips |
@@ -79,3 +80,4 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/155-admin.css | 98 | Admin page (v51), only for the site owner; All pools: host and riders |
 | css/160-toasts.css | 14 | Toasts, confetti, loading |
 | css/170-look.css | 117 | type: Bricolage everywhere, headings heavy and a little narrow; top bar and tab bar; laptop menu: every tab is its own outlined box; the page you are on is cobalt; the boxed tabs need room: up to 1500px wide the Women-only and name buttons show their icon only; buttons, chips, fields: outlined, with |
+| css/175-blush.css | 42 | dark mode: a deep plum page with blush words; the boxes keep their light colours, as in the usual look; the big panels and the next-ride ticket are softly shaded, and the cards are rounder; Women only: a solid berry label, so it still stands out on a pink page; navy writing on coral, where the usual |

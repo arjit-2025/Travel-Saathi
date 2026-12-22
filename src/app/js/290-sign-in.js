@@ -44,7 +44,7 @@ $("#siProfileForm").addEventListener("submit", e => {
   if (LIVE.on){ liveCreateProfile(n, $("#siCampus").value, $("#siGender").value, ph); return; }
   finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph});
 });
-$("#siDemo").addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:"other", phone:"+91 90000 00000"}));
+$$("[data-demo-as]").forEach(b => b.addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:b.dataset.demoAs, phone:"+91 90000 00000"})));
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });

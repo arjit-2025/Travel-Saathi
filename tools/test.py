@@ -12,7 +12,6 @@ import base64, json, pathlib, re, shutil, subprocess, sys, tempfile, time, urlli
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-PORT = 9351
 
 
 def find_browser():
@@ -39,9 +38,9 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
                   "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad", "liveSendCode",
                   "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
-                  "initLive", "requireSignIn", "liveAfterAuth"]
+                  "initLive", "requireSignIn", "liveAfterAuth", "paintLook"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT"]
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
@@ -86,38 +85,59 @@ def make_test_copy(folder):
 
 
 class Browser:
+    """A headless browser of its own for each run: a temporary profile, and a free port that the browser picks itself.
+    (With a fixed port, a run could meet a browser left open by an earlier one, with that one's saved settings.)"""
     def __init__(self):
         import websocket  # noqa: F401  (fails early with a clear message if the tools' Python isn't used)
         self.profile = tempfile.mkdtemp(prefix="ts-browser-")
-        flags = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=%d" % PORT, "--user-data-dir=" + self.profile,
+        flags = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0", "--user-data-dir=" + self.profile,
                  "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check"]
         if sys.platform.startswith("linux"):
             flags.append("--no-sandbox")   # needed on most Linux build machines, such as GitHub's
         self.proc = subprocess.Popen([find_browser()] + flags + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.door = None
         for _ in range(80):
-            try:
-                urllib.request.urlopen("http://127.0.0.1:%d/json/version" % PORT, timeout=1)
+            try:   # the browser writes its port here once it is up
+                port, path = (pathlib.Path(self.profile) / "DevToolsActivePort").read_text().split()
+                self.http = "http://127.0.0.1:%d" % int(port)
+                urllib.request.urlopen(self.http + "/json/version", timeout=1)
+                self.door = "ws://127.0.0.1:%d%s" % (int(port), path)
                 return
             except Exception:
                 time.sleep(0.3)
+        self.close()
         raise SystemExit("test: the browser did not start")
 
     def page(self, url, w, h, reduce=False, dark=False):
         return Page(self, url, w, h, reduce, dark)
 
     def close(self):
-        self.proc.terminate()
+        """Asks the browser itself to close. Ending the process started above isn't enough: on Windows, Edge can hand over
+        to a new one as it starts, which then stayed open after every run."""
+        import websocket
+        try:
+            ws = websocket.create_connection(self.door, timeout=10)
+            ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+            ws.recv()
+            ws.close()
+        except Exception:
+            self.proc.terminate()
         try:
             self.proc.wait(timeout=10)
         except Exception:
             self.proc.kill()
-        shutil.rmtree(self.profile, ignore_errors=True)
+        for _ in range(40):   # its files stay in use for a moment
+            shutil.rmtree(self.profile, ignore_errors=True)
+            if not pathlib.Path(self.profile).exists():
+                break
+            time.sleep(0.25)
 
 
 class Page:
     def __init__(self, b, url, w, h, reduce, dark):
         import websocket
-        req = urllib.request.Request("http://127.0.0.1:%d/json/new?about:blank" % PORT, method="PUT")
+        self.http = b.http
+        req = urllib.request.Request(self.http + "/json/new?about:blank", method="PUT")
         self.tgt = json.loads(urllib.request.urlopen(req, timeout=5).read())
         self.ws = websocket.create_connection(self.tgt["webSocketDebuggerUrl"], timeout=60)
         self.mid = 0
@@ -160,7 +180,7 @@ class Page:
 
     def close(self):
         self.ws.close()
-        urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (PORT, self.tgt["id"]), timeout=5)
+        urllib.request.urlopen(self.http + "/json/close/" + self.tgt["id"], timeout=5)
 
 
 def report(name, res, errors):
@@ -241,22 +261,23 @@ def landing_checks(b, folder, wanted):
     return results
 
 
-SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"woman", '
+SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"%s", '
            'phone:"+91 90000 00000"}); 1')
+LOOKS = (("", "man"), ("blush-", "woman"))   # the usual look, and the one women see (345-look)
 
 
 def screenshots(b, folder):
-    """Whole-page pictures of each screen, signed in with a test student, on a phone and a laptop."""
+    """Whole-page pictures of each screen in both looks, signed in with a test student, on a phone and a laptop."""
     out = pathlib.Path(tempfile.mkdtemp(prefix="ts-shots-"))
-    pages = [(v, w, h) for v in ("explore", "find", "start", "rides", "board", "profile") for (w, h) in ((390, 844), (1280, 800))]
-    for view, w, h in pages:
+    pages = [(look, g, v, w, h) for look, g in LOOKS for v in ("explore", "find", "start", "rides", "board", "profile") for (w, h) in ((390, 844), (1280, 800))]
+    for look, gender, view, w, h in pages:
         p = b.page((folder / "test.html").as_uri() + "?s=none#explore", w, h); p.wait_loaded(); time.sleep(0.6)
-        p.ev(SIGN_IN); p.ev('window.__ts.go("%s"); 1' % view); time.sleep(1.0)
+        p.ev(SIGN_IN % gender); p.ev('window.__ts.go("%s"); 1' % view); time.sleep(1.0)
         p.ev("window.scrollTo(0, 0); 1"); time.sleep(0.2)
         height = min(int(p.ev("document.documentElement.scrollHeight") or h), 7000)
         data = p.call("Page.captureScreenshot", format="png", captureBeyondViewport=True,
                       clip={"x": 0, "y": 0, "width": w, "height": height, "scale": 1})["data"]
-        (out / ("app-%s-%d.png" % (view, w))).write_bytes(base64.b64decode(data)); p.close()
+        (out / ("app-%s%s-%d.png" % (look, view, w))).write_bytes(base64.b64decode(data)); p.close()
     # Pop-up boxes (join, share) and dark mode, at the size of the screen
     extras = [("join", 'document.querySelector(\'[data-act="join"]\').click()'),
               ("share", 'document.querySelector(\'[data-act="share"]\').click()'),
@@ -264,15 +285,16 @@ def screenshots(b, folder):
     join_then = ('document.querySelector(\'[data-act="join"]\').click(); setTimeout(function(){ document.getElementById("confirmJoin").click(); '
                  'setTimeout(function(){ window.__ts.go("%s"); window.scrollTo(0, 0); }, 2500); }, 300)')
     extras += [("chat", join_then % "board"), ("next-ride", join_then % "explore")]
-    for name, js in extras:
-        for w, h in ((390, 844), (1280, 800)):
-            p = b.page((folder / "test.html").as_uri() + "?s=none#explore", w, h); p.wait_loaded(); time.sleep(0.6)
-            p.ev(SIGN_IN); time.sleep(3.2)  # let the welcome toast go
-            p.ev(js + "; 1"); time.sleep(4.0 if "confirmJoin" in js else 1.2)
-            p.shot(out / ("app-%s-%d.png" % (name, w))); p.close()
+    for look, gender in LOOKS:
+        for name, js in extras:
+            for w, h in ((390, 844), (1280, 800)):
+                p = b.page((folder / "test.html").as_uri() + "?s=none#explore", w, h); p.wait_loaded(); time.sleep(0.6)
+                p.ev(SIGN_IN % gender); time.sleep(3.2)  # let the welcome toast go
+                p.ev(js + "; 1"); time.sleep(4.0 if "confirmJoin" in js else 1.2)
+                p.shot(out / ("app-%s%s-%d.png" % (look, name, w))); p.close()
     # The two story pictures students share: a pool (and a women-only pool) and Saathi Wrapped
     p = b.page((folder / "test.html").as_uri() + "?s=none#explore", 390, 844); p.wait_loaded(); time.sleep(0.6)
-    p.ev(SIGN_IN)
+    p.ev(SIGN_IN % "woman")
     to_data = "(%s).then(function(b){return new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b);});})"
     open_pool = "window.__ts.pools.find(function(x){return !x.cancelled && !window.__ts.isDeparted(x) && %s;})"
     for name, js in (("story-pool", "window.__ts.makeStory(%s)" % (open_pool % "!x.women")),
@@ -308,7 +330,7 @@ def main():
     ok = []
     try:
         for n in chosen:
-            p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", 390, 844)
+            p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", *((1280, 800) if n.endswith("Laptop") else (390, 844)))
             title = ""
             for _ in range(150):
                 time.sleep(0.2)

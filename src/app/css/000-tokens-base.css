@@ -9,11 +9,12 @@
 :root{
   color-scheme:light;
   /* the page and its own words */
-  --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:#D9CCBC; --line-2:#C9B9A4;
-  --hard:#0A1033; --cobalt-ink:#1A3BD6;
-  /* boxes: the same in both modes */
+  --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:var(--box-line); --line-2:var(--box-line-2);
+  --hard:#0A1033; --cobalt-ink:var(--box-cobalt-ink);
+  /* boxes: the same in both modes. --box-*: the lines and small coloured words on them (170-look's dark-mode list reads these) */
+  --box-line:#D9CCBC; --box-line-2:#C9B9A4; --box-brand-ink:#A3370A; --box-cobalt-ink:#1A3BD6;
   --bg-2:#EADCC8; --surface:#FFFBF5; --surface-2:#F4EBDD; --edge:#0A1033;
-  --brand:#FF8133; --brand-hover:#FF9150; --brand-tint:#FFE6D6; --brand-ink:#A3370A; --on-brand:#0A1033;
+  --brand:#FF8133; --brand-hover:#FF9150; --brand-tint:#FFE6D6; --brand-ink:var(--box-brand-ink); --on-brand:#0A1033;
   --cobalt:#1F4BFF; --cobalt-hover:#1838CC; --on-cobalt:#FFFFFF;
   --hero:var(--cobalt); --on-hero:#FFFFFF; --ride:var(--brand);
   /* fixed colours for things that must look the same in dark mode */
