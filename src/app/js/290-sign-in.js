@@ -48,7 +48,20 @@ $$("[data-demo-as]").forEach(b => b.addEventListener("click", () => finishSignIn
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false; thanksReset();
+  forgetStudent();
   toast("Signed out."); go("explore"); renderTop(); renderView();
+}
+/* Signing out, in this tab or another one: nothing of the student stays in this page (v55). Hidden screens, the pop-up box,
+   the forms and the last search keep their words, and the next person at this computer could open them. */
+function forgetStudent(){
+  me = null; LIVE.uid = null; LIVE.email = ""; LIVE.profileErr = false; LIVE.notifsLoaded = false; LIVE.serverReads = {};
+  Object.assign(state, {womenMode:false, boardPool:null, notifs:[], blocked:[], editingProfile:false, isAdmin:false});
+  Object.assign(state.find, {from:null, to:null, date:"", cab:"any", women:false, code:""}); $("#fCode").value = "";
+  thanksReset(); ridesCache = {uid:null, at:0, list:null, busy:null}; fullSeen = null; arisWaiting = null; ADM.data = {}; adminEnter();
+  if ($("#wrapView")) closeWrap();
+  closeArisPop(); closeDialog(); $("#dlgTitle").textContent = ""; $("#dlgBody").textContent = "";
+  $("#bellMenu").hidden = true; $("#bellMenu").textContent = ""; $("#bellBtn").setAttribute("aria-expanded", "false");
+  $$("#dlgSignin form").forEach(f => f.reset()); $("#siWho").textContent = ""; $("#siCodeHint").textContent = ""; clearStartForm();
+  [renderExplore, renderFind, renderStart, renderRides, renderBoardView, renderProfile, renderAdmin].forEach(draw => draw());
 }
 

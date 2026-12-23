@@ -4,7 +4,8 @@ async function liveLoad(){
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
   /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
-     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table. */
+     numbers or hosts, no women-only pools (update 18), and map points rounded to about 1 km. Signed-in students read the
+     pools table, which gives them the pools still to come and the ones they're in (update 18). */
   const pr = uid
     ? await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at")
     : await sb.rpc("visitor_pools", {p_since: since});
@@ -39,12 +40,11 @@ async function liveLoad(){
       (n.data || []).forEach(x => { names[x.id] = x.name; });
     }
   }
-  const hosted = {}; rows.forEach(r => { hosted[r.host_id] = (hosted[r.host_id] || 0) + 1; });
   const keep = {};
   pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split}; });
 
   Object.keys(users).forEach(k => { delete users[k]; });
-  const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
+  const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false}; };
   // thanks: the numbers once a minute, or straight away when a new thanks notice has come in
   if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
   rows.forEach(r => person(r.host_id)); mem.forEach(x => person(x.user_id)); msgs.forEach(x => person(x.user_id)); state.blocked.forEach(person);
@@ -64,7 +64,7 @@ async function liveLoad(){
       members = [K(r.host_id)];
       for (let i = 1; i < r.members_count; i++){
         const pid = "seat" + i + "-" + r.id;
-        users[pid] = {name:"Co-rider", gender:"other", phone:"", share:false, hosted:0};
+        users[pid] = {name:"Co-rider", gender:"other", phone:"", share:false};
         members.push(pid);
       }
     }

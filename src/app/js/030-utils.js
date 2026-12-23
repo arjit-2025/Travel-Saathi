@@ -10,7 +10,7 @@ function isLeft(p){ return p.time.getTime() < Date.now(); }
 /* The one place that says what state a pool is in. */
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
 /* A feature from a database update the owner hasn't run yet is used only once db_features() reports its flag.
-   Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
+   Once the owner has run that update, remove the check and any fallback (CLAUDE.md). */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
 const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
@@ -34,8 +34,8 @@ function isoDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.ge
 function findPool(id){ return pools.find(p => p.id===id) || null; }
 function isMember(p){ return !!me && p.members.indexOf("me")>=0; }
 function routeText(p){ const e = ends(p); return e[0].name+" → "+e[1].name; }
-function visible(p){ if (p.cancelled) return false; if (state.blocked.indexOf(p.host)>=0 && !isMember(p)) return false; if (state.womenMode && !p.women) return false; return true; }
+/* Visitors don't see women-only pools (v55): the live site doesn't send them any since update 18, and the demo does the same. */
+function visible(p){ if (p.cancelled || (p.women && !me)) return false; if (state.blocked.indexOf(p.host)>=0 && !isMember(p)) return false; if (state.womenMode && !p.women) return false; return true; }
 function openPools(){ return pools.filter(p => visible(p) && !isDeparted(p)).sort((a,b)=>a.time-b.time); }
 function myPools(){ return me ? pools.filter(p => !p.cancelled && isMember(p)) : []; }
-function hostLine(id){ if (id==="me") return "You’re hosting"; const u = users[id]; return u.hosted===0 ? '<span class="tag-new">New host</span>, email verified' : "Hosted "+u.hosted+" pools, email verified"; }
 

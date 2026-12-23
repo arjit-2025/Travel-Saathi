@@ -68,12 +68,15 @@ This stops anyone from using your site to send sign-in codes to emails that aren
 2. Click **Add hook** (or **Add a new hook**) and choose **Before User Created**.
 3. Choose **Postgres** as the type, schema `public`, function `hook_before_user_created`.
 4. Click **Create** or **Save**, and make sure the hook is switched on.
-5. Test it: on your site, try signing in with a Gmail address. It should say "Use your UPES student email". A `@stu.upes.ac.in` email should still get its code.
+5. Check it by looking: the hook stays in that list, marked as enabled. Trying a Gmail address on the site tells you nothing, because the app itself refuses it before Supabase is asked. A `@stu.upes.ac.in` email should still get its code.
 
-If you don't see **Before User Created** in the list, skip this. The names of your students are still protected by update 7; the app also refuses non-UPES emails before sending.
+Since update 18 the hook also refuses addresses with a "+" part (`name+2@stu.upes.ac.in`). They arrive in the same mailbox, so they gave one person several accounts.
+
+If you don't see **Before User Created** in the list, skip this. An account without a UPES student email can't read or do anything in Travel Saathi (update 18), but it could still use up your email allowance.
 
 Also keep these as they are:
 - **Authentication**, then **Rate Limits**: a sensible email limit (for example 30 to 100 per hour).
+- **Authentication**, then **Sign In / Providers**, **Email**: **Email OTP Expiration** at `600` seconds (the 10 minutes the app tells students) and **Email OTP Length** at `6`.
 - Never share your **service_role** or **secret** key, your Resend API keys or your database password with anyone. The **publishable** key in `app.html` is meant to be public.
 
 To review reports, open **Table Editor**, then **all_reports**. New reports are at the top. To mark one as handled, open the **reports** table and change its **status** to `reviewed` or `resolved`; you can add a note in **admin_note**.
@@ -211,6 +214,27 @@ Set it up (about 2 minutes), **after the new website (app v52) is live**:
 
 Until you run it, the app works as before and shows nothing about thanks.
 
+## Update 18: who can see and do what
+
+This closes the holes found in the security check of 23 December 2026. What changes:
+
+- **Pools.** Students see the pools still to come, and every pool they are in. Pools that have left or were cancelled stay with the people who were in them. Visitors see only pools still to come, and no women-only ones: they’re asked to sign in for those.
+- **Blocking works both ways.** Neither of you sees the other’s pools, joins them, gets notices because of the other, or sees the other’s number.
+- **Names.** A student sees the names of the hosts on the board and of people they ride with. They can’t list every student any more.
+- **Phone numbers** show only while the pool’s chat is open (until 6 hours after the ride), and only to someone who has added and shared their own.
+- **One account per student.** New sign-ups with a "+" address are refused.
+- **People who leave a pool** can still be reported and blocked by those who stay. You can report or block only people you’ve shared a pool with, at most 20 blocks a day, so nobody can block a whole campus to keep a pool to themselves.
+- **Fare plans** can be changed until 7 days after the ride, and send at most 5 notices a day for each pool. A host can’t change the fare or the note after posting.
+- **Names and places** can’t hold links, phone numbers or hidden characters, or look like an official Travel Saathi account.
+- **Suspending** a student now also cancels the pools they host and takes them out of the ones they joined. The other riders get a notice. Lifting the suspension doesn’t bring those pools back.
+- **Admin > Students** shows how often someone changed the gender in their profile, and when last. Only the dates are kept, for a year.
+
+Set it up (about 2 minutes). It works with the website as it is now and with the next version, so **run it first, before the new website (app v55) goes live**:
+
+1. Supabase, **SQL Editor**, **New query**, paste all of `supabase-update-18.sql`, **Run**. Supabase may ask you to confirm "destructive operations": the file replaces some old rules with new ones. It deletes no pools, chats or accounts, so confirm. It then shows "Success. No rows returned".
+2. Look at the safety switch once: **Authentication**, **Hooks**, **Before User Created** is enabled (see [above](#one-safety-switch-to-turn-on-after-update-7)).
+3. In **Admin > Students**, search for `+`. An account found there was made before this update and still works. If it belongs to someone you suspended, suspend it too.
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.
@@ -275,7 +299,7 @@ In Vercel, open the project, then **Settings**, then **Domains**. Click **Edit**
 ## Updating the site
 
 1. Change the pieces in `src/app/` or `src/landing/` (see [CONTRIBUTING.md](../.github/CONTRIBUTING.md)), then run `tools/build.py`, `tools/check.py` and `tools/test.py`.
-2. Commit and push to `main`. Vercel updates the live site by itself.
+2. Commit and push to `main`, always with `site/vercel.json` when it changed: it holds the fingerprints of the pages’ own scripts, and browsers refuse to run a script whose fingerprint isn’t there. Vercel updates the live site by itself.
 3. Pull requests from contributors run the same checks on GitHub automatically. Merge one only when its checks are green.
 4. Database updates are never run automatically: you run each new `supabase/updates/supabase-update-N.sql` yourself, as in the sections above.
 
@@ -283,6 +307,7 @@ In Vercel, open the project, then **Settings**, then **Domains**. Click **Edit**
 
 - **Vercel shows "404: NOT_FOUND".** The project's **Root Directory** must be `site` (Project, **Settings**, **Build and Deployment**).
 - **The site still looks old after an update.** Press Ctrl+F5 to reload without the saved copy.
+- **A page stays empty after an update.** `site/vercel.json` and the pages don’t belong together (see "Updating the site"). Run `tools/build.py`, commit everything in `site/`, and push. `tools/check.py` finds this before you push.
 - **Suggestions asks people to sign in to Google.** Open your form's Settings and check that "Limit to 1 response" is off and that responders are set to "Anyone with the link".
 
 ## Where the suggestions go

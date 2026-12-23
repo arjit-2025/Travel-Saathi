@@ -58,7 +58,7 @@ function admDemoPart(part){
     const ids = Object.keys(users).filter(id => !/^seat|^host-/.test(id));
     return ids.map((id, i) => ({id:id, name:users[id].name, campus:i % 3 ? "bidholi" : "kandholi", created_at:new Date(Date.now() - (9 + i*3)*86400000).toISOString(),
         pools:pools.filter(p => p.members.indexOf(id) >= 0).length + 2, hosted:users[id].hosted || 0,
-        reports:D.reports.filter(r => r.about === id).length + (id === "u12" ? 1 : 0), blocked_by:id === "u6" ? 1 : 0, suspended_since:D.suspended[id] || null}))
+        reports:D.reports.filter(r => r.about === id).length + (id === "u12" ? 1 : 0), blocked_by:id === "u6" ? 1 : 0, gender_changes:id === "u6" ? 2 : 0, gender_changed_at:id === "u6" ? new Date(Date.now() - 6*86400000).toISOString() : null, suspended_since:D.suspended[id] || null}))
       .filter(s => !ADM.sq || s.name.toLowerCase().indexOf(ADM.sq.toLowerCase()) >= 0)
       .sort((a, b) => (!a.suspended_since - !b.suspended_since) || (b.reports - a.reports) || (new Date(b.created_at) - new Date(a.created_at)));
   }
@@ -71,7 +71,7 @@ function admDemoPart(part){
     routesTotal:100, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:38}, {from:"Bidholi campus", to:"Dehradun railway station", pools:24},
       {from:"Jolly Grant Airport", to:"Bidholi campus", pools:14}, {from:"Kandoli campus", to:"ISBT Dehradun", pools:9}],
     busy:[{dow:5, hour:16, pools:11}, {dow:0, hour:16, pools:9}],
-    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:15}};
+    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:18}};
 }
 
 /* ---------- loading: each part on its own, the newest answer wins ---------- */
@@ -165,7 +165,7 @@ function admFill(parts){
         row(cleanOk, "Nightly clean-up", clean ? "Last ran "+(clean >= today ? "today" : fmtDay(clean))+" at "+fmt12(clean)+"." : "No record of a run yet.")+
         row((H.unfinished || 0) < 10, "Unfinished sign-ups", (H.unfinished || 0)+" in the last 7 days. They’re deleted after "+timing("unfinishedSignupDays")+" days"+((H.unfinished || 0) >= 10 ? "; this many can mean bots." : "."))+
         row(!!TURNSTILE_SITE_KEY, "Bot check at sign-in", TURNSTILE_SITE_KEY ? "On." : "Off: waiting for your Cloudflare key.")+
-        row((H.version || 0) >= 15, "Database", "Update "+(H.version || "?")+((H.version || 0) >= 15 ? ", every feature on." : ": run the newest update."))+'</ul>';
+        row((H.version || 0) >= 18, "Database", "Update "+(H.version || "?")+((H.version || 0) >= 18 ? ", every feature on." : ": run the newest update."))+'</ul>';
     }
     $("#admRTabs").innerHTML = [["new", "New"+(O && O.reportsNew ? " ("+O.reportsNew+")" : "")], ["reviewed", "Reviewed"], ["resolved", "Resolved"]].map(t =>
       '<button type="button" data-adm="rtab" data-v="'+t[0]+'" aria-pressed="'+(ADM.rtab === t[0])+'">'+t[1]+'</button>').join("");
@@ -221,6 +221,8 @@ function admFill(parts){
       S.map(s => '<div class="adm-person">'+admAv(s.id, s.name)+'<div><b>'+esc(s.name)+'</b><small>'+esc((PLACES[s.campus] ? PLACES[s.campus].en.replace(" campus", "") : "UPES")+" · joined "+admShort(s.created_at))+'</small>'+
         '<small>'+s.pools+(s.pools === 1 ? " pool" : " pools")+(s.hosted ? ", "+s.hosted+" as host" : "")+' · '+(s.reports ? s.reports+(s.reports === 1 ? " report" : " reports") : "no reports")+
         (s.blocked_by ? ' · blocked by '+s.blocked_by+(s.blocked_by === 1 ? " student" : " students") : '')+
+        // someone who becomes a woman for one women-only pool and changes back (v55, update 18): how often, never what it was
+        (s.gender_changes ? ' · gender changed '+(s.gender_changes === 1 ? "once" : s.gender_changes === 2 ? "twice" : s.gender_changes+" times")+", last "+esc(admShort(s.gender_changed_at)) : '')+
         (s.suspended_since ? ' · <span class="adm-susp">Suspended since '+esc(admShort(s.suspended_since))+'</span>' : '')+'</small></div>'+
         '<button class="btn '+(s.suspended_since ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(s.id)+'" data-name="'+esc(s.name)+'" data-v="'+(s.suspended_since ? "off" : "on")+'">'+
         (s.suspended_since ? "Lift suspension" : "Suspend")+'</button></div>').join("");
@@ -271,14 +273,18 @@ $("#adminBody").addEventListener("click", async e => {
   else if (a === "suspend"){
     const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user;
     const t = openDialog(ic(on ? "ban" : "check",22)+" "+(on ? "Suspend " : "Lift the suspension of ")+esc(name)+"?",
-      '<p style="margin:0 0 12px">'+(on ? esc(name)+" will still be able to sign in and see their rides, but can’t start or join pools or write in pool chats until you lift it." :
-        esc(name)+" will be able to start and join pools and write in pool chats again.")+'</p>'+
+      '<p style="margin:0 0 12px">'+(on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
+        esc(name)+" will be able to see, start and join pools and write in pool chats again. Pools that were cancelled stay cancelled.")+'</p>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn '+(on ? "btn-danger" : "btn-primary")+'" type="button" id="admSuspendGo">'+(on ? "Suspend" : "Lift suspension")+'</button></div>',
       box => $("#admSuspendGo", box).addEventListener("click", async ev => {
         ev.target.disabled = true;
-        const ok = await admAct("admin_suspend", {p_user:user, p_on:on}, () => { const D = admDemo(); if (on) D.suspended[user] = new Date().toISOString(); else delete D.suspended[user]; });
+        const ok = await admAct("admin_suspend", {p_user:user, p_on:on}, () => { const D = admDemo(); if (!on){ delete D.suspended[user]; return; }
+          D.suspended[user] = new Date().toISOString();   // and, like the database, out of every pool still to come
+          pools.filter(p => !p.cancelled && !isDeparted(p) && p.members.indexOf(user) >= 0).forEach(p => {
+            if (p.host === user){ D.removed[p.id] = true; p.cancelled = true; } else p.members = p.members.filter(m => m !== user); }); });
         if (!ok){ ev.target.disabled = false; return; }
-        if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(["students", "reports"]);
+        if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
+        if (LIVE.on) liveRefresh();
       }));
   }
   else if (a === "remove"){

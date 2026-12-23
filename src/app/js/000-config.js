@@ -4,7 +4,7 @@ const SUPABASE_URL = "https://euffabiywfsfnfcwvjjg.supabase.co", SUPABASE_KEY = 
 let TURNSTILE_SITE_KEY = "";
 /* Address search and map: free OpenStreetMap services, no key or account needed. "off" = common places only. */
 const MAP_MODE = "osm";
-const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, profileErr:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, features:null, boardSig:""};
+const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, profileErr:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, channels:[], listens:0, features:null, boardSig:""};
 const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const MIN = 60000;
 

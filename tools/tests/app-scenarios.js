@@ -269,6 +269,11 @@
     const rm = document.querySelector('#admPoolRows [data-adm="remove"]'), id = rm && rm.dataset.id;
     if (rm){ rm.click(); await h.wait(200); document.getElementById("admRemoveGo").click(); await h.wait(400); }
     R.removePool = !!id && T.findPool(id).cancelled === true && !document.querySelector('#admPoolRows [data-id="'+id+'"]');
+    // suspending someone takes them out of every pool still to come, as the box says (v55)
+    const ahead = who => T.pools.filter(p => !T.isDeparted(p) && p.members.includes(who)), was = ahead("u6").length;
+    document.querySelector('#admStudentRows [data-adm="suspend"][data-user="u6"]').click(); await h.wait(200);
+    document.getElementById("admSuspendGo").click(); await h.wait(400);
+    R.suspendEmptiesPools = was > 0 && ahead("u6").length === 0;
   };
   /* Only the site owner (v51): visitors and other students get "This page is for the site owner", no Admin card, and the
      page never asks the database for admin data. Before update 15 the app doesn't even ask whether you're an admin. */
@@ -301,16 +306,16 @@
       admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
         weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
         routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
-        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:15}},
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:18}},
       admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
         about_name:"Kabir <N>", about_suspended:false, reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
         departs_at:iso(-3600000), nth:2}],
       admin_pools:[{id:"p-1", departs_at:iso(86400000), created_at:iso(-86400000), from_name:"Bidholi campus", to_name:"ISBT Dehradun", seats:4,
         riders_count:2, women_only:false, cancelled:false, archived:false, host:"s-2", reports:0,
         riders:[{id:"s-2", name:"Riya S.", joined:iso(-86400000), host:true}, {id:"s-1", name:"Kabir N.", joined:iso(-3600000), host:false}]}],
-      admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, suspended_since:null}]
+      admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, gender_changes:2, gender_changed_at:"2026-12-12T08:00:00Z", suspended_since:null}]
     };
-    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:15, admin:true};
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:18, admin:true, safety:true};
     T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); },
                  from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
                          then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
@@ -329,7 +334,9 @@
     document.querySelector('#admPoolRows [data-adm="remove"]').click(); await h.wait(200);
     document.getElementById("admRemoveWhy").value = "Fake pool"; document.getElementById("admRemoveGo").click(); await h.wait(300);
     R.removeCalls = calls.some(c => c[0] === "admin_remove_pool" && c[1].p_pool === "p-1" && c[1].p_reason === "Fake pool");
+    R.genderChanges = /gender changed twice, last 12 Dec/.test(document.getElementById("admStudentRows").textContent);   // v55
     document.querySelector('#admStudentRows [data-adm="suspend"]').click(); await h.wait(200);
+    R.suspendSaysWhatHappens = /upcoming pools are cancelled and they leave the ones they joined/.test(document.getElementById("dlgBody").textContent);
     document.getElementById("admSuspendGo").click(); await h.wait(300);
     R.suspendCalls = calls.some(c => c[0] === "admin_suspend" && c[1].p_user === "s-1" && c[1].p_on === true);
     R.noChatOrPhone = !calls.some(c => /message|phone|contact/i.test(c[0])) && !/\+91/.test(body.textContent);
@@ -804,5 +811,171 @@
     session = null; await open();
     R.signedOutSinceThen = !T.me && look() === null && localStorage.getItem("ts-look") === null;
     eye.disconnect();
+  };
+
+  /* ---------- v55, the safety update (database update 18) ---------- */
+  /* A pretend supabase-js whose sign-in works like the real one: the session lives in the storage the app hands over, and
+     signing out removes it only once the server has answered. how.server: "fine", "error", or "silent" (never answers).
+     how.newcomer: signed in, but without a profile yet. */
+  const KEY = "sb-test-auth-token";
+  const pretendClient = how => {
+    const made = [], calls = [], listening = new Set(), rt = {accessTokenValue:null};
+    const riya = {profiles:{name:"Riya S.", campus:"bidholi"}, profile_private:{email:"riya.s@stu.upes.ac.in", gender:"woman", phone:"+91 90000 00000"}};
+    window.supabase = {createClient(url, key, opts){
+      made.push(opts); const store = (opts && opts.auth && opts.auth.storage) || localStorage; let told = null;
+      const table = name => { let one = false; const q = new Proxy({}, {get(_, k){
+        return k === "then" ? (f, r) => Promise.resolve({data:one ? (!how.newcomer && riya[name]) || null : [], error:null}).then(f, r)
+                            : () => { if (k === "maybeSingle" || k === "single") one = true; return q; }; }}); return q; };
+      return {from:table, realtime:rt,
+        channel(name){ const c = {on(){ return c; }, subscribe(){ listening.add(name); return c; }, unsubscribe(){ listening.delete(name); }}; return c; },
+        rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn === "db_features" ? {version:18, safety:true} : [], error:null}); },
+        auth:{
+          getSession(){ const v = store.getItem(KEY); return Promise.resolve({data:{session:v ? JSON.parse(v) : null}, error:null}); },
+          onAuthStateChange(fn){ told = fn; return {data:{subscription:{unsubscribe(){}}}}; },
+          signOut(){
+            if (store.getItem(KEY) && how.server === "error") return Promise.resolve({error:{status:503, message:"server trouble"}});
+            if (store.getItem(KEY) && how.server === "silent") return new Promise(() => {});
+            store.removeItem(KEY); if (told) told("SIGNED_OUT", null);
+            return how.slow ? new Promise(r => { how.answer = () => r({error:null}); }) : Promise.resolve({error:null}); }}};
+    }};
+    return {made:made, calls:calls, listening:listening, rt:rt};
+  };
+  const savedSignIn = () => localStorage.setItem(KEY, JSON.stringify({access_token:"x", user:{id:"s-1", email:"riya.s@stu.upes.ac.in"}}));
+  const top = () => document.getElementById("signInTop");
+
+  /* "Signed out." is always true: with the connection gone or the server in trouble the app said so, but the next person on
+     that computer was still signed in as the student. A sign-out cut short by closing the tab is finished at the next start. */
+  S.signOutForCertain = async (T, R, h) => {
+    const how = {server:"fine"}, fake = pretendClient(how), gone = () => localStorage.getItem(KEY) === null && localStorage.getItem("ts-leaving") === null;
+    for (const server of ["fine", "error", "silent"]){
+      how.server = server; savedSignIn(); await T.initLive();
+      R[server + "SignedIn"] = !!T.me && T.me.name === "Riya S." && T.LIVE.uid === "s-1";
+      const out = T.liveSignOut();
+      R[server + "MarkedMeanwhile"] = localStorage.getItem("ts-leaving") === "1";
+      await out; await h.wait(50);
+      R[server + "NothingKept"] = gone() && !T.me && !T.LIVE.uid && !!top() && top().textContent === "Sign in";
+      const store = fake.made[fake.made.length - 1].auth.storage;
+      store.setItem(KEY, "back again");   // a late answer in the library can't save the sign-in again
+      R[server + "StaysGone"] = gone() && store.getItem(KEY) === null;
+    }
+    R.saysSo = /Signed out\./.test(document.getElementById("toasts").textContent);
+    // the tab was closed right after "Sign out"
+    savedSignIn(); localStorage.setItem("ts-leaving", "1"); await T.initLive();
+    R.cutShortIsFinished = gone() && !T.me && !T.LIVE.uid;
+    // and signing in again works, and is kept
+    savedSignIn(); await T.initLive();
+    R.signsInAgain = !!T.me && localStorage.getItem(KEY) !== null;
+    T.SESSION.setItem("sb-test-auth-token-user", "1");
+    // nothing of her stays in the page either: not in the hidden screens, the pop-up box or the forms
+    const hers = /Riya|riya\.s|90000|Hostel 7|Rose Lane|14229/, seen = () => [...document.querySelectorAll("header, main, dialog")].map(e => e.innerHTML).join("") + [...document.querySelectorAll("input, textarea")].map(e => e.value).join("|");
+    T.go("profile"); await h.wait(150); T.go("start"); await h.wait(150);
+    document.getElementById("siEmail").value = "riya.s@stu.upes.ac.in"; document.getElementById("siName").value = "Riya S."; document.getElementById("sNote").value = "Near Hostel 7";
+    T.state.find.from = {key:"x", name:"12 Rose Lane", addr:"12 Rose Lane, Dehradun", lat:30.34, lng:78.05}; T.state.find.code = "14229"; T.syncPickers(); T.go("find"); await h.wait(150);
+    R.lastSearchShown = /Rose Lane/.test(seen()) && /14229/.test(seen());
+    T.state.notifs = [{text:"Your pool from Hostel 7 is full", at:new Date(), read:false}]; document.getElementById("bellBtn").click(); await h.wait(50);
+    R.noticeShown = /Hostel 7 is full/.test(document.getElementById("bellMenu").textContent); document.body.click();   // closed, but still in the page
+    T.openDialog("Contacts for this ride", "<p>+91 90000 00000</p>");
+    R.hersWhileSignedIn = hers.test(seen());
+    const asHer = [...fake.listening]; fake.rt.accessTokenValue = "x";   // the live connection keeps her sign-in, as the real one does
+    await T.liveSignOut(); await h.wait(100);
+    R.nothingLeftInPage = !hers.test(seen()) && !document.getElementById("dlg").open;
+    R.listensAfresh = asHer.length === 3 && fake.listening.size === 3 && !asHer.some(n => fake.listening.has(n)) && fake.rt.accessTokenValue === null;
+    R.everyPieceGone = Object.keys(localStorage).every(k => !/^sb-/.test(k));
+  };
+  /* "Use another email" at sign-up ends that sign-in, but the pool typed before it stays: it's the same person. The library
+     says "signed out" first and answers a moment later. */
+  S.otherEmailKeepsPool = async (T, R, h) => {
+    const how = {server:"fine", newcomer:true, slow:true}, note = document.getElementById("sNote"), si = document.getElementById("dlgSignin"); pretendClient(how);
+    savedSignIn(); await T.initLive(); await h.wait(50);
+    R.askedToSignUp = !T.me && T.LIVE.uid === "s-1" && si.open && !document.getElementById("siProfileForm").hidden;
+    T.state.find.code = "14229"; note.value = "Two suitcases"; document.getElementById("siRestart").click(); await h.wait(100);
+    how.answer(); await h.wait(100);
+    R.signedOut = !T.LIVE.uid && localStorage.getItem(KEY) === null && !!top() && top().textContent === "Sign in";
+    R.backAtTheEmail = si.open && !document.getElementById("siEmailForm").hidden;
+    R.poolStays = note.value === "Two suitcases" && T.state.find.code === "14229";
+    how.newcomer = how.slow = false; savedSignIn(); await T.initLive(); await T.liveSignOut();   // and signing out still clears it
+    R.signOutClears = note.value === "" && T.state.find.code === "";
+  };
+  /* A link can't sign anyone in: every connection to the database is made with detectSessionInUrl off. (tools/check.py
+     makes sure that makeClient() is the only place that connects.) */
+  S.linksCantSignIn = async (T, R, h) => {
+    const fake = pretendClient({server:"fine"});
+    await T.initLive(); T.makeClient({persistSession:false});
+    R.connected = T.LIVE.on === true && fake.made.length === 2;
+    R.everyClient = fake.made.every(o => !!o && !!o.auth && o.auth.detectSessionInUrl === false);
+  };
+  /* Someone who joins, reads the chat and leaves can still be reported and blocked from the Safety centre. */
+  S.whoLeft = async (T, R, h) => {
+    signIn(T);
+    const p = T.pools.find(x => T.isMember(x) && (x.left || []).length), dlg = document.getElementById("dlg");
+    const names = () => [...document.querySelectorAll("#rpWho option")].map(o => o.textContent), block = id => document.querySelector('#sfBlock [data-block="' + id + '"]');
+    T.openSafety(p); await h.wait(100);
+    R.demoListsThem = names().includes("Kabir N. (left this pool)") && !!block("u6") && !!block("u8");
+    block("u6").click(); await h.wait(100);
+    R.demoBlocks = T.state.blocked.includes("u6") && !dlg.open;
+    // leaving a pool closes its Safety centre too, so the box offers it first
+    const mine = T.pools.find(x => !x.cancelled && !T.isDeparted(x) && T.free(x) > 0 && x.members.length > 1 && !x.women); mine.members.push("me");
+    T.leavePool(mine); const first = document.getElementById("leaveReport");
+    R.leaveBoxOffersIt = !!first; if (first){ first.click(); await h.wait(100); }
+    R.opensSafety = dlg.open && /Safety centre/.test(document.getElementById("dlgTitle").textContent) && T.isMember(mine);
+    // the live site, also when the list of features didn't load; names are text, never code
+    const calls = []; let answer = null, reply = {data:[{user_id:"s-8", name:'<b>Mal</b> "K'}, {user_id:"u8", name:"Twice"}], error:null};
+    T.LIVE.on = true; T.LIVE.uid = "s-1"; T.LIVE.features = null;
+    T.LIVE.sb = {rpc(fn, a){ calls.push([fn, a]); return new Promise(r => { answer = () => r(reply); }); },
+      from(t){ const q = new Proxy({}, {get(_, k){ return k === "then" ? (f, r) => Promise.resolve({data:[], error:null}).then(f, r) : (...a) => { if (k === "insert") calls.push([t, a[0]]); return q; }; }}); return q; }};
+    T.openSafety(p);
+    R.asks = calls.length === 1 && calls[0][0] === "riders_who_left" && calls[0][1].p_pool === p.id;
+    answer(); await h.wait(100);
+    R.nameIsText = names().includes('<b>Mal</b> "K (left this pool)') && !document.querySelector("#rpWho b, #sfBlock b") && !!block("s-8") && block("s-8").textContent === "Block <b>Mal</b>";
+    R.nobodyTwice = !names().some(n => /Twice/.test(n));
+    block("s-8").click(); await h.wait(150);
+    R.blockCalls = calls.some(c => c[0] === "blocks" && c[1].blocked_id === "s-8");
+    // the answer comes after the box was closed and another one opened: nothing is added to that one
+    calls.length = 0; T.openSafety(p); const late = answer; T.closeDialog(); T.openSafety(p); late(); await h.wait(100);
+    R.lateAnswerDropped = !names().some(n => /left this pool/.test(n));
+    // the database can't answer: the box still works, just without them
+    reply = {data:null, error:{code:"57014", message:"timeout"}}; T.openSafety(p); answer(); await h.wait(100);
+    R.worksWithoutAnswer = dlg.open && names().length === p.members.length && !!block("u8");
+  };
+  /* Phone numbers show while the pool's chat is open, and never after that, whatever the database sends. */
+  S.numbersHiddenAgain = async (T, R, h) => {
+    signIn(T);
+    const p = T.pools.find(x => T.isMember(x) && T.isDeparted(x) && !x.cancelled), text = () => document.getElementById("dlgBody").textContent, hours = n => new Date(Date.now() - n*3600000);
+    p.shareMe = true; p.time = hours(2); T.openContacts(p);
+    R.demoShowsNow = /\+91 93xxx/.test(text()) && !!document.getElementById("shareToggle");
+    p.time = hours(7); T.openContacts(p);
+    R.demoHidesLater = !/\+91/.test(text()) && /Hidden/.test(text()) && /only until 6 hours after the ride/.test(text()) && !document.getElementById("shareToggle");
+    const rows = [{user_id:"s-2", name:"Nikhil A.", phone:"+91 98765 43210", shares:true}, {user_id:"s-3", name:"Rohan G.", phone:null, shares:false}];
+    T.LIVE.on = true; T.LIVE.uid = "s-1"; T.LIVE.features = {version:18, safety:true};
+    T.LIVE.sb = {rpc(){ return Promise.resolve({data:rows, error:null}); },
+      from(){ const q = new Proxy({}, {get(_, k){ return k === "then" ? (f, r) => Promise.resolve({data:{share_phone:true}, error:null}).then(f, r) : () => q; }}); return q; }};
+    p.time = hours(2); T.openContacts(p); await h.wait(150);
+    R.liveShowsNow = /98765 43210/.test(text()) && /Waiting for them/.test(text()) && !!document.querySelector('#dlgBody a[href="tel:+919876543210"]');
+    p.time = hours(7); T.openContacts(p); await h.wait(150);
+    R.liveHidesLater = !/98765/.test(document.getElementById("dlgBody").innerHTML) && (text().match(/Hidden/g) || []).length === 2 && !document.getElementById("shareToggle");
+  };
+  /* Women-only pools aren't shown to visitors. The filter and a shared link say to sign in, and the link opens after that. */
+  S.womenOnlyVisitors = async (T, R, h) => {
+    const women = T.pools.filter(p => p.women && !p.cancelled && !T.isDeparted(p));
+    const shown = () => women.some(p => !!document.getElementById("card-" + p.id)) || document.querySelectorAll("main .pcard.women").length > 0;
+    R.someExist = women.length > 0;
+    T.go("explore"); await h.wait(200); R.notOnHome = !shown();
+    T.go("find"); await h.wait(200); R.notInSearch = !shown() && document.querySelectorAll("#findGrid .pcard").length > 0;
+    document.getElementById("fWomen").click(); await h.wait(100);
+    R.filterSaysSignIn = /Sign in to see women-only pools/.test(document.getElementById("findGrid").textContent) && !!document.querySelector('#findGrid [data-act="signin"]');
+    document.getElementById("fWomen").click();
+    // the shared link
+    const body = () => document.getElementById("dlgBody"), dlg = document.getElementById("dlg"), si = document.getElementById("dlgSignin");
+    T.sharedReady = true; T.sharedPool = women[0].id; T.openSharedPool(); await h.wait(100);
+    R.linkSaysSignIn = dlg.open && /Sign in with your UPES email to see it/.test(body().textContent) && !body().querySelector(".pcard");
+    document.getElementById("sharedIn").click(); await h.wait(100);
+    R.opensSignIn = si.open && !dlg.open;
+    signIn(T, "woman"); await h.wait(500);
+    R.thenOpensThePool = dlg.open && !!body().querySelector(".pcard");
+    T.closeDialog(); T.go("find"); await h.wait(200);
+    R.womenSeeThem = women.every(p => T.pools.includes(p)) && document.querySelectorAll("#findGrid .pcard").length >= women.length;
+    // a link to a pool that isn't there, for someone signed in
+    T.sharedPool = "00000000-0000-4000-8000-000000000000"; T.openSharedPool(); await h.wait(100);
+    R.goneSaysSo = !dlg.open && /isn’t on the board any more/.test(document.getElementById("toasts").textContent);
   };
 })();

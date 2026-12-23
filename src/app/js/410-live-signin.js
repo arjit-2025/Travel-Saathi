@@ -18,7 +18,7 @@ async function liveSendCode(email, errEl){
 async function liveVerify(code){
   const form = $("#siCodeForm"), er = $("#siCodeErr"), email = $("#siEmail").value.trim().toLowerCase();
   liveBusy(form, true, "Checking...");
-  LIVE.authBusy = true;
+  LIVE.authBusy = true; SESSION.open();
   let res = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"email"});
   if (res.error){ const again = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"signup"}); if (!again.error) res = again; }
   if (res.error || !res.data || !res.data.user){ liveBusy(form, false); LIVE.authBusy = false; er.textContent = "That code didn’t work. Check it, or go back and ask for a new one."; er.hidden = false; return; }
@@ -124,13 +124,13 @@ function askPhone(){
     });
 }
 async function liveSignOut(){
-  fullSeen = null; ridesCache = {uid:null, at:0, list:null, busy:null};
-  if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
-  try { await LIVE.sb.auth.signOut(); } catch(e){}
-  LIVE.uid = null; LIVE.email = "";
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
-  state.isAdmin = false; thanksReset(); LIVE.profileErr = false;
-  LIVE.notifsLoaded = false; LIVE.serverReads = {};
+  if (LIVE.leaving) return;
+  LIVE.leaving = true; SESSION.leaving();
+  const slow = setTimeout(() => toast("Signing out…"), 1200);
+  if (PUSH.sub) await Promise.race([pushTurnOff(true), waitFor(serverPatience())]);  // this device stops getting this student's notifications
+  await endSession();
+  clearTimeout(slow); LIVE.leaving = false;
+  forgetStudent(); liveListen();
   toast("Signed out."); go("explore");
   await liveRefresh();
 }

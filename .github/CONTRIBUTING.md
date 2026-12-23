@@ -32,10 +32,11 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
    - A new feature goes in its own new file with a free number, for example `src/app/js/185-badges.js` and `src/app/css/155-badges.css`. Pieces are joined in file-name order.
    - All app pieces share one scope, so they can use each other's functions. Code that runs straight away must come after the code it uses.
    - Pass anything a student typed through `esc()` before it goes into HTML.
+   - Use `addEventListener`, never `onclick="…"` in the HTML: the browser refuses it on the live site. A file from another site needs its full address in `site/vercel.json`.
    - Use the one shared pop-up box (`openDialog()`, `closeDialog()`), and don't open anything while `dialogBusy()` is true.
    - Keep the words plain and friendly, and keep everything usable with a keyboard and a screen reader.
 3. **Build, check and test:**
-   - `py tools/build.py` joins the pieces into `site/`.
+   - `py tools/build.py` joins the pieces into `site/` and writes the fingerprints of the pages' scripts into `site/vercel.json`. Commit both together: browsers refuse a script whose fingerprint isn't there.
    - `py tools/check.py` finds syntax errors in the pages, the functions and the SQL, and notices hand edits to built files.
    - `py tools/test.py` runs the browser checks in headless Chrome or Edge.
    - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Checks run on a phone-sized screen; one whose name ends in `Laptop` runs at 1280 px. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.

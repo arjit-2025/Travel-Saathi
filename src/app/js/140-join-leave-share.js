@@ -46,15 +46,18 @@ function doJoin(p){
 function leavePool(p){
   const hosting = p.host==="me";
   openDialog(hosting?"Cancel this pool?":"Leave this pool?",
-    '<p>'+(hosting?"Your co-riders will be told the pool is cancelled.":"Your seat opens up for someone else, and you’ll leave the group chat.")+'</p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
-    body => $("#confirmLeave", body).addEventListener("click", () => {
+    '<p>'+(hosting?"Your co-riders will be told the pool is cancelled.":"Your seat opens up for someone else, and you’ll leave the group chat.")+'</p>'+
+    // once out of the pool, its chat and Safety centre are gone too (v55)
+    (p.members.length > 1 ? '<p class="hint" style="margin:0">Trouble with someone? <button class="link-btn" type="button" id="leaveReport">Report or block them first</button></p>' : '')+'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
+    body => { const rp = $("#leaveReport", body); if (rp) rp.addEventListener("click", () => openSafety(p));
+    $("#confirmLeave", body).addEventListener("click", () => {
       closeDialog();
       if (LIVE.on){ liveLeave(p, hosting); return; }
       if (hosting){ p.cancelled = true; toast("Pool cancelled."); }
       else { p.members = p.members.filter(m=>m!=="me"); p.messages.push({type:"sys", text:me.name+" left the pool. A seat is open again.", at:new Date()}); toast("You left the pool."); }
       if (state.boardPool===p.id) state.boardPool = null;
       renderTop(); renderView();
-    }));
+    }); });
 }
 const WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
 /* The link always points at the live site, even from a preview copy. */

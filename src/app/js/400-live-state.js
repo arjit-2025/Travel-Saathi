@@ -4,6 +4,36 @@ const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, aler
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in", or "unknown" (signed
    in, but the profile didn't load: never taken as "no profile", see liveAfterAuth). */
 function authState(){ return me ? "in" : !(LIVE.on && LIVE.uid) ? "out" : LIVE.profileErr ? "unknown" : "needsProfile"; }
+/* The saved sign-in (v55). supabase-js keeps it in the browser through this object, which works like the storage it uses
+   by itself, plus what signing out on a shared computer needs: finish() removes it for certain, and from then on this page
+   can't read it or bring it back; leaving() leaves a mark, so a sign-out that was cut short (the tab was closed at once)
+   is finished the next time the app opens. */
+const SESSION = {
+  shut:false, mem:{},
+  getItem(k){ if (this.shut) return null; let v = null; try { v = localStorage.getItem(k); } catch(e){} return v == null ? (this.mem[k] || null) : v; },
+  setItem(k, v){ if (this.shut) return; try { localStorage.setItem(k, v); } catch(e){ this.removeItem(k); this.mem[k] = v; } },
+  removeItem(k){ delete this.mem[k]; try { localStorage.removeItem(k); } catch(e){} },
+  leaving(){ pushPrefSet("ts-leaving", "1"); },
+  finish(){ this.shut = true; this.mem = {}; pushPrefSet("ts-leaving", null);
+    try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
+  open(){ this.shut = false; }
+};
+/* The one way to reach the database. detectSessionInUrl is off (v55): students sign in with an emailed code only, and with
+   it on, a doctored travelsaathi.site link could sign whoever opens it in to someone else's account. */
+function makeClient(auth){
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:Object.assign({detectSessionInUrl:false}, auth || {storage:SESSION})});
+}
+/* Signs this device out whatever the connection (v55). supabase-js asks the server first and keeps the sign-in when that
+   fails: the app said "Signed out." and the next person on that computer was still signed in as the student. The server
+   gets a few seconds to end the session everywhere, then it's gone from this device in any case. */
+async function endSession(){
+  const ask = ms => Promise.race([Promise.resolve().then(() => LIVE.sb.auth.signOut()).catch(e => ({error:e})), waitFor(ms, {error:"slow"})]);
+  const r = await ask(serverPatience());
+  SESSION.finish();
+  if (r && r.error) await ask(500);   // there's nothing left to read, so this only tells the library and other tabs
+}
+function waitFor(ms, v){ return new Promise(r => setTimeout(() => r(v), ms)); }
+function serverPatience(){ return navigator.onLine === false ? 500 : 4000; }
 /* An action started before sign-in only runs if this sign-in finishes. */
 $("#dlgSignin").addEventListener("close", () => { if (!me) pending = null; });
 /* "Send a new code" waits 60 seconds between emails. */
@@ -21,7 +51,11 @@ $("#siResend").addEventListener("click", () => {
   LIVE.codeSentAt = Date.now(); paintResend(); toast("New code sent.");
 });
 $("#siRestart").addEventListener("click", async () => {
-  if (LIVE.on && LIVE.uid){ try { await LIVE.sb.auth.signOut(); } catch(e){} LIVE.uid = null; LIVE.email = ""; renderTop(); }
+  // no forgetStudent() here: it's the same person, and the pool they typed before signing in must stay
+  if (LIVE.on && LIVE.uid && !LIVE.leaving){
+    LIVE.leaving = true; try { await endSession(); } finally { LIVE.leaving = false; }
+    LIVE.uid = null; LIVE.email = ""; liveListen(); renderTop();
+  }
   $("#siName").value = ""; siStep(1); setTimeout(() => $("#siEmail").focus(), 40);
 });
 
@@ -38,7 +72,7 @@ function liveRetry(){
   setInterval(async () => {
     if (document.hidden || !window.supabase || !window.supabase.createClient) return;
     try {
-      LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      LIVE.probe = LIVE.probe || makeClient({persistSession:false, autoRefreshToken:false});
       const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
       if (!res.error) location.reload();
     } catch(e){}

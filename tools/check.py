@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Travel Saathi checks, all offline:
-  1. site/app.html and site/index.html match their pieces (nobody edited the built files by hand)
+  1. site/app.html and site/index.html match their pieces (nobody edited the built files by hand), and the security headers
+     in site/vercel.json let the browser run the pages' own scripts and the outside files they use
   2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies
   3. no syntax errors in the Supabase functions (TypeScript)
   4. no syntax errors in the database updates (SQL and PL/pgSQL)
@@ -42,7 +43,25 @@ def typescript_compiler():
 
 
 def inline_scripts(html):
-    return [m.group(1) for m in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)]
+    return build.INLINE.findall(html)
+
+
+def header_rules():
+    """The Content-Security-Policy in site/vercel.json: {"script-src": ["'self'", ...], ...}"""
+    all_pages = json.loads(build.read(build.RULES))["headers"][0]["headers"]
+    policy = next(h["value"] for h in all_pages if h["key"] == "Content-Security-Policy")
+    return {part.split()[0]: part.split()[1:] for part in policy.split(";") if part.strip()}
+
+
+def refused_by_headers(html, rules):
+    """What the browser would refuse to run or load from this page: outside .js and .css files that aren't in the rules, and
+    onclick="..." and the like, which the rules never allow (use addEventListener)."""
+    bad = []
+    for url in sorted(set(re.findall(r"https://[^\s\"'<>]+?\.(?:js|css)(?=[\"'?])", html))):
+        host = re.match(r"https://[^/]+", url).group(0)
+        if not {url, host} & set(rules["script-src" if url.endswith(".js") else "style-src"]):
+            bad.append(url)
+    return bad + sorted(set(re.findall(r"<[a-z]\w*\s[^<>]*?\b(on[a-z]+)\s*=\s*[\"']", html))) + (["javascript: link"] if re.search(r"href=[\"']javascript:", html) else [])
 
 
 def main():
@@ -51,6 +70,14 @@ def main():
         fresh = build.assemble(ROOT / folder)
         site = ROOT / "site" / name
         say(site.exists() and build.read(site) == fresh, "site/%s matches %s/ (else run tools/build.py)" % (name, folder))
+    site_pages = [build.read(ROOT / "site" / name) for _, name in build.PAGES]
+    rules = header_rules()
+    say(build.read(build.RULES) == build.script_rules(site_pages) and "'unsafe-inline'" not in rules["script-src"],
+        "site/vercel.json allows the pages' own scripts and no others (else run tools/build.py)")
+    bad = [b for html in site_pages for b in refused_by_headers(html, rules)]
+    doors = [f.name for f in sorted((ROOT / "src" / "app" / "js").glob("*.js")) for _ in re.findall(r"\bcreateClient\s*\(", build.read(f))]
+    say(doors == ["400-live-state.js"], "the app connects to the database in one place, makeClient()%s" % ("" if len(doors) == 1 else ": found in " + ", ".join(doors)))
+    say(not bad, "site/vercel.json allows every outside file the pages use%s" % ("" if not bad else ": the browser would refuse " + ", ".join(bad)))
 
     from py_mini_racer import MiniRacer
     ctx = MiniRacer()

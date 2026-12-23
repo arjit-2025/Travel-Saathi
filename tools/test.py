@@ -8,7 +8,7 @@
 App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html.
 Home page checks (the scroll story) are written below in Python. Results: "ok" or "FAIL" per check.
 """
-import base64, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, traceback, urllib.request
+import base64, functools, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -41,9 +41,9 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
                   "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad", "liveSendCode",
                   "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
-                  "initLive", "requireSignIn", "liveAfterAuth", "paintLook"]
+                  "initLive", "requireSignIn", "liveAfterAuth", "paintLook", "makeClient", "openSafety", "openContacts", "leavePool", "openSharedPool"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold"]
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "sharedReady"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
@@ -90,7 +90,7 @@ def make_test_copy(folder):
 class Browser:
     """A headless browser of its own for each run: a temporary profile, and a free port that the browser picks itself.
     (With a fixed port, a run could meet a browser left open by an earlier one, with that one's saved settings.)"""
-    def __init__(self):
+    def __init__(self, extra=()):
         import websocket  # noqa: F401  (fails early with a clear message if the tools' Python isn't used)
         program = find_browser()
         self.profile = tempfile.mkdtemp(prefix="ts-browser-")
@@ -98,7 +98,7 @@ class Browser:
                  "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check"]
         if sys.platform.startswith("linux"):
             flags.append("--no-sandbox")   # needed on most Linux build machines, such as GitHub's
-        self.proc = subprocess.Popen([program] + flags + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.proc = subprocess.Popen([program] + flags + list(extra) + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.door = None
         for _ in range(80):
             try:   # the browser writes its port here once it is up
@@ -274,6 +274,67 @@ def landing_checks(b, folder, wanted):
     return results
 
 
+def header_checks(b, wanted):
+    """Both pages exactly as Vercel serves them, with the headers from site/vercel.json (v55): the browser runs the pages' own
+    scripts, may load the libraries they use, and refuses everything else. The other checks open files, without headers, so
+    they can't notice a script that the headers refuse, which would leave the live site blank."""
+    results = []
+    names = [n for n in ("headersApp", "headersHome") if not wanted or any(w.lower() in n.lower() for w in wanted)]
+    if not names:
+        return results
+    extra = [(h["key"], h["value"]) for h in json.loads((SITE / "vercel.json").read_bytes().decode("utf-8"))["headers"][0]["headers"]]
+
+    class AsVercel(http.server.SimpleHTTPRequestHandler):
+        def end_headers(self):
+            for k, v in extra:
+                self.send_header(k, v)
+            super().end_headers()
+
+        def log_message(self, *a):
+            pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(AsVercel, directory=str(SITE)))
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    listen = 'window.__no = []; addEventListener("securitypolicyviolation", function(e){ window.__no.push(e.effectiveDirective + " " + e.blockedURI); });'
+    # adds one script or style from an address: "refused" by the headers, or "allowed" (loaded, or only the network failed)
+    load = '''(function(url){ return new Promise(function(done){
+      var js = /\\.js$/.test(url), el = document.createElement(js ? "script" : "link");
+      addEventListener("securitypolicyviolation", function(e){ if (e.blockedURI === url) done("refused"); });
+      el.onload = function(){ done("allowed"); }; el.onerror = function(){ setTimeout(function(){ done("allowed"); }, 200); };
+      if (js) el.src = url; else { el.rel = "stylesheet"; el.href = url; } document.head.appendChild(el); }); })(%s)'''
+    # tries to run code the way an attack would, through words the app forgot to escape
+    attack = '''(async function(){ var d = document.createElement("div"); document.body.appendChild(d);
+      d.innerHTML = '<img src="x" onerror="window.__ran = 1"><button onclick="window.__ran = 2"></button>'; d.querySelector("button").click();
+      var s = document.createElement("script"); s.textContent = "window.__ran = 3"; document.body.appendChild(s);
+      await new Promise(function(r){ setTimeout(r, 600); }); d.remove(); return window.__ran === undefined; })()'''
+    try:
+        for name in names:
+            page = "app.html" if name == "headersApp" else "index.html"
+            p = b.page("about:blank", 390, 844)
+            p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+            p.call("Page.navigate", url="http://127.0.0.1:%d/%s" % (server.server_port, page)); p.wait_loaded()
+            if page == "app.html":   # it can't reach the database here, says so, and still draws the page
+                ran = 'getComputedStyle(document.body).visibility !== "hidden" && !document.documentElement.classList.contains("booting") && !!document.getElementById("signInTop")'
+            else:
+                ran = '/is-live|is-static/.test(document.getElementById("how").className) && document.getElementById("hsGo").getAttribute("href").indexOf("#find-") > 0'
+            for _ in range(60):
+                if p.ev(ran):
+                    break
+                time.sleep(0.2)
+            R = {"scriptsRun": p.ev(ran) is True, "nothingRefused": p.ev("window.__no") == []}
+            if not R["nothingRefused"]:
+                R["refused"] = " | ".join(p.ev("window.__no") or ["the listener did not run"])[:400]
+            files = sorted(set(re.findall(r"https://(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)/[^\s\"'<>]+?\.(?:js|css)(?=[\"'?])", (SITE / page).read_bytes().decode("utf-8"))))
+            R["librariesAllowed"] = all(p.ev(load % json.dumps(f)) == "allowed" for f in files)
+            R["otherFilesRefused"] = all(p.ev(load % json.dumps(f)) == "refused" for f in (
+                "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js", "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js", "https://example.com/x.js"))
+            R["typedCodeRefused"] = p.ev(attack) is True
+            results.append(report(name, R, p.errors)); p.close()
+    finally:
+        server.shutdown()
+    return results
+
+
 SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"%s", '
            'phone:"+91 90000 00000"}); 1')
 LOOKS = (("", "man"), ("blush-", "woman"))   # the usual look, and the one women see (345-look)
@@ -341,7 +402,7 @@ def main():
     try:
         names = make_test_copy(folder)
         chosen = [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
-        b = Browser()
+        b = Browser(["--host-resolver-rules=MAP *.supabase.co ~NOTFOUND"])   # no check ever reaches the real database
         for n in chosen:
             p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", *((1280, 800) if n.endswith("Laptop") else (390, 844)))
             title = ""
@@ -357,6 +418,7 @@ def main():
                 res["error"] = "out of time after: %s (page title: %s)" % (", ".join(res) or "nothing", title[:80])
             ok.append(report(n, res, p.errors)); p.close()
         ok += landing_checks(b, folder, args)
+        ok += header_checks(b, args)
         if "--shots" in sys.argv:
             screenshots(b, folder)
     finally:

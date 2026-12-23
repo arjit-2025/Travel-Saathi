@@ -7,7 +7,7 @@ async function livePublish(d, fail){
   if (btn) btn.disabled = false;
   if (res.error) return fail(liveErr(res.error));
   if (me.shareDefault) await LIVE.sb.from("pool_members").update({share_phone:true}).eq("pool_id", res.data.id).eq("user_id", LIVE.uid);
-  $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
+  clearStartForm();
   await liveRefresh();
   const p = findPool(res.data.id);
   state.boardPool = res.data.id; state.boardTab = "chat";

@@ -23,8 +23,8 @@ function renderFind(){
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
   const samePlace = !!F.from && !!F.to && kmBetween(F.from, F.to) < 0.3;
   // train and flight numbers are for signed-in students only (v44, update 14)
-  const needSignIn = !!F.code && !me;
-  let list = (samePlace || needSignIn) ? [] : openPools().filter(p => {
+  const needSignIn = !!F.code && !me, womenSignIn = F.women && !me;   // women-only pools too (v55, update 18)
+  let list = (samePlace || needSignIn || womenSignIn) ? [] : openPools().filter(p => {
     if (!routeMatches(p, F.from, F.to)) return false;
     if (F.date && isoDate(p.time)!==F.date) return false;
     if (F.cab!=="any" && p.cab!==F.cab) return false;
@@ -33,10 +33,11 @@ function renderFind(){
     return true;
   });
   $("#findCount").textContent = "Available pools ("+list.length+")";
-  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : "";
+  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : womenSignIn ? "Women-only pools show after you sign in." : "";
   $("#findSub").textContent = sub; $("#findSub").hidden = !sub;
   $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
     needSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
+    womenSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to see women-only pools","Only signed-in UPES students can see them.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
 ["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));

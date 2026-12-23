@@ -45,7 +45,6 @@
 .pc-actions{display:flex;align-items:center;gap:6px;flex:none}
 .pc-actions .btn{height:36px}
 .pc-actions .icon-btn{width:36px;height:36px}
-.tag-new{color:var(--brand-ink);font-weight:600}
 
 /* Shared parts other screens still use */
 .avatar{width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;font-weight:600;font-size:.84rem;color:#1F2430;flex:none}

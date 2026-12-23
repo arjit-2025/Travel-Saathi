@@ -344,7 +344,6 @@ footer p{margin:0 0 4px}
 .pc-actions{display:flex;align-items:center;gap:6px;flex:none}
 .pc-actions .btn{height:36px}
 .pc-actions .icon-btn{width:36px;height:36px}
-.tag-new{color:var(--brand-ink);font-weight:600}
 
 /* Shared parts other screens still use */
 .avatar{width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;font-weight:600;font-size:.84rem;color:#1F2430;flex:none}
@@ -1246,7 +1245,7 @@ const SUPABASE_URL = "https://euffabiywfsfnfcwvjjg.supabase.co", SUPABASE_KEY = 
 let TURNSTILE_SITE_KEY = "";
 /* Address search and map: free OpenStreetMap services, no key or account needed. "off" = common places only. */
 const MAP_MODE = "osm";
-const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, profileErr:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, features:null, boardSig:""};
+const LIVE = {mode:"demo", on:false, down:false, sb:null, uid:null, email:"", timer:null, authBusy:false, profileErr:false, fails:0, codeSentAt:0, serverReads:{}, notifsLoaded:false, rt:{}, channels:[], listens:0, features:null, boardSig:""};
 const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const MIN = 60000;
 
@@ -1409,7 +1408,7 @@ const pools = [
       messages:[S("Meher J. started the pool.",400), S("Sana V. joined the pool.",380), S("Pooja D. joined the pool.",300), S("Tanvi R. joined the pool.",200), S("Pool is full. Time to book the cab together!",200,true), M("u5","Booking a Dzire for all four of us now.",190)]}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(1300), cab:"auto", host:"u6", members:["u6"], fare:400, bags:"light"}),
   mk({dir:"in", campus:"bidholi", hub:"isbt", time:inMin(1700), cab:"sedan", host:"u7", members:["u7","u12"], fare:500, arrival:"Arrives on a Delhi bus"}),
-  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], fare:600}),
+  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], left:["u6"], fare:600}),
   mk({dir:"in", campus:"kandholi", hub:"airport", time:inMin(-320), cab:"sedan", host:"u9", members:["u9","u11","u14","u2"], fare:1500, women:true}),
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(-1500), cab:"auto", host:"u10", members:["u10","u3","u6"], fare:400}),
   mk({dir:"out", campus:"kandholi", hub:"isbt", time:inMin(-2900), cab:"suv", host:"u11", members:["u11","u2","u5","u7","u12","u14"], fare:900}),
@@ -1438,7 +1437,7 @@ function isLeft(p){ return p.time.getTime() < Date.now(); }
 /* The one place that says what state a pool is in. */
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
 /* A feature from a database update the owner hasn't run yet is used only once db_features() reports its flag.
-   Every flag up to update 14 is always on, so nothing needs this today: it is kept for the next update's feature. */
+   Once the owner has run that update, remove the check and any fallback (CLAUDE.md). */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
 const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
@@ -1462,10 +1461,10 @@ function isoDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.ge
 function findPool(id){ return pools.find(p => p.id===id) || null; }
 function isMember(p){ return !!me && p.members.indexOf("me")>=0; }
 function routeText(p){ const e = ends(p); return e[0].name+" → "+e[1].name; }
-function visible(p){ if (p.cancelled) return false; if (state.blocked.indexOf(p.host)>=0 && !isMember(p)) return false; if (state.womenMode && !p.women) return false; return true; }
+/* Visitors don't see women-only pools (v55): the live site doesn't send them any since update 18, and the demo does the same. */
+function visible(p){ if (p.cancelled || (p.women && !me)) return false; if (state.blocked.indexOf(p.host)>=0 && !isMember(p)) return false; if (state.womenMode && !p.women) return false; return true; }
 function openPools(){ return pools.filter(p => visible(p) && !isDeparted(p)).sort((a,b)=>a.time-b.time); }
 function myPools(){ return me ? pools.filter(p => !p.cancelled && isMember(p)) : []; }
-function hostLine(id){ if (id==="me") return "You’re hosting"; const u = users[id]; return u.hosted===0 ? '<span class="tag-new">New host</span>, email verified' : "Hosted "+u.hosted+" pools, email verified"; }
 
 /* ---------- Toasts, confetti ---------- */
 function toast(msg, action){
@@ -1963,8 +1962,8 @@ function renderFind(){
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
   const samePlace = !!F.from && !!F.to && kmBetween(F.from, F.to) < 0.3;
   // train and flight numbers are for signed-in students only (v44, update 14)
-  const needSignIn = !!F.code && !me;
-  let list = (samePlace || needSignIn) ? [] : openPools().filter(p => {
+  const needSignIn = !!F.code && !me, womenSignIn = F.women && !me;   // women-only pools too (v55, update 18)
+  let list = (samePlace || needSignIn || womenSignIn) ? [] : openPools().filter(p => {
     if (!routeMatches(p, F.from, F.to)) return false;
     if (F.date && isoDate(p.time)!==F.date) return false;
     if (F.cab!=="any" && p.cab!==F.cab) return false;
@@ -1973,10 +1972,11 @@ function renderFind(){
     return true;
   });
   $("#findCount").textContent = "Available pools ("+list.length+")";
-  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : "";
+  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : womenSignIn ? "Women-only pools show after you sign in." : "";
   $("#findSub").textContent = sub; $("#findSub").hidden = !sub;
   $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
     needSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
+    womenSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to see women-only pools","Only signed-in UPES students can see them.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
     '<div style="grid-column:1/-1">'+emptyState("No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
 }
 ["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));
@@ -2039,6 +2039,7 @@ $("#startForm").addEventListener("submit", function(e){
   e.preventDefault();
   requireSignIn(publishPool);
 });
+function clearStartForm(){ $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers(); }
 function publishPool(){
   const err = $("#startErr"); const d = readStart();
   const fail = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({behavior:reduce?"auto":"smooth", block:"center"}); };
@@ -2053,7 +2054,7 @@ function publishPool(){
   if (LIVE.on){ livePublish(d, fail); return; }
   const p = mk(Object.assign(d, {host:"me", members:["me"], shareMe:!!me.shareDefault, messages:[{type:"sys", text:"You started this pool. Share it to fill seats faster.", at:new Date()}]}));
   pools.push(p);
-  $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
+  clearStartForm();
   state.boardPool = p.id;
   go("board");
   setTimeout(() => sharePool(p, {fresh:true}), 450);
@@ -2109,15 +2110,18 @@ function doJoin(p){
 function leavePool(p){
   const hosting = p.host==="me";
   openDialog(hosting?"Cancel this pool?":"Leave this pool?",
-    '<p>'+(hosting?"Your co-riders will be told the pool is cancelled.":"Your seat opens up for someone else, and you’ll leave the group chat.")+'</p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
-    body => $("#confirmLeave", body).addEventListener("click", () => {
+    '<p>'+(hosting?"Your co-riders will be told the pool is cancelled.":"Your seat opens up for someone else, and you’ll leave the group chat.")+'</p>'+
+    // once out of the pool, its chat and Safety centre are gone too (v55)
+    (p.members.length > 1 ? '<p class="hint" style="margin:0">Trouble with someone? <button class="link-btn" type="button" id="leaveReport">Report or block them first</button></p>' : '')+'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
+    body => { const rp = $("#leaveReport", body); if (rp) rp.addEventListener("click", () => openSafety(p));
+    $("#confirmLeave", body).addEventListener("click", () => {
       closeDialog();
       if (LIVE.on){ liveLeave(p, hosting); return; }
       if (hosting){ p.cancelled = true; toast("Pool cancelled."); }
       else { p.members = p.members.filter(m=>m!=="me"); p.messages.push({type:"sys", text:me.name+" left the pool. A seat is open again.", at:new Date()}); toast("You left the pool."); }
       if (state.boardPool===p.id) state.boardPool = null;
       renderTop(); renderView();
-    }));
+    }); });
 }
 const WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
 /* The link always points at the live site, even from a preview copy. */
@@ -2383,6 +2387,7 @@ async function pushInit(){
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
+    if (LIVE.cutShort && !LIVE.uid && PUSH.sub) await pushTurnOff(true);   // the sign-out that was cut short last time (490)
     if (LIVE.uid && me){
       if (PUSH.sub) await pushSave(PUSH.sub);
       else if (Notification.permission === "granted" && pushPrefGet(pushFlag("off")) !== "1") await pushSubscribeNow();
@@ -2444,8 +2449,9 @@ async function pushTurnOff(quiet){
   try {
     const sub = PUSH.sub || (PUSH.reg ? await PUSH.reg.pushManager.getSubscription() : null);
     if (sub){
-      if (LIVE.sb && LIVE.uid){ try { await LIVE.sb.rpc("remove_push_subscription", {p_endpoint:sub.endpoint}); } catch(e){} }
-      try { await sub.unsubscribe(); } catch(e){}
+      // both at once (v55): a slow server, or a tab closed right after "Sign out", mustn't leave this device subscribed
+      const told = LIVE.sb && LIVE.uid ? Promise.resolve(LIVE.sb.rpc("remove_push_subscription", {p_endpoint:sub.endpoint})) : null;
+      await Promise.all([sub.unsubscribe(), told].map(j => Promise.resolve(j).catch(() => {})));
     }
     PUSH.sub = null;
     if (!quiet){ pushPrefSet(pushFlag("off"), "1"); toast("Phone notifications are off on this device."); }
@@ -2701,6 +2707,7 @@ let sharedPool = null, sharedReady = false;
 function openSharedPool(){
   if (!sharedPool) return;
   const p = findPool(sharedPool);
+  if (sharedReady && !me && !LIVE.down && (!p || p.women)){ sharedSignIn(sharedPool); return; }
   if (!p){
     if (sharedReady){ sharedPool = null; history.replaceState(null, "", location.pathname + location.search + "#explore"); toast("That pool isn’t on the board any more. Here are the open pools."); }
     return;
@@ -2711,6 +2718,19 @@ function openSharedPool(){
   if (isDeparted(p)){ toast("That pool has already left. Here are the open pools."); return; }
   openDialog(isMember(p) ? "Your pool" : "A pool shared with you", '<div class="shared-pool">'+poolCard(p)+'</div>',
     body => $$("[data-board]", body).forEach(el => el.addEventListener("click", closeDialog)));
+}
+/* A link to a pool a visitor can't see (v55): it may be a women-only pool, or it has left. After sign-in the link is
+   opened again, once the board has loaded for this student. */
+function sharedSignIn(id){
+  sharedPool = null;
+  history.replaceState(null, "", location.pathname + location.search + "#explore");
+  openDialog("A pool shared with you",
+    '<p style="margin:0 0 8px">Sign in with your UPES email to see it.</p><p class="hint" style="margin:0">Some pools, like women-only ones, show only to signed-in students. If it has already left, you’ll see the open ones.</p>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="sharedIn">Sign in</button></div>',
+    body => $("#sharedIn", body).addEventListener("click", () => { closeDialog(); requireSignIn(async () => {
+      for (let i = 0; LIVE.on && i < 3 && !findPool(id); i++) await liveRefresh();
+      sharedPool = id; openSharedPool();
+    }); }));
 }
 
 /* ---------- Return trip ---------- */
@@ -2841,7 +2861,7 @@ function renderBoardView(){
         '<div class="trip"><span class="rt-dot"></span><div><span class="rt-lbl">Pickup</span><span class="rt-place" title="'+esc(e[0].addr||e[0].name)+'">'+esc(e[0].name)+'</span></div><span class="rt-conn"></span><div class="rt-mid"><span class="rt-time">'+ic("clock",13)+fmt12(p.time)+', '+fmtDay(p.time)+'</span></div><span class="rt-dot to"></span><div><span class="rt-lbl">Drop-off</span><span class="rt-place" title="'+esc(e[1].addr||e[1].name)+'">'+esc(e[1].name)+'</span></div></div>'+
         '<p class="hint" style="margin:0">'+(e[0].addr && e[0].addr !== e[0].name ? 'Pickup: '+esc(e[0].addr)+'<br>' : '')+(e[1].addr && e[1].addr !== e[1].name ? 'Drop-off: '+esc(e[1].addr)+'<br>' : '')+'<a href="'+mapsUrl(e[0],e[1])+'" target="_blank" rel="noopener">Directions in Google Maps</a></p>'+
         (p.stops.length?'<p class="hint" style="margin:0">Stops: '+esc(p.stops.join(", "))+'</p>':'')+
-        '<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":hostLine(p.host).replace(/<[^>]+>/g,""))+'</small><small>'+ic("lock",12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px"')+' Numbers shared only if both opt in</small></div></div>'+
+        '<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":"UPES student, email verified")+'</small><small>'+ic("lock",12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px"')+' Numbers shared only if both opt in</small></div></div>'+
         '<p class="hint" style="margin:0">Target cab: <b>'+CABS[p.cab].name+' ('+cap(p)+' seats)</b>, '+BAGS[p.bags].toLowerCase()+'</p>'+
         (p.note?'<p class="hint" style="margin:0">“'+esc(p.note)+'”</p>':'')+
         '<div><p class="flabel">Crew members ('+(p.members.length-1)+' joined)</p><ul class="crew-list">'+crewHtml+'</ul></div>'+
@@ -3074,15 +3094,18 @@ document.addEventListener("click", e => {
   openThank(p, b.dataset.thank);
 });
 /* ---------- Contacts & safety ---------- */
+/* Numbers show while the pool's chat is open, then they're hidden again (v55, update 18). */
+function contactsOver(){ return '<p class="hint" style="margin:0 0 14px">Numbers show only until '+timing("chatGraceHours")+' hours after the ride, so they’re hidden again now.</p>'; }
 function openContacts(p){
   if (LIVE.on){ liveContacts(p); return; }
   function body(){
     const rows = p.members.filter(m=>m!=="me").map(m => {
       const u = users[m]; const both = p.shareMe && u.share;
       return '<div class="contact-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+esc(nm(m))+'</b><small>'+(m===p.host?"Host":"Co-rider")+'</small></div></div>'+
-        (both ? '<span style="display:flex;gap:6px;align-items:center"><small style="font-weight:650">'+esc(u.phone)+'</small><button class="btn btn-ghost btn-sm" type="button" disabled aria-label="Call '+esc(nm(m))+', disabled in prototype">'+ic("phone",14)+'</button></span>' :
+        (!chatOpen(p) ? '<span class="lock">'+ic("lock",14)+'Hidden</span>' : both ? '<span style="display:flex;gap:6px;align-items:center"><small style="font-weight:650">'+esc(u.phone)+'</small><button class="btn btn-ghost btn-sm" type="button" disabled aria-label="Call '+esc(nm(m))+', disabled in prototype">'+ic("phone",14)+'</button></span>' :
           '<span class="lock">'+ic("lock",14)+(p.shareMe ? (u.share?"":"Waiting for them") : "Not shared")+'</span>')+'</div>';
     }).join("") || '<p class="hint">No co-riders yet. Contacts appear here once people join.</p>';
+    if (!chatOpen(p)) return contactsOver()+rows;
     return '<p class="hint" style="margin:0 0 14px">Numbers are shared only between people on this ride, and only when both of you opt in.</p>'+
       '<div class="toggle-card"><div><b>Share my number with co-riders</b><small>'+(me.phone?esc(me.phone):"Add your number in Profile first")+'. You can turn this off at any time.</small></div><label class="switch"><span class="sr">Share my number</span><input type="checkbox" class="ok" id="shareToggle"'+(p.shareMe?" checked":"")+(me.phone?"":" disabled")+'></label></div>'+rows+
       '<p class="proto">Prototype: numbers are fake and calls are disabled.</p>';
@@ -3091,28 +3114,44 @@ function openContacts(p){
     const t = $("#shareToggle", b); if (t) t.addEventListener("change", () => { p.shareMe = t.checked; $("#dlgBody").innerHTML = body(); wire($("#dlgBody")); toast(p.shareMe?"Your number is shared with co-riders who also opt in.":"Your number is hidden again."); });
   });
 }
+/* People who left this pool before the ride (v55, update 18): someone who joins, reads the chat and leaves again can still
+   be reported and blocked. [{user_id, name}] */
+async function ridersWhoLeft(p){
+  if (!LIVE.on) return (p.left || []).map(id => ({user_id:id, name:nm(id)}));
+  try { const r = await LIVE.sb.rpc("riders_who_left", {p_pool:p.id}); return (!r.error && r.data) || []; } catch(e){ return []; }
+}
 function openSafety(p){
-  const people = p.members.filter(m=>m!=="me");
-  openDialog(ic("shield",22)+" Safety centre",
+  const people = p.members.filter(m=>m!=="me"), names = {};
+  const blockBtn = (id, name) => '<button class="btn btn-danger btn-sm" type="button" data-block="'+esc(id)+'">Block '+esc(name.split(" ")[0])+'</button>';
+  const mine = openDialog(ic("shield",22)+" Safety centre",
     '<div class="sos-box"><b>'+ic("phone",16)+'In an emergency, call now</b><p>Travel Saathi doesn’t track rides live. Call these numbers directly.</p><div class="cta-row"><a class="btn btn-danger btn-sm" href="tel:112">Call 112, national emergency</a><a class="btn btn-danger btn-sm" href="tel:1091">Call 1091, women’s helpline</a></div></div>'+
     '<h3 style="display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:1.05rem">'+ic("flag",17)+'Report a problem</h3>'+
     '<div class="field"><label class="flabel" for="rpReason">What happened</label><select class="inp" id="rpReason"><option>Harassment or unsafe behaviour</option><option>Unsafe driving</option><option>Didn’t show up</option><option>Overcharging</option><option>Fake or suspicious profile</option><option>Shouldn’t be in a women-only pool</option><option>Something else</option></select></div>'+
     '<div class="field"><label class="flabel" for="rpWho">Who it’s about</label><select class="inp" id="rpWho"><option value="">No specific person</option>'+people.map(m=>'<option value="'+m+'">'+esc(nm(m))+'</option>').join("")+'</select></div>'+
     '<div class="field"><label class="flabel" for="rpText">Details (optional)</label><textarea class="inp" id="rpText" maxlength="500"></textarea></div>'+
     '<button class="btn btn-primary btn-block" type="button" id="rpSend">Send report</button>'+
-    (people.length?'<h3 style="display:flex;align-items:center;gap:8px;margin:20px 0 6px;font-size:1.05rem">'+ic("ban",17)+'Block someone</h3><p class="hint" style="margin:0 0 10px">Blocked students can’t join pools you’re in, and you won’t see pools they host.</p><div class="cta-row">'+people.map(m=>'<button class="btn btn-danger btn-sm" type="button" data-block="'+m+'">Block '+esc(firstName(m))+'</button>').join("")+'</div>':''),
+    '<div id="sfBlock"'+(people.length ? '' : ' hidden')+'><h3 style="display:flex;align-items:center;gap:8px;margin:20px 0 6px;font-size:1.05rem">'+ic("ban",17)+'Block someone</h3><p class="hint" style="margin:0 0 10px">You won’t see each other’s pools any more, and neither of you can join a pool the other is in.</p><div class="cta-row">'+people.map(m => blockBtn(m, nm(m))).join("")+'</div></div>',
     b => {
       $("#rpSend", b).addEventListener("click", () => {
         if (LIVE.on){ liveReport(p, $("#rpWho", b).value, $("#rpReason", b).value, $("#rpText", b).value.trim()); closeDialog(); return; }
         closeDialog(); toast("Report sent. The Travel Saathi team reviews every report."); });
-      $$("[data-block]", b).forEach(btn => btn.addEventListener("click", () => {
+      $("#sfBlock", b).addEventListener("click", e => {
+        const btn = e.target.closest("[data-block]"); if (!btn) return;
         const id = btn.dataset.block;
-        if (LIVE.on){ closeDialog(); liveBlock(id); return; }
+        if (LIVE.on){ closeDialog(); liveBlock(id, names[id]); return; }
         if (state.blocked.indexOf(id)<0) state.blocked.push(id);
         closeDialog(); toast(nm(id)+" is blocked. You can undo this in Profile.", {label:"Undo", fn:()=>{ state.blocked = state.blocked.filter(x=>x!==id); renderView(); }});
         renderView();
-      }));
+      });
     });
+  ridersWhoLeft(p).then(list => {
+    if (!dialogIs(mine)) return;
+    list.filter(x => people.indexOf(x.user_id) < 0).forEach(x => {
+      names[x.user_id] = x.name;
+      $("#rpWho").insertAdjacentHTML("beforeend", '<option value="'+esc(x.user_id)+'">'+esc(x.name)+' (left this pool)</option>');
+      $("#sfBlock .cta-row").insertAdjacentHTML("beforeend", blockBtn(x.user_id, x.name)); $("#sfBlock").hidden = false;
+    });
+  });
 }
 
 /* ---------- Profile ---------- */
@@ -3277,8 +3316,21 @@ $$("[data-demo-as]").forEach(b => b.addEventListener("click", () => finishSignIn
 function signOut(){
   if (LIVE.on){ liveSignOut(); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.editingProfile = false; thanksReset();
+  forgetStudent();
   toast("Signed out."); go("explore"); renderTop(); renderView();
+}
+/* Signing out, in this tab or another one: nothing of the student stays in this page (v55). Hidden screens, the pop-up box,
+   the forms and the last search keep their words, and the next person at this computer could open them. */
+function forgetStudent(){
+  me = null; LIVE.uid = null; LIVE.email = ""; LIVE.profileErr = false; LIVE.notifsLoaded = false; LIVE.serverReads = {};
+  Object.assign(state, {womenMode:false, boardPool:null, notifs:[], blocked:[], editingProfile:false, isAdmin:false});
+  Object.assign(state.find, {from:null, to:null, date:"", cab:"any", women:false, code:""}); $("#fCode").value = "";
+  thanksReset(); ridesCache = {uid:null, at:0, list:null, busy:null}; fullSeen = null; arisWaiting = null; ADM.data = {}; adminEnter();
+  if ($("#wrapView")) closeWrap();
+  closeArisPop(); closeDialog(); $("#dlgTitle").textContent = ""; $("#dlgBody").textContent = "";
+  $("#bellMenu").hidden = true; $("#bellMenu").textContent = ""; $("#bellBtn").setAttribute("aria-expanded", "false");
+  $$("#dlgSignin form").forEach(f => f.reset()); $("#siWho").textContent = ""; $("#siCodeHint").textContent = ""; clearStartForm();
+  [renderExplore, renderFind, renderStart, renderRides, renderBoardView, renderProfile, renderAdmin].forEach(draw => draw());
 }
 
 /* ---------- Global actions ---------- */
@@ -3310,7 +3362,7 @@ function openWomenCheck(){
 }
 
 /* ---------- Privacy policy and Terms ---------- */
-const DOC_DATE = "10 November 2026", PRIVACY_DATE = "23 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees; v52: thanks after a ride, shown once the database has it; v54: gender also picks the colours)
+const DOC_DATE = "10 November 2026", PRIVACY_DATE = "23 December 2026";  // the privacy policy changed on its own date (v44: who sees pool details; v51: what the site owner sees; v52: thanks after a ride, shown once the database has it; v54: gender also picks the colours; v55: who sees which pools and names, numbers only until the chat closes, who left a pool, dates of gender changes)
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const DRAFT = '<div class="draft"><b>Draft.</b> A plain-language starting point, not legal advice.</div>';
 function docHTML(kind, asPage){
@@ -3321,9 +3373,10 @@ function docHTML(kind, asPage){
     '<h2>What we collect and why</h2><div class="doc-table-wrap"><table><thead><tr><th>What</th><th>Why</th></tr></thead><tbody>'+
       '<tr><td>University email, name, campus</td><td>To confirm you’re a student and show co-riders who you are.</td></tr>'+
       '<tr><td>That you’re 18 or older</td><td>Travel Saathi is for adults only. You confirm this when you sign up.</td></tr>'+
-      '<tr><td>Gender (optional)</td><td>Used only for women-only pools and for the app’s colours: women see the blush look, and can switch to the classic one in Profile.</td></tr>'+
-      '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share.</td></tr>'+
-      '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees each pool’s places, day and time. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students. Still, pick a public meeting point, not your room.</td></tr>'+
+      '<tr><td>Gender (optional)</td><td>Used only for women-only pools and for the app’s colours: women see the blush look, and can switch to the classic one in Profile. When you change it we note the date, never what it was, so that nobody can slip in and out of women-only pools.</td></tr>'+
+      '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share, and only until '+timing("chatGraceHours")+' hours after the ride.</td></tr>'+
+      '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees the places, day and time of pools that are still to come, except women-only pools. The exact address, train or flight number, notes and host’s name, and women-only pools, are shown only to signed-in UPES students. Once a pool has left or is cancelled, only the people in it can still see it. Still, pick a public meeting point, not your room.</td></tr>'+
+      '<tr><td>Who left a pool before the ride</td><td>So the people still in it can report or block someone who joined, read the chat and left. Deleted together with the pool.</td></tr>'+
       '<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Only you can see it.</td></tr>'+
       (thanksOn() ? '<tr><td>Thanks after a ride</td><td>When you thank a co-rider: who thanked whom, for which ride, and what went well if you picked it. The person you thank sees your name. Other signed-in students see only how many times someone has been thanked.</td></tr>' : '')+
       '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
@@ -3332,8 +3385,8 @@ function docHTML(kind, asPage){
       '<tr><td>Suggestions you send through the form</td><td>Collected with Google Forms and kept in our Google account, so we can improve Travel Saathi.</td></tr>'+
     '</tbody></table></div>'+
     '<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
-    '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see your name, host count'+(thanksOn() ? ', how many times co-riders have thanked you' : '')+' and the pools you post.</li><li><b>Co-riders on your pool</b> see your pool chat messages, and your phone number only if you both opt in'+(thanksOn() ? '. A co-rider you thank sees your name' : '')+'.</li><li><b>The site owner</b> sees reports, each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, only to keep students safe and act on misuse. They never see pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
-    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history'+(thanksOn() ? ' and thanks' : '')+': deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
+    '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name'+(thanksOn() ? ' and how many times co-riders have thanked you' : '')+'. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, and your phone number only if you both opt in'+(thanksOn() ? '. A co-rider you thank sees your name' : '')+'.</li><li><b>The site owner</b> sees reports, each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. They never see pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
+    '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history'+(thanksOn() ? ' and thanks' : '')+': deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports, and the dates of gender changes: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
     '<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
     '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
     '<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. We use a hosting provider for the database and sign-in, an email provider to send sign-in codes, '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, ' : '')+'and Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service, and the map comes from OpenStreetMap; we don’t send them your name or email. We plan to keep all data in India; if that changes, we’ll update this policy first.</p>'+
@@ -3507,7 +3560,7 @@ function admDemoPart(part){
     const ids = Object.keys(users).filter(id => !/^seat|^host-/.test(id));
     return ids.map((id, i) => ({id:id, name:users[id].name, campus:i % 3 ? "bidholi" : "kandholi", created_at:new Date(Date.now() - (9 + i*3)*86400000).toISOString(),
         pools:pools.filter(p => p.members.indexOf(id) >= 0).length + 2, hosted:users[id].hosted || 0,
-        reports:D.reports.filter(r => r.about === id).length + (id === "u12" ? 1 : 0), blocked_by:id === "u6" ? 1 : 0, suspended_since:D.suspended[id] || null}))
+        reports:D.reports.filter(r => r.about === id).length + (id === "u12" ? 1 : 0), blocked_by:id === "u6" ? 1 : 0, gender_changes:id === "u6" ? 2 : 0, gender_changed_at:id === "u6" ? new Date(Date.now() - 6*86400000).toISOString() : null, suspended_since:D.suspended[id] || null}))
       .filter(s => !ADM.sq || s.name.toLowerCase().indexOf(ADM.sq.toLowerCase()) >= 0)
       .sort((a, b) => (!a.suspended_since - !b.suspended_since) || (b.reports - a.reports) || (new Date(b.created_at) - new Date(a.created_at)));
   }
@@ -3520,7 +3573,7 @@ function admDemoPart(part){
     routesTotal:100, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:38}, {from:"Bidholi campus", to:"Dehradun railway station", pools:24},
       {from:"Jolly Grant Airport", to:"Bidholi campus", pools:14}, {from:"Kandoli campus", to:"ISBT Dehradun", pools:9}],
     busy:[{dow:5, hour:16, pools:11}, {dow:0, hour:16, pools:9}],
-    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:15}};
+    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:18}};
 }
 
 /* ---------- loading: each part on its own, the newest answer wins ---------- */
@@ -3614,7 +3667,7 @@ function admFill(parts){
         row(cleanOk, "Nightly clean-up", clean ? "Last ran "+(clean >= today ? "today" : fmtDay(clean))+" at "+fmt12(clean)+"." : "No record of a run yet.")+
         row((H.unfinished || 0) < 10, "Unfinished sign-ups", (H.unfinished || 0)+" in the last 7 days. They’re deleted after "+timing("unfinishedSignupDays")+" days"+((H.unfinished || 0) >= 10 ? "; this many can mean bots." : "."))+
         row(!!TURNSTILE_SITE_KEY, "Bot check at sign-in", TURNSTILE_SITE_KEY ? "On." : "Off: waiting for your Cloudflare key.")+
-        row((H.version || 0) >= 15, "Database", "Update "+(H.version || "?")+((H.version || 0) >= 15 ? ", every feature on." : ": run the newest update."))+'</ul>';
+        row((H.version || 0) >= 18, "Database", "Update "+(H.version || "?")+((H.version || 0) >= 18 ? ", every feature on." : ": run the newest update."))+'</ul>';
     }
     $("#admRTabs").innerHTML = [["new", "New"+(O && O.reportsNew ? " ("+O.reportsNew+")" : "")], ["reviewed", "Reviewed"], ["resolved", "Resolved"]].map(t =>
       '<button type="button" data-adm="rtab" data-v="'+t[0]+'" aria-pressed="'+(ADM.rtab === t[0])+'">'+t[1]+'</button>').join("");
@@ -3670,6 +3723,8 @@ function admFill(parts){
       S.map(s => '<div class="adm-person">'+admAv(s.id, s.name)+'<div><b>'+esc(s.name)+'</b><small>'+esc((PLACES[s.campus] ? PLACES[s.campus].en.replace(" campus", "") : "UPES")+" · joined "+admShort(s.created_at))+'</small>'+
         '<small>'+s.pools+(s.pools === 1 ? " pool" : " pools")+(s.hosted ? ", "+s.hosted+" as host" : "")+' · '+(s.reports ? s.reports+(s.reports === 1 ? " report" : " reports") : "no reports")+
         (s.blocked_by ? ' · blocked by '+s.blocked_by+(s.blocked_by === 1 ? " student" : " students") : '')+
+        // someone who becomes a woman for one women-only pool and changes back (v55, update 18): how often, never what it was
+        (s.gender_changes ? ' · gender changed '+(s.gender_changes === 1 ? "once" : s.gender_changes === 2 ? "twice" : s.gender_changes+" times")+", last "+esc(admShort(s.gender_changed_at)) : '')+
         (s.suspended_since ? ' · <span class="adm-susp">Suspended since '+esc(admShort(s.suspended_since))+'</span>' : '')+'</small></div>'+
         '<button class="btn '+(s.suspended_since ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(s.id)+'" data-name="'+esc(s.name)+'" data-v="'+(s.suspended_since ? "off" : "on")+'">'+
         (s.suspended_since ? "Lift suspension" : "Suspend")+'</button></div>').join("");
@@ -3720,14 +3775,18 @@ $("#adminBody").addEventListener("click", async e => {
   else if (a === "suspend"){
     const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user;
     const t = openDialog(ic(on ? "ban" : "check",22)+" "+(on ? "Suspend " : "Lift the suspension of ")+esc(name)+"?",
-      '<p style="margin:0 0 12px">'+(on ? esc(name)+" will still be able to sign in and see their rides, but can’t start or join pools or write in pool chats until you lift it." :
-        esc(name)+" will be able to start and join pools and write in pool chats again.")+'</p>'+
+      '<p style="margin:0 0 12px">'+(on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
+        esc(name)+" will be able to see, start and join pools and write in pool chats again. Pools that were cancelled stay cancelled.")+'</p>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn '+(on ? "btn-danger" : "btn-primary")+'" type="button" id="admSuspendGo">'+(on ? "Suspend" : "Lift suspension")+'</button></div>',
       box => $("#admSuspendGo", box).addEventListener("click", async ev => {
         ev.target.disabled = true;
-        const ok = await admAct("admin_suspend", {p_user:user, p_on:on}, () => { const D = admDemo(); if (on) D.suspended[user] = new Date().toISOString(); else delete D.suspended[user]; });
+        const ok = await admAct("admin_suspend", {p_user:user, p_on:on}, () => { const D = admDemo(); if (!on){ delete D.suspended[user]; return; }
+          D.suspended[user] = new Date().toISOString();   // and, like the database, out of every pool still to come
+          pools.filter(p => !p.cancelled && !isDeparted(p) && p.members.indexOf(user) >= 0).forEach(p => {
+            if (p.host === user){ D.removed[p.id] = true; p.cancelled = true; } else p.members = p.members.filter(m => m !== user); }); });
         if (!ok){ ev.target.disabled = false; return; }
-        if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(["students", "reports"]);
+        if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
+        if (LIVE.on) liveRefresh();
       }));
   }
   else if (a === "remove"){
@@ -3758,6 +3817,36 @@ const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, aler
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in", or "unknown" (signed
    in, but the profile didn't load: never taken as "no profile", see liveAfterAuth). */
 function authState(){ return me ? "in" : !(LIVE.on && LIVE.uid) ? "out" : LIVE.profileErr ? "unknown" : "needsProfile"; }
+/* The saved sign-in (v55). supabase-js keeps it in the browser through this object, which works like the storage it uses
+   by itself, plus what signing out on a shared computer needs: finish() removes it for certain, and from then on this page
+   can't read it or bring it back; leaving() leaves a mark, so a sign-out that was cut short (the tab was closed at once)
+   is finished the next time the app opens. */
+const SESSION = {
+  shut:false, mem:{},
+  getItem(k){ if (this.shut) return null; let v = null; try { v = localStorage.getItem(k); } catch(e){} return v == null ? (this.mem[k] || null) : v; },
+  setItem(k, v){ if (this.shut) return; try { localStorage.setItem(k, v); } catch(e){ this.removeItem(k); this.mem[k] = v; } },
+  removeItem(k){ delete this.mem[k]; try { localStorage.removeItem(k); } catch(e){} },
+  leaving(){ pushPrefSet("ts-leaving", "1"); },
+  finish(){ this.shut = true; this.mem = {}; pushPrefSet("ts-leaving", null);
+    try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
+  open(){ this.shut = false; }
+};
+/* The one way to reach the database. detectSessionInUrl is off (v55): students sign in with an emailed code only, and with
+   it on, a doctored travelsaathi.site link could sign whoever opens it in to someone else's account. */
+function makeClient(auth){
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:Object.assign({detectSessionInUrl:false}, auth || {storage:SESSION})});
+}
+/* Signs this device out whatever the connection (v55). supabase-js asks the server first and keeps the sign-in when that
+   fails: the app said "Signed out." and the next person on that computer was still signed in as the student. The server
+   gets a few seconds to end the session everywhere, then it's gone from this device in any case. */
+async function endSession(){
+  const ask = ms => Promise.race([Promise.resolve().then(() => LIVE.sb.auth.signOut()).catch(e => ({error:e})), waitFor(ms, {error:"slow"})]);
+  const r = await ask(serverPatience());
+  SESSION.finish();
+  if (r && r.error) await ask(500);   // there's nothing left to read, so this only tells the library and other tabs
+}
+function waitFor(ms, v){ return new Promise(r => setTimeout(() => r(v), ms)); }
+function serverPatience(){ return navigator.onLine === false ? 500 : 4000; }
 /* An action started before sign-in only runs if this sign-in finishes. */
 $("#dlgSignin").addEventListener("close", () => { if (!me) pending = null; });
 /* "Send a new code" waits 60 seconds between emails. */
@@ -3775,7 +3864,11 @@ $("#siResend").addEventListener("click", () => {
   LIVE.codeSentAt = Date.now(); paintResend(); toast("New code sent.");
 });
 $("#siRestart").addEventListener("click", async () => {
-  if (LIVE.on && LIVE.uid){ try { await LIVE.sb.auth.signOut(); } catch(e){} LIVE.uid = null; LIVE.email = ""; renderTop(); }
+  // no forgetStudent() here: it's the same person, and the pool they typed before signing in must stay
+  if (LIVE.on && LIVE.uid && !LIVE.leaving){
+    LIVE.leaving = true; try { await endSession(); } finally { LIVE.leaving = false; }
+    LIVE.uid = null; LIVE.email = ""; liveListen(); renderTop();
+  }
   $("#siName").value = ""; siStep(1); setTimeout(() => $("#siEmail").focus(), 40);
 });
 
@@ -3792,7 +3885,7 @@ function liveRetry(){
   setInterval(async () => {
     if (document.hidden || !window.supabase || !window.supabase.createClient) return;
     try {
-      LIVE.probe = LIVE.probe || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      LIVE.probe = LIVE.probe || makeClient({persistSession:false, autoRefreshToken:false});
       const res = await LIVE.probe.rpc("db_features");  // the same check as at start-up (490-live-startup)
       if (!res.error) location.reload();
     } catch(e){}
@@ -3858,7 +3951,7 @@ async function liveSendCode(email, errEl){
 async function liveVerify(code){
   const form = $("#siCodeForm"), er = $("#siCodeErr"), email = $("#siEmail").value.trim().toLowerCase();
   liveBusy(form, true, "Checking...");
-  LIVE.authBusy = true;
+  LIVE.authBusy = true; SESSION.open();
   let res = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"email"});
   if (res.error){ const again = await LIVE.sb.auth.verifyOtp({email:email, token:code, type:"signup"}); if (!again.error) res = again; }
   if (res.error || !res.data || !res.data.user){ liveBusy(form, false); LIVE.authBusy = false; er.textContent = "That code didn’t work. Check it, or go back and ask for a new one."; er.hidden = false; return; }
@@ -3964,13 +4057,13 @@ function askPhone(){
     });
 }
 async function liveSignOut(){
-  fullSeen = null; ridesCache = {uid:null, at:0, list:null, busy:null};
-  if (PUSH.sub) await pushTurnOff(true);  // this device stops getting this student's notifications
-  try { await LIVE.sb.auth.signOut(); } catch(e){}
-  LIVE.uid = null; LIVE.email = "";
-  me = null; state.womenMode = false; state.boardPool = null; state.notifs = []; state.blocked = []; state.editingProfile = false;
-  state.isAdmin = false; thanksReset(); LIVE.profileErr = false;
-  LIVE.notifsLoaded = false; LIVE.serverReads = {};
+  if (LIVE.leaving) return;
+  LIVE.leaving = true; SESSION.leaving();
+  const slow = setTimeout(() => toast("Signing out…"), 1200);
+  if (PUSH.sub) await Promise.race([pushTurnOff(true), waitFor(serverPatience())]);  // this device stops getting this student's notifications
+  await endSession();
+  clearTimeout(slow); LIVE.leaving = false;
+  forgetStudent(); liveListen();
   toast("Signed out."); go("explore");
   await liveRefresh();
 }
@@ -4051,7 +4144,8 @@ async function liveLoad(){
   if (!uid) state.blocked = [];
   const since = new Date(Date.now() - timing("boardDays")*86400000).toISOString();
   /* Signed-out visitors read the board through visitor_pools() (update 14): no exact addresses, notes, train or flight
-     numbers or hosts, and map points rounded to about 1 km. Signed-in students read the pools table. */
+     numbers or hosts, no women-only pools (update 18), and map points rounded to about 1 km. Signed-in students read the
+     pools table, which gives them the pools still to come and the ones they're in (update 18). */
   const pr = uid
     ? await sb.from("pools").select("*").eq("cancelled", false).gte("departs_at", since).order("departs_at")
     : await sb.rpc("visitor_pools", {p_since: since});
@@ -4086,12 +4180,11 @@ async function liveLoad(){
       (n.data || []).forEach(x => { names[x.id] = x.name; });
     }
   }
-  const hosted = {}; rows.forEach(r => { hosted[r.host_id] = (hosted[r.host_id] || 0) + 1; });
   const keep = {};
   pools.forEach(p => { keep[p.id] = {unread:p.unread, split:p.split}; });
 
   Object.keys(users).forEach(k => { delete users[k]; });
-  const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false, hosted:hosted[id] || 0}; };
+  const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:names[id] || "UPES student", gender:"other", phone:"", share:false}; };
   // thanks: the numbers once a minute, or straight away when a new thanks notice has come in
   if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
   rows.forEach(r => person(r.host_id)); mem.forEach(x => person(x.user_id)); msgs.forEach(x => person(x.user_id)); state.blocked.forEach(person);
@@ -4111,7 +4204,7 @@ async function liveLoad(){
       members = [K(r.host_id)];
       for (let i = 1; i < r.members_count; i++){
         const pid = "seat" + i + "-" + r.id;
-        users[pid] = {name:"Co-rider", gender:"other", phone:"", share:false, hosted:0};
+        users[pid] = {name:"Co-rider", gender:"other", phone:"", share:false};
         members.push(pid);
       }
     }
@@ -4190,19 +4283,25 @@ function liveRender(){
    told every student who left which pool. A pool's member count changes on every join and leave, so watching pools
    is enough. */
 function rtOk(){ const v = Object.values(LIVE.rt); return v.length > 0 && v.every(s => s === "SUBSCRIBED"); }
-function liveWatch(){
+/* Listens as whoever is using the page. Signing out starts it afresh (v55): the connection keeps the old sign-in for up to
+   an hour, so the student's new messages would go on arriving in this page. */
+function liveListen(){
   const ping = () => { clearTimeout(LIVE.timer); LIVE.timer = setTimeout(liveRefresh, 600); };
-  const watch = name => status => { const was = rtOk(); LIVE.rt[name] = status; if (!was && rtOk()) liveRefresh(); };
-  LIVE.rt = {board:"CONNECTING", plans:"CONNECTING"};
-  try {
-    LIVE.sb.channel("ts-board")
-      .on("postgres_changes", {event:"*", schema:"public", table:"pools"}, ping)
-      .on("postgres_changes", {event:"INSERT", schema:"public", table:"messages"}, ping)
-      .subscribe(watch("board"));
-  } catch(e){ LIVE.rt.board = "CHANNEL_ERROR"; }
-  try { LIVE.sb.channel("ts-plans").on("postgres_changes", {event:"*", schema:"public", table:"fare_plans"}, ping).subscribe(watch("plans")); }
-  catch(e){ LIVE.rt.plans = "CHANNEL_ERROR"; }
-  try { LIVE.sb.channel("ts-notifs").on("postgres_changes", {event:"INSERT", schema:"public", table:"notifications"}, ping).subscribe(); } catch(e){}
+  const rt = LIVE.rt = {board:"CONNECTING", plans:"CONNECTING"}, no = ++LIVE.listens;
+  const watch = name => status => { if (LIVE.rt !== rt) return; const was = rtOk(); rt[name] = status; if (!was && rtOk()) liveRefresh(); };
+  LIVE.channels.forEach(c => { try { c.unsubscribe(); } catch(e){} }); LIVE.channels = [];
+  if (LIVE.sb.realtime) LIVE.sb.realtime.accessTokenValue = null;   // the library sets it again for a student who is signed in
+  const listen = (name, tables, told) => {
+    let c = LIVE.sb.channel("ts-" + name + "-" + no);
+    tables.forEach(t => { c = c.on("postgres_changes", {event:t[1], schema:"public", table:t[0]}, ping); });
+    c.subscribe(told); LIVE.channels.push(c);
+  };
+  try { listen("board", [["pools", "*"], ["messages", "INSERT"]], watch("board")); } catch(e){ rt.board = "CHANNEL_ERROR"; }
+  try { listen("plans", [["fare_plans", "*"]], watch("plans")); } catch(e){ rt.plans = "CHANNEL_ERROR"; }
+  try { listen("notifs", [["notifications", "INSERT"]]); } catch(e){}
+}
+function liveWatch(){
+  liveListen();
   const loop = () => setTimeout(() => { if (!document.hidden) liveRefresh(); loop(); }, rtOk() ? 45000 : 15000);
   loop();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) liveRefresh(); });
@@ -4221,12 +4320,13 @@ async function liveContacts(p){
     openDialog(ic("phone",22)+" Contacts for this ride", '<p style="margin:0 0 12px">'+esc(liveErr(res.error))+'</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Got it</button></div>');
     return;
   }
-  const sharing = !!(mine.data && mine.data.share_phone);
+  const sharing = !!(mine.data && mine.data.share_phone), open = chatOpen(p);
+  const why = r => !open ? "Hidden" : !me.phone ? "Add yours to see theirs" : !sharing ? "Share yours to see theirs" : r.shares ? "No number added" : "Waiting for them";
   const rows = (res.data || []).map(r => '<div class="contact-row"><div class="who">'+avatar(r.user_id,"sm")+'<div><b>'+esc(r.name)+'</b><small>'+(r.user_id === p.host ? "Host" : "Co-rider")+'</small></div></div>'+
-    (r.phone ? '<span style="display:flex;gap:8px;align-items:center"><small style="font-weight:650;user-select:all">'+esc(r.phone)+'</small><a class="btn btn-ghost btn-sm" href="tel:'+esc(r.phone.replace(/[^+\d]/g, ""))+'" aria-label="Call '+esc(r.name)+'">'+ic("phone",14)+'</a></span>'
-             : '<span class="lock">'+ic("lock",14)+(sharing ? (r.shares ? "No number added" : "Waiting for them") : "Share yours to see theirs")+'</span>')+'</div>').join("")
+    (r.phone && open ? '<span style="display:flex;gap:8px;align-items:center"><small style="font-weight:650;user-select:all">'+esc(r.phone)+'</small><a class="btn btn-ghost btn-sm" href="tel:'+esc(r.phone.replace(/[^+\d]/g, ""))+'" aria-label="Call '+esc(r.name)+'">'+ic("phone",14)+'</a></span>'
+             : '<span class="lock">'+ic("lock",14)+why(r)+'</span>')+'</div>').join("")
     || '<p class="hint">No co-riders yet. Contacts appear here once people join.</p>';
-  const body = '<p class="hint" style="margin:0 0 14px">Numbers are shared only between people on this ride, and only when both of you opt in.</p>'+
+  const body = !open ? contactsOver()+rows : '<p class="hint" style="margin:0 0 14px">Numbers are shared only between people on this ride, and only when both of you opt in.</p>'+
     '<div class="toggle-card"><div><b>Share my number with co-riders</b><small>'+(me.phone ? esc(me.phone) : "Add your number in Profile first")+'. You can turn this off at any time.</small></div><label class="switch"><span class="sr">Share my number</span><input type="checkbox" class="ok" id="shareToggle"'+(sharing ? " checked" : "")+(me.phone ? "" : " disabled")+'></label></div>'+rows;
   openDialog(ic("phone",22)+" Contacts for this ride", body, b => {
     const mine = dlgTicket;
@@ -4294,7 +4394,7 @@ async function livePublish(d, fail){
   if (btn) btn.disabled = false;
   if (res.error) return fail(liveErr(res.error));
   if (me.shareDefault) await LIVE.sb.from("pool_members").update({share_phone:true}).eq("pool_id", res.data.id).eq("user_id", LIVE.uid);
-  $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
+  clearStartForm();
   await liveRefresh();
   const p = findPool(res.data.id);
   state.boardPool = res.data.id; state.boardTab = "chat";
@@ -4335,8 +4435,8 @@ async function liveSend(p, text, fromBox){
 }
 
 /* blocking */
-async function liveBlock(id){
-  const name = nm(id);
+async function liveBlock(id, knownName){
+  const name = knownName || nm(id);   // someone who left the pool isn't in the lists the app keeps
   const hosted = myPools().filter(p => p.host === "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
   const shared = myPools().filter(p => p.host !== "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
   const res = await LIVE.sb.from("blocks").insert({blocked_id:id});
@@ -4413,7 +4513,9 @@ async function initLive(){
   const guard = setTimeout(done, 7000);
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    if (pushPrefGet("ts-leaving")){ LIVE.cutShort = true; SESSION.finish(); }   // "Sign out" was tapped last time and the tab closed before it was done
+    SESSION.open();
+    const sb = makeClient();
     /* Is the server there, and which updates does it have? One call to db_features(), which visitors can always
        make (since update 14 they can't read the pools table). */
     const probe = await sb.rpc("db_features");
@@ -4433,8 +4535,8 @@ async function initLive(){
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); LIVE.profileErr = false; renderTop(); liveRefresh(); }
-        else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid) && !LIVE.leaving){ forgetStudent(); liveListen(); renderTop(); liveRefresh(); }   // in another tab, or the sign-in ended by itself
+        else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy && !LIVE.leaving){ SESSION.open(); LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });
     liveWatch();
@@ -4447,7 +4549,7 @@ async function initLive(){
   sharedReady = true; openSharedPool();
   phoneCheck();
   pushInit();
-  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else requireSignIn(null); }
+  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else if (!dialogBusy()) requireSignIn(null); }
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
 }
 

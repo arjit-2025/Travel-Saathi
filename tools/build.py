@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Travel Saathi build: glue the small files in src/app/ and src/landing/ back into site/app.html and site/index.html.
 
-    python tools/build.py                 build site/app.html and site/index.html, refresh src/app/MAP.md and src/landing/MAP.md
+    python tools/build.py                 build site/app.html and site/index.html, refresh src/app/MAP.md and src/landing/MAP.md,
+                                          and tell site/vercel.json the fingerprints of the pages' own scripts
     python tools/build.py --check         only report whether site/ matches the pieces (exit code 1 if not)
     python tools/build.py --previews --app-version 35 --app-url URL --landing-version 32 --landing-url URL
                                           also write the claude.ai preview copies into previews/ (demo data, no maps, no analytics)
@@ -13,13 +14,15 @@ Never edit site/app.html or site/index.html by hand: edit the pieces, then build
 How it works: each shell.html holds the page with markers like /*@@include js/*.js@@*/; a marker is replaced by the
 matching files glued together in file-name order. The numbers in the file names set that order.
 """
-import argparse, pathlib, re, shutil, sys, zipfile
+import argparse, base64, hashlib, pathlib, re, shutil, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 PAGES = [("src/app", "app.html"), ("src/landing", "index.html")]
 MARKER = re.compile(r"/\*@@include (.+?)@@\*/")
+RULES = SITE / "vercel.json"
+INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)   # scripts written into the page itself
 
 ANALYTICS = ('<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->\n'
              '<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>\n'
@@ -56,6 +59,22 @@ def assemble(folder):
             sys.exit("build: no files match %s in %s" % (m.group(1), folder))
         return "".join(read(f) for f in files)
     return MARKER.sub(glue, shell)
+
+
+def script_rules(pages):
+    """site/vercel.json with the fingerprints of the pages' own scripts in script-src (v55). Browsers then run exactly those
+    scripts and refuse any other script or onclick="..." in the page, so words that a student typed can't run as code even
+    if the app once forgot to escape them. The rest of vercel.json is edited by hand."""
+    marks = []
+    for html in pages:
+        for script in INLINE.findall(html):
+            mark = "'sha256-%s'" % base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode()
+            if mark not in marks:
+                marks.append(mark)
+    text, n = re.subn(r"script-src 'self'(?: 'sha256-[\w+/=]+')*", lambda m: " ".join(["script-src 'self'"] + marks), read(RULES))
+    if n != 1:
+        sys.exit("build: site/vercel.json should have one script-src that starts with 'self'")
+    return text
 
 
 def must(text, old, new, what):
@@ -142,6 +161,7 @@ def main():
     built = {name: assemble(ROOT / folder) for folder, name in PAGES}
     if a.check:
         stale = [n for n, t in built.items() if not (SITE / n).exists() or read(SITE / n) != t]
+        stale += ["vercel.json"] if read(RULES) != script_rules(built.values()) else []
         print("site/ matches the pieces" if not stale else "OUT OF DATE (run tools/build.py): " + ", ".join(stale))
         return 1 if stale else 0
 
@@ -149,6 +169,7 @@ def main():
         changed = write_if_changed(SITE / name, built[name])
         write_if_changed(ROOT / folder / "MAP.md", page_map(ROOT / folder, "%s/ (builds site/%s)" % (folder, name)))
         print("site/%s %s (%d KB)" % (name, "updated" if changed else "unchanged", len(built[name].encode("utf-8")) // 1024))
+    print("site/vercel.json %s (the pages' own scripts)" % ("updated" if write_if_changed(RULES, script_rules(built.values())) else "unchanged"))
 
     if a.previews:
         if not (a.app_version and a.landing_version and a.app_url and a.landing_url):

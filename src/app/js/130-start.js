@@ -47,6 +47,7 @@ $("#startForm").addEventListener("submit", function(e){
   e.preventDefault();
   requireSignIn(publishPool);
 });
+function clearStartForm(){ $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers(); }
 function publishPool(){
   const err = $("#startErr"); const d = readStart();
   const fail = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({behavior:reduce?"auto":"smooth", block:"center"}); };
@@ -61,7 +62,7 @@ function publishPool(){
   if (LIVE.on){ livePublish(d, fail); return; }
   const p = mk(Object.assign(d, {host:"me", members:["me"], shareMe:!!me.shareDefault, messages:[{type:"sys", text:"You started this pool. Share it to fill seats faster.", at:new Date()}]}));
   pools.push(p);
-  $("#startForm").reset(); $("#sDate").value = ""; startForm.stops = []; startForm.from = null; startForm.to = null; syncPickers();
+  clearStartForm();
   state.boardPool = p.id;
   go("board");
   setTimeout(() => sharePool(p, {fresh:true}), 450);

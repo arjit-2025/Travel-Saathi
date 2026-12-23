@@ -1,6 +1,6 @@
 /* blocking */
-async function liveBlock(id){
-  const name = nm(id);
+async function liveBlock(id, knownName){
+  const name = knownName || nm(id);   // someone who left the pool isn't in the lists the app keeps
   const hosted = myPools().filter(p => p.host === "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
   const shared = myPools().filter(p => p.host !== "me" && !isDeparted(p) && p.members.indexOf(id) >= 0);
   const res = await LIVE.sb.from("blocks").insert({blocked_id:id});

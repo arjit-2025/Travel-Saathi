@@ -4,7 +4,9 @@ async function initLive(){
   const guard = setTimeout(done, 7000);
   try {
     if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    if (pushPrefGet("ts-leaving")){ LIVE.cutShort = true; SESSION.finish(); }   // "Sign out" was tapped last time and the tab closed before it was done
+    SESSION.open();
+    const sb = makeClient();
     /* Is the server there, and which updates does it have? One call to db_features(), which visitors can always
        make (since update 14 they can't read the pools table). */
     const probe = await sb.rpc("db_features");
@@ -24,8 +26,8 @@ async function initLive(){
     await liveLoad();
     sb.auth.onAuthStateChange((event, sess) => {
       setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid)){ me = null; LIVE.uid = null; LIVE.email = ""; state.notifs = []; state.blocked = []; state.isAdmin = false; thanksReset(); LIVE.profileErr = false; renderTop(); liveRefresh(); }
-        else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy){ LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
+        if (event === "SIGNED_OUT" && (me || LIVE.uid) && !LIVE.leaving){ forgetStudent(); liveListen(); renderTop(); liveRefresh(); }   // in another tab, or the sign-in ended by itself
+        else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy && !LIVE.leaving){ SESSION.open(); LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
       }, 0);
     });
     liveWatch();
@@ -38,7 +40,7 @@ async function initLive(){
   sharedReady = true; openSharedPool();
   phoneCheck();
   pushInit();
-  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else requireSignIn(null); }
+  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else if (!dialogBusy()) requireSignIn(null); }
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
 }
 

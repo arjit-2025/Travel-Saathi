@@ -44,6 +44,7 @@ async function pushInit(){
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
+    if (LIVE.cutShort && !LIVE.uid && PUSH.sub) await pushTurnOff(true);   // the sign-out that was cut short last time (490)
     if (LIVE.uid && me){
       if (PUSH.sub) await pushSave(PUSH.sub);
       else if (Notification.permission === "granted" && pushPrefGet(pushFlag("off")) !== "1") await pushSubscribeNow();
@@ -105,8 +106,9 @@ async function pushTurnOff(quiet){
   try {
     const sub = PUSH.sub || (PUSH.reg ? await PUSH.reg.pushManager.getSubscription() : null);
     if (sub){
-      if (LIVE.sb && LIVE.uid){ try { await LIVE.sb.rpc("remove_push_subscription", {p_endpoint:sub.endpoint}); } catch(e){} }
-      try { await sub.unsubscribe(); } catch(e){}
+      // both at once (v55): a slow server, or a tab closed right after "Sign out", mustn't leave this device subscribed
+      const told = LIVE.sb && LIVE.uid ? Promise.resolve(LIVE.sb.rpc("remove_push_subscription", {p_endpoint:sub.endpoint})) : null;
+      await Promise.all([sub.unsubscribe(), told].map(j => Promise.resolve(j).catch(() => {})));
     }
     PUSH.sub = null;
     if (!quiet){ pushPrefSet(pushFlag("off"), "1"); toast("Phone notifications are off on this device."); }
