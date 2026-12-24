@@ -76,6 +76,14 @@ RUNNER = r'''<script>
 '''
 
 
+# Every check starts right after a full minute. "in 38 min" on a card changes with each one, and a check that looks at the same card before and
+# after a refresh took that for a mistake when a minute ended just then (GitHub's run of version 61). No check takes a minute, so no hour and no day
+# ends in the middle of one either.
+CLOCK = """(() => { const now = Date.now, late = now() % 60000; Date.now = () => now() - late;
+window.Date = new Proxy(Date, {construct: (D, a, n) => Reflect.construct(D, a.length ? a : [now() - late], n)}); })();
+"""
+
+
 def hook():
     parts = ['get %s(){ return typeof %s === "function" ? %s : undefined; }' % (n, n, n) for n in HOOK_FUNCTIONS]
     parts += ['get %s(){ return typeof %s !== "undefined" ? %s : undefined; }, set %s(v){ %s = v; }' % (n, n, n, n, n) for n in HOOK_VARIABLES]
@@ -98,7 +106,7 @@ def make_live_copy(folder):
     t = swap(t, re.search(r'const LIBRARY_MARK = ".*?";', t).group(0), 'const LIBRARY_MARK = "sha384-%s";' % base64.b64encode(hashlib.sha384(LIBRARY).digest()).decode())
     t = swap(t, "\ninitLive();", "\n" + hook() + "\ninitLive();")   # here from the first moment, not only once the start is over
     t = HOOK_LINE.sub("", t, count=1)
-    t = swap(t, "<head>", "<head><script>\n" + scen + "\n</script>")
+    t = swap(t, "<head>", "<head><script>\n" + CLOCK + scen + "\n</script>")
     (folder / "live.html").write_bytes(t.replace("</body>", RUNNER + "</body>", 1).encode("utf-8"))
     return re.findall(r"^\s*L\.([\w$]+)\s*=", scen, re.M)
 
@@ -140,6 +148,7 @@ def make_test_copy(folder):
     if not HOOK_LINE.search(t):
         sys.exit("test: the test hook line (window.__ts, in src/app/js/490-live-startup.js) was not found")
     t = HOOK_LINE.sub(lambda m: hook(), t, count=1)
+    t = swap(t, "<head>", "<head><script>\n" + CLOCK + "</script>")
     scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
     worker = json.dumps((SITE / "sw.js").read_bytes().decode("utf-8"))   # its own code, for the check "worker"
     t = t.replace("</body>", "<script>\nwindow.__WORKER = " + worker + ";\n" + READABLE + "\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)

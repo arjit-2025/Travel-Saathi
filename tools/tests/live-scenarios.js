@@ -661,7 +661,7 @@
       R.atTheCode = await h.until(() => $("#dlgSignin").open) && !$("#siCodeForm").hidden && text("#siCodeHint").includes(ME.email) && /in (2\d|30)s$/.test(text("#siResend"));
       student(net, [theirs(1, 5)], []); typeInto("#siCode", "654321");
       R.goesOnWithIt = await h.until(() => $("#dlg").open) && !!T.me && !!$('#dlgBody [data-act="join"][data-id="' + id(1) + '"]');
-      R.forgetsIt = sessionStorage.getItem("ts-code") === null;
+      R.forgetsIt = await h.until(() => sessionStorage.getItem("ts-code") === null);   // when the box has closed: a moment after it goes
     }
   };
   L.signInTooLate = {

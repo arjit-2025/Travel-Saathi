@@ -3,6 +3,7 @@
    Name every result so that true means "works": a false value or a thrown error fails the scenario.
    Never count on the computer being fast or slow enough: hold things back and release them in order (see shareClosedEarly), wait
    with h.until(() => …), and before measuring a place or a size with h.still().
+   Every check starts right after a full minute (CLOCK in tools/test.py), so none passes in the middle of one: "in 38 min" stays what it is.
    They run on a phone-sized page (390 x 844); one whose name ends in "Laptop" gets 1280 x 800, and in "Narrow" runs twice, at
    320 x 640 and 360 x 670.
    To add a check for a new feature: add a scenario here, then run  tools\.venv\Scripts\python tools\test.py <name> */
