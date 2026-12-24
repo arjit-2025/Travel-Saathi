@@ -3,7 +3,7 @@
    admin list (update 15); anyone else gets "This page is for the site owner". The demo shows made-up examples.
    Never shown here: pool chats, phone numbers and emergency contacts. A student's email only on "Copy email". */
 const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
-const DB_NEWEST = 21;   // the newest database update
+const DB_NEWEST = 22;   // the newest database update
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
@@ -196,37 +196,40 @@ function admFill(parts){
       R.map(r => {
         const who = r.about_name ? esc(r.about_name) : "";
         const first = who ? esc(r.about_name.split(" ")[0]) : "";
+        // of a deleted account the name and email are kept for a while (update 22): they can be written to, and suspended in case they come back
+        const act = (id, name, off, gone) => { const f = name ? esc(name.split(" ")[0]) : ""; return '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(id)+'" data-name="'+esc(name || "")+'">'+ic("mail",15)+'Copy '+(f ? f+"’s" : "their")+' email</button>'+
+          '<button class="btn '+(off ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(id)+'" data-name="'+esc(name || "")+'" data-v="'+(off ? "off" : "on")+'"'+(gone ? ' data-gone="1"' : '')+'>'+(off ? "Lift suspension" : ic("ban",15)+"Suspend "+f)+'</button>'; };
+        const left = r.pool_gone || [];
         const acts = r.status === "new" ?
           '<button class="btn btn-primary btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="reviewed">Mark reviewed</button><button class="btn btn-ghost btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="resolved">Resolved</button>' :
           r.status === "reviewed" ? '<button class="btn btn-primary btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="resolved">Resolved</button>' :
           '<button class="btn btn-ghost btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="new">Open again</button>';
         return '<article class="panel adm-report"><div class="adm-rhead"><span class="adm-reason'+(/charg|fare|pay/i.test(r.reason) ? " money" : "")+'">'+ic("flag",15)+esc(r.reason)+'</span>'+
           '<span class="adm-when">'+esc(ago(new Date(r.created_at)))+'</span></div>'+
-          '<p class="adm-about">About '+(who ? '<b>'+who+'</b>'+(r.about_suspended ? ' <span class="adm-susp">Suspended</span>' : '') : '<b>the pool</b>')+'</p>'+
+          '<p class="adm-about">About '+(who ? '<b>'+who+'</b>'+(r.about_gone ? ' <span class="adm-gone">Account deleted</span>' : '')+(r.about_suspended ? ' <span class="adm-susp">Suspended</span>' : '') : '<b>the pool</b>')+'</p>'+
+          (left.length ? '<p class="adm-trip">'+ic("user",15)+'<span>Deleted their account since: '+listed(left.map(g => '<b>'+esc(g.name)+'</b>'+(g.suspended ? ' <span class="adm-susp">Suspended</span>' : '')))+'</span></p>' : '')+
           (r.from_name ? '<p class="adm-trip">'+ic("pin",15)+'<span>'+esc(r.from_name)+' → '+esc(r.to_name)+(r.departs_at ? ' · '+esc(admWhen(r.departs_at)) : '')+'</span></p>' : '')+
           (r.details ? '<blockquote>“'+esc(r.details)+'”</blockquote>' : '')+
-          '<p class="adm-meta">Reported by '+esc(r.reporter_name || "a student")+(who ? ' · <span class="'+(r.nth > 1 ? "adm-repeat" : "")+'">'+admNth(r.nth)+first+'</span>' : '')+'</p>'+
+          '<p class="adm-meta">Reported by '+(r.reporter ? esc(r.reporter_name || "a student") : "a student who has deleted their account")+(who ? ' · <span class="'+(r.nth > 1 ? "adm-repeat" : "")+'">'+admNth(r.nth)+first+'</span>' : '')+'</p>'+
           (r.note ? '<p class="adm-note"><b>Your note:</b> '+esc(r.note)+'</p>' : '')+
           '<div class="adm-actions">'+acts+'<button class="btn btn-ghost btn-sm" type="button" data-adm="note" data-id="'+r.id+'">'+(r.note ? "Edit note" : "Add a note")+'</button>'+
           (r.reporter ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.reporter)+'" data-name="'+esc(r.reporter_name || "")+'">'+ic("mail",15)+'Copy '+(r.reporter_name ? esc(r.reporter_name.split(" ")[0])+"’s" : "the reporter’s")+' email</button>' : '')+
-          (r.about ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.about)+'" data-name="'+who+'">'+ic("mail",15)+'Copy '+(first ? first+"’s" : "their")+' email</button>'+
-            '<button class="btn '+(r.about_suspended ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(r.about)+'" data-name="'+who+'" data-v="'+(r.about_suspended ? "off" : "on")+'">'+
-            (r.about_suspended ? "Lift suspension" : ic("ban",15)+"Suspend "+first)+'</button>' : '')+'</div></article>';
+          (r.about ? act(r.about, r.about_name, r.about_suspended, r.about_gone) : left.map(g => act(g.id, g.name, g.suspended, true)).join(""))+'</div></article>';
       }).join("");
   }
   if (parts.indexOf("pools") >= 0){
     const P = ADM.data.pools;
     $("#admPoolRows").innerHTML = !P ? admWait("pools") : (!P.length ? '<p class="adm-wait">'+(ADM.pq ? "No pools match that." : ADM.ptab === "up" ? "No pools coming up." : "No past pools yet.")+'</p>' :
       P.map(p => {
-        const d = new Date(p.departs_at), riders = p.riders || [], host = riders.find(r => r.host) || riders[0];
+        const d = new Date(p.departs_at), riders = p.riders || [], host = riders.find(r => r.host);
         const n = p.riders_count || riders.length;
         const stt = p.cancelled ? ["cancelled", "Cancelled"] : ADM.ptab === "up" ? (p.seats && n >= p.seats ? ["full", "Full"] : ["open", n+" of "+(p.seats || "?")+" seats"]) : ["left", "Left with "+n+(n === 1 ? " rider" : " riders")];
         return '<article class="adm-pool"><div class="adm-ptime"><b>'+fmt12(d)+'</b><small>'+esc(fmtDay(d))+'</small></div><div class="adm-pmain">'+
           '<div class="adm-ptop"><b class="adm-proute">'+esc(p.from_name || "?")+' → '+esc(p.to_name || "?")+'</b><span class="adm-pstate '+stt[0]+'">'+stt[1]+'</span></div>'+
-          '<p class="adm-phost">Hosted by <b>'+esc(host ? host.name : "a student")+'</b>'+(p.created_at ? ' · posted '+esc(fmtDay(new Date(p.created_at))) : '')+
+          '<p class="adm-phost">Hosted by <b>'+esc(host ? host.name : "a deleted account")+'</b>'+(p.created_at ? ' · posted '+esc(fmtDay(new Date(p.created_at))) : '')+
             (p.women_only ? ' · <span class="adm-women">Women only</span>' : '')+'</p>'+
           '<ul class="adm-riders" aria-label="Riders">'+riders.map(r => '<li class="'+(r.host ? "host" : "")+'">'+admAv(r.id, r.name)+'<span>'+esc(r.name)+
-            (r.host ? ' <small>host</small>' : r.joined ? ' <small>joined '+esc(admShort(r.joined))+'</small>' : '')+'</span></li>').join("")+'</ul>'+
+            (r.host || r.gone ? ' <small>'+[r.host && "host", r.gone && "account deleted"].filter(Boolean).join(", ")+'</small>' : r.joined ? ' <small>joined '+esc(admShort(r.joined))+'</small>' : '')+'</span></li>').join("")+'</ul>'+
           (ADM.ptab === "up" ? '<div class="adm-pfoot"><button class="btn btn-ghost btn-sm" type="button" data-adm="remove" data-id="'+esc(p.id)+'" data-route="'+esc((p.from_name || "")+" → "+(p.to_name || ""))+'">Remove pool</button></div>'
             : p.reports ? '<div class="adm-pfoot"><span class="adm-replink">'+ic("flag",15)+p.reports+(p.reports === 1 ? " report" : " reports")+' about this ride</span></div>' : '')+
           '</div></article>';
@@ -290,9 +293,9 @@ $("#adminBody").addEventListener("click", async e => {
     else show();
   }
   else if (a === "suspend"){
-    const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user;
+    const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user, gone = !!b.dataset.gone;
     const t = openDialog(ic(on ? "ban" : "check",22)+" "+(on ? "Suspend " : "Lift the suspension of ")+esc(name)+"?",
-      '<p style="margin:0 0 12px">'+(on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
+      '<p style="margin:0 0 12px">'+(gone ? esc(name)+" has deleted that account. "+(on ? "If they sign up again with the same email, the new account is suspended from the start." : "If they sign up again, they can use Travel Saathi like everyone else.") : on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
         esc(name)+" will be able to see, start and join pools and write in pool chats again. Pools that were cancelled stay cancelled.")+'</p>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn '+(on ? "btn-danger" : "btn-primary")+'" type="button" id="admSuspendGo">'+(on ? "Suspend" : "Lift suspension")+'</button></div>',
       box => $("#admSuspendGo", box).addEventListener("click", async ev => {
@@ -302,7 +305,7 @@ $("#adminBody").addEventListener("click", async e => {
           pools.filter(p => !p.cancelled && !isDeparted(p) && p.members.indexOf(user) >= 0).forEach(p => {
             if (p.host === user){ D.removed[p.id] = true; p.cancelled = true; } else p.members = p.members.filter(m => m !== user); }); });
         if (!ok){ done(); return; }
-        if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
+        if (dialogIs(t)) closeDialog(); toast(on ? name+(gone ? " stays suspended when they come back." : " is suspended.") : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
         if (LIVE.on) liveRefresh();
       }));
   }

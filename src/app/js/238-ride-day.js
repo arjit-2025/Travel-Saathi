@@ -18,8 +18,8 @@ function saysWhere(text){
    is there or the cab is (plus 20 minutes), or somebody writes "Reached". A new time that I haven't answered comes first (237).
    crew: everybody in the pool, me last: {id, is: "here", "late" or "", words}. here: how many. cab: who said that it's there. */
 function rideDay(p){
-  const now = Date.now(), start = +p.time;
-  if (!me || p.cancelled || !isMember(p) || p.members.length < 2 || now < start - RIDE_DAY || now >= start + RIDE_DAY || askedMe(p)) return null;
+  const now = Date.now(), start = +p.time, others = p.members.filter(m => m !== "me" && !isGone(m));
+  if (!me || p.cancelled || !isMember(p) || !others.length || now < start - RIDE_DAY || now >= start + RIDE_DAY || askedMe(p)) return null;
   const said = {}; let cab = null, done = false, last = start;
   // mine count from the tap on; what the server refused doesn't
   const mine = CHAT.out.filter(o => o.pool === p.id && (o.state !== "failed" || goesLater(o))).map(o => ({type:"msg", from:"me", at:o.at, text:o.text, wait:o.state === "sent" ? "" : o.state === "failed" ? "later" : "now"}));
@@ -31,7 +31,7 @@ function rideDay(p){
     if (s.is === "cab" && !cab) cab = m;
     said[m.from] = {is:s.is === "late" ? "late" : "here", min:s.min, wait:m.wait}; last = Math.max(last, m.at);
   });
-  const crew = p.members.filter(m => m !== "me").concat("me").map(id => { const s = said[id] || {is:""}; return {id:id, is:s.is, wait:s.wait || "", words:crewWords(id, s, start)}; });
+  const crew = others.concat("me").map(id => { const s = said[id] || {is:""}; return {id:id, is:s.is, wait:s.wait || "", words:crewWords(id, s, start)}; });
   const here = crew.filter(c => c.is === "here").length, set = cab ? +cab.at : here === crew.length ? last : 0;
   return done || set && now - set > 20*MIN ? null : {crew:crew, me:crew[crew.length - 1], here:here, cab:cab && cab.from};
 }

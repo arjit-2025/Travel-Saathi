@@ -131,15 +131,15 @@ function askPhone(){
       });
     });
 }
-async function liveSignOut(){
+async function liveSignOut(said){
   if (LIVE.leaving) return;
   LIVE.leaving = true; SESSION.leaving();
-  const slow = setTimeout(() => toast("Signing out…"), 1200);
+  const slow = said ? 0 : setTimeout(() => toast("Signing out…"), 1200);
   if (PUSH.sub) await Promise.race([pushTurnOff(true), waitFor(serverPatience())]);  // this device stops getting this student's notifications
   await endSession();
   clearTimeout(slow); LIVE.leaving = false;
   forgetStudent(); liveListen();
-  toast("Signed out."); go("explore");
+  toast(said || "Signed out."); go("explore");
   await liveRefresh();
 }
 async function liveSaveProfile(vals){

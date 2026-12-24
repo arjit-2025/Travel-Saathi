@@ -26,7 +26,7 @@ function ticketHTML(p){
 /* Without a connection: the exact pickup and the host's note, and a call button for everybody whose number is on this phone. Calls need
    no internet. */
 function savedTicket(p){
-  const at = p.from.addr && p.from.addr !== p.from.name ? p.from.addr : "", others = p.members.filter(m => m !== "me"), none = others.filter(m => !savedNumber(p, m)).map(firstName);
+  const at = p.from.addr && p.from.addr !== p.from.name ? p.from.addr : "", others = p.members.filter(m => m !== "me" && !isGone(m)), none = others.filter(m => !savedNumber(p, m)).map(firstName);
   return '<div class="nr-saved">'+(at ? '<p class="nr-meet">'+ic("pin",17)+'<span>Pickup: '+esc(at)+'</span></p>' : '')+(p.note ? '<p class="nr-meet">'+ic("chat",17)+'<span>“'+esc(p.note)+'”</span></p>' : '')+
     others.filter(m => savedNumber(p, m)).map(m => '<div class="nr-call">'+avatar(m,"sm")+'<span><b>'+esc(firstName(m))+'</b>'+(m === p.host ? " is hosting" : "")+'</span>'+callButton(m, savedNumber(p, m))+'</div>').join("")+
     (!none.length ? '' : '<p class="nr-none">'+(none.length < others.length ? 'No number from '+esc(listed(none))+'.' : whyNoNumbers(p))+'</p>')+'</div>';

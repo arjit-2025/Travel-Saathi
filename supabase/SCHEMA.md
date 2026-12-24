@@ -105,6 +105,9 @@ Columns: `user_id` uuid, `added_at` timestamptz
 ### `private.chat_rings` (made in update 20)
 Columns: `user_id` uuid, `pool_id` uuid, `due_at` timestamptz, `rang_at` timestamptz, `attempts` smallint
 
+### `private.deleted_accounts` (made in update 22)
+Columns: `id` bigint, `user_id` uuid, `at` timestamptz, `name` text, `email` text, `pools` jsonb, `reports` bigint[], `salt` text, `email_mark` text, `gender_mark` text, `blocked` uuid[], `blocked_by` uuid[], `gender_changes` timestamptz[], `suspended_since` timestamptz
+
 ### `private.email_worker` (made in update 8 · changed in update 9, update 19, update 20)
 Columns: `id` boolean, `secret` text, `url` text, `joins_since` timestamptz, `worker_version` integer, `cancels_since` timestamptz, `push_version` smallint
 
@@ -131,19 +134,20 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | --- | --- | --- | --- | --- |
 | `public.accept_fare_plan(p_pool uuid, p_version integer)` → void | signed-in students | yes |  | update 2 |
 | `public.add_host_as_member()` → trigger | trigger only | yes | The person who starts a pool is its first member. | setup |
-| `public.admin_email(p_user uuid)` → text | signed-in students | yes | One student's email, only when the site owner taps Copy email. | update 15 |
+| `public.admin_email(p_user uuid)` → text | signed-in students | yes | An email address for the owner (same as update 15). New: of a deleted account too, as long as it's kept. | update 22 |
 | `public.admin_overview()` → jsonb | signed-in students | yes | The numbers at the top, the weekly chart, popular routes and the health check. | update 15 |
-| `public.admin_pools(p_tab text, p_search text)` → jsonb | signed-in students | yes | Every pool with its host and riders: 'up' = coming up, anything else = past and cancelled. Pools are deleted 30 days after the trip; older ones come from the ride history (kept 400 days). | update 15 |
+| `public.admin_pools(p_tab text, p_search text)` → jsonb | signed-in students | yes | All pools (same as update 15). New: who was on a ride and has deleted their account since, as long as their name is kept. | update 22 |
 | `public.admin_remove_pool(p_pool uuid, p_reason text)` → void | signed-in students | yes | Remove a pool that breaks the rules. Its riders, the host too, get a notice (on_pool_cancelled). | update 15 |
-| `public.admin_reports(p_status text)` → jsonb | signed-in students | yes | Reports with one status, newest first (same as update 15, plus the id of the student who sent it, for "Copy email"). | update 19 |
+| `public.admin_reports(p_status text)` → jsonb | signed-in students | yes | Reports (same as update 19). New: when the student a report is about has deleted their account, their name still stands there; a report about nobody in particular says who of that pool has deleted theirs. | update 22 |
 | `public.admin_set_report(p_id bigint, p_status text, p_note text)` → void | signed-in students | yes | Mark a report reviewed or resolved (or new again), and keep a note on it. | update 15 |
 | `public.admin_students(p_search text)` → jsonb | signed-in students | yes | Admin page, Students (same as update 15, plus how often the gender was changed and when last). | update 18 |
-| `public.admin_suspend(p_user uuid, p_on boolean)` → void | signed-in students | yes | Suspend a student: their upcoming pools are cancelled (riders are told), they leave other people's upcoming pools (each host is told a seat is open), and they get one notice. Lifting the suspension doesn't bring… | update 18 |
+| `public.admin_suspend(p_user uuid, p_on boolean)` → void | signed-in students | yes | Suspending (same as update 18). New: a deleted account can be suspended too. It counts as soon as they sign up again. | update 22 |
 | `public.agree_to_time(p_pool uuid, p_time timestamptz)` → void | signed-in students | yes | A rider says yes to the new time (saying no is leaving the pool). With the last yes the host hears that it works for everyone. | update 20 |
 | `public.alert_fits(p_date date, p_slot text, p_at timestamptz)` → boolean | server only | no | Does an alert's day and time of day fit this time? | update 20 |
 | `public.app_settings()` → jsonb | anyone | no | All limits in one place (four new ones) | update 20 |
-| `public.archive_departed_rides()` → integer | server only | yes | Keep each saved ride in step with its pool until the pool is deleted | update 13 |
+| `public.archive_departed_rides()` → integer | server only | yes | Every trip that has left goes into the history (same as update 13). New: a pool may have no host any more. | update 22 |
 | `public.bare_letters(p_text text)` → text | server only | no | Plain small letters without accents, joiners or signs, to compare a name with ours. | update 18 |
+| `public.before_account_deleted()` → trigger | trigger only | yes | Runs just before a profile is deleted, whoever deletes the account: the student in the app, or you in Supabase. | update 22 |
 | `public.before_alert()` → trigger | trigger only | yes | Limit, expiry, and filling in alerts set by an older copy of the app. | update 7 |
 | `public.blocked_either_way(p_a uuid, p_b uuid)` → boolean | server only | yes | Has one of these two blocked the other? | update 18 |
 | `public.can_see_name(p_user uuid)` → boolean | signed-in students | yes | Hosts of pools on your board, people in a pool with you (also after they left, and whoever wrote in its chat) and people you blocked. | update 18 |
@@ -153,12 +157,13 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.clean_pool_words()` → trigger | trigger only | yes | The words of a new pool. (Runs before pools_fill_route, which adds place names to pools posted by a very old copy of the app.) | update 18 |
 | `public.clean_profile_name()` → trigger | trigger only | yes | A student's name, checked at sign-up and whenever it changes. Names already in use stay until they are changed. | update 18 |
 | `public.clean_words(p_text text)` → text | server only | no | One line of text without invisible or direction-changing characters. (The two joiners Hindi and emoji need stay.) | update 18 |
-| `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up (same as update 17, plus the dates of gender changes older than reportKeepDays). | update 18 |
+| `public.cleanup_old_data()` → void | server only | yes | Same as update 18. New: deleted accounts. The name goes first; the scrambled note later, unless they were suspended. | update 22 |
 | `public.clock_words(p_at timestamptz)` → text | server only | no | "4:30 pm" and "Thu 24 Dec", in India. | update 20 |
 | `public.common_place(p_lat double precision, p_lng double precision)` → boolean | server only | no | Is this one of the app's common places? The same list as SPOTS in src/app/js/020-data.js, with the same map points: whoever picks one of them there gets exactly this point. (50 metres off is still the same place.)… | update 21 |
-| `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Sign-up (same as setup, but an email with a "+" part is refused: it is the same mailbox as the one without it). | update 18 |
+| `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Signing up (same as update 18). New: whoever deleted an account and comes back with the same email starts with an empty profile, but blocks, reports, the dates of gender changes and a suspension count again. And a… | update 22 |
 | `public.day_words(p_at timestamptz)` → text | server only | no |  | update 20 |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 21 |
+| `public.db_features()` → jsonb | anyone | yes | What the app asks on start | update 22 |
+| `public.delete_my_account()` → void | signed-in students | yes | "Delete my account" in Profile. Asked a second time, when the first answer got lost, it's simply done. | update 22 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | The email function takes its work here (same as update 19, plus these for version 4 of the function). | update 20 |
@@ -173,7 +178,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.is_suspended(p_user uuid)` → boolean | server only | yes | Small questions the rules below ask (not reachable from the website) | update 18 |
 | `public.is_woman()` → boolean | anyone | yes |  | setup |
 | `public.km_between(a_lat double precision, a_lng double precision, b_lat double precision, b_lng double precision)` → double precision | anyone | no | Straight-line distance in km between two map points. | update 7 |
-| `public.limit_blocks()` → trigger | trigger only | yes | Blocking: people you shared a pool with, at most maxBlocksPerDay a day. (Someone in a pool with a person who blocked them can't be joined by the rest, so blocking everybody would keep pools empty.) | update 18 |
+| `public.limit_blocks()` → trigger | trigger only | yes | Blocking (same as update 18). New: the blocks of an account that comes back are put back without asking. | update 22 |
 | `public.limit_joins()` → trigger | trigger only | yes | No pool hopping: a student can join up to maxJoinsPerDay pools a day. | update 14 |
 | `public.limit_messages()` → trigger | trigger only | yes |  | update 7 |
 | `public.limit_pools()` → trigger | trigger only | yes | No cancel-and-post-again loops: a student can start up to maxPoolsPerDay pools a day. | update 14 |
@@ -181,13 +186,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.looks_official(p_name text)` → boolean | server only | no | A person's name that looks like the site, its staff or the university, or mixes alphabets to look like it. | update 18 |
 | `public.mark_read(p_pool uuid, p_at timestamptz)` → void | signed-in students | yes |  | update 5 |
 | `public.mentions_us(p_text text)` → boolean | server only | no | "Travel Saathi" in any spelling, or "Saathi team", "Saathi support", … | update 18 |
-| `public.my_rides()` → jsonb | signed-in students | yes | What the app calls: your own rides (saved ones plus trips that have left but are still in the database) | update 12 |
+| `public.my_data()` → jsonb | signed-in students | yes | Everything about the student who asks; the app makes a page of it that anybody can read. Not in it: what others wrote or sent about them (reports, who blocked them, others' messages), because that would put those… | update 22 |
+| `public.my_rides()` → jsonb | signed-in students | yes | A student's own rides (same as update 12). New: a pool may have no host any more. | update 22 |
 | `public.my_thanks()` → jsonb | signed-in students | yes | Your thanks: how many you've had, what for, and whom you've thanked on recent rides (so the app shows "Thanked"). | update 17 |
 | `public.on_block()` → trigger | trigger only | yes | Blocking removes the person from upcoming pools you host | update 5 |
 | `public.on_fare_plan()` → trigger | trigger only | yes | A new or changed fare plan (same as update 14, plus the daily limit, and no notice between people where one blocked the other). | update 18 |
 | `public.on_member_added()` → trigger | trigger only | yes | Someone joined your pool (same as update 5), but leaving and rejoining sends no new notice. | update 14 |
 | `public.on_member_left()` → trigger | trigger only | yes | Remember who left (not when the pool or the account itself is being deleted). | update 18 |
-| `public.on_member_removed()` → trigger | trigger only | yes | Someone left a pool, was removed from it, or was suspended (then the host hears that a seat is open, not why). | update 18 |
+| `public.on_member_removed()` → trigger | trigger only | yes | Someone left a pool (same as update 18). New: nothing is told about a ride that has left already; no seat opens up there. | update 22 |
 | `public.on_message_sent()` → trigger | trigger only | yes | A new message. The phone is told four seconds later: by then a co-rider who has the chat open has read it, two messages in a row ring once, and a pool that is cancelled right after the host's reason rings only as… | update 20 |
 | `public.on_pool_cancelled()` → trigger | trigger only | yes | A pool was cancelled: by its host, by the site owner (admin_remove_pool), or because its host was suspended (admin_suspend). | update 18 |
 | `public.on_pool_posted()` → trigger | trigger only | yes | A new pool that starts and ends near an alert's places (same as update 14, but not for a suspended student, and not when one of the two blocked the other). | update 20 |
@@ -202,7 +208,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.pool_on_my_board(p_pool uuid)` → boolean | signed-in students | yes | An upcoming pool on this student's board (same as update 18, but a women-only one only for a woman). The rule of the pools table and the one for names (can_see_name) both ask this, so the host's name goes with the pool. | update 19 |
 | `public.pool_route(p pools)` → text | server only | no | Readable route for notices (same as update 7, but plain words, and long place names are shortened). | update 18 |
 | `public.pools_fill_route()` → trigger | trigger only | no | Checks every new pool. A pool posted by an older copy of the app (still open in someone's browser) also gets the new fields filled in the same way. | update 7 |
-| `public.propose_fare_plan(p_pool uuid, p_total integer, p_amounts jsonb)` → void | signed-in students | yes | Proposing a fare plan (same as update 7, but only while the ride is in My rides, and not while suspended). | update 18 |
+| `public.propose_fare_plan(p_pool uuid, p_total integer, p_amounts jsonb)` → void | signed-in students | yes | Set or change the fare plan (same as update 18). New: whoever has deleted their account since still has a share of that ride. | update 22 |
 | `public.push_forget(p_secret text, p_endpoints text[])` → void | server only | yes | Forgets devices that the push service says no longer exist. | update 10 |
 | `public.push_keys_get()` → jsonb | server only | yes | What the send-push function calls (only it can) | update 10 |
 | `public.push_keys_init(p_public text, p_private jsonb)` → jsonb | server only | yes |  | update 10 |
@@ -210,7 +216,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.push_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes |  | update 20 |
 | `public.push_report(p_secret text, p_retry bigint[], p_gone text[], p_failed text[], p_ok text[], p_chats jsonb)` → void | server only | yes |  | update 20 |
 | `public.push_retry()` → void | server only | yes | Every minute: reminders that are due, and whatever still waits for a phone (update 11, plus reminders and messages). | update 20 |
-| `public.refresh_members_count()` → trigger | trigger only | yes | Keeps pools.members_count correct. | setup |
+| `public.refresh_members_count()` → trigger | trigger only | yes | The number of riders (same as setup). New: a ride that has left keeps its number when an account is deleted, so the history and the CO2 of the others stay right. (Pools still to come were left before that, in… | update 22 |
 | `public.refuse_suspended()` → trigger | trigger only | yes | Suspended students can't start or join pools or write in pool chats (same as update 15). The row is read as JSON, because pools has host_id and the other two tables have user_id: naming a missing column fails, even… | update 16 |
 | `public.rejoined_recently(p_user uuid, p_pool uuid)` → boolean | server only | yes | Did this student already join this pool within rejoinQuietHours? (The join being made now is already in the log.) | update 14 |
 | `public.remove_push_subscription(p_endpoint text)` → void | signed-in students | yes | Turn off notifications for this device. | update 10 |
@@ -218,6 +224,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.ring_reminders()` → void | server only | yes | For the same rides as the reminder email, and only for students with a phone that can ring. The notice also stands in the app. | update 20 |
 | `public.rode_together(p_a uuid, p_b uuid)` → boolean | server only | yes | Were these two in the same pool at the same time, now or before one of them left? | update 18 |
 | `public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)` → void | signed-in students | yes | Turn on notifications for this device (or move this device to whoever is signed in now). Up to 5 devices per student; the oldest is dropped. | update 10 |
+| `public.scrambled(p_salt text, p_words text)` → text | server only | no | Words that can't be read any more, only compared with the same words. Every account has a salt of its own. | update 22 |
 | `public.send_test_notification()` → void | signed-in students | yes | "Send a test" in Profile (same as update 10, with messages in its words). | update 20 |
 | `public.setting_int(p_key text)` → integer | anyone | no |  | update 5 |
 | `public.short_place(p_text text)` → text | server only | no | A place name short enough for a notice. | update 18 |
@@ -230,6 +237,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.visitor_pools(p_since timestamptz)` → setof record | anyone | yes | The board for signed-out visitors (same as update 14, but upcoming pools only, and none that are women-only). | update 18 |
 | `public.wake_push()` → void | server only | yes | Wakes the send-push function. If that fails, the timer tries again within a minute. | update 20 |
 | `public.was_in_pool(p_user uuid, p_pool uuid)` → boolean | server only | yes | Is this person in the pool, or were they in it before they left? | update 18 |
+| `public.without_house_number(p_name text)` → text | server only | no | "12/3 Rajpur Road" becomes "Rajpur Road". | update 22 |
 
 ## Triggers
 
@@ -260,6 +268,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `pools_notify_cancelled` | `public.pools` | after update | `public.on_pool_cancelled` | update 5 |
 | `pools_refuse_suspended` | `public.pools` | before insert | `public.refuse_suspended` | update 15 |
 | `profile_private_guard_gender` | `public.profile_private` | before update | `public.guard_gender_change` | update 5 |
+| `profiles_before_delete` | `public.profiles` | before delete | `public.before_account_deleted` | update 22 |
 | `profiles_clean_name` | `public.profiles` | before insert or update | `public.clean_profile_name` | update 18 |
 | `reports_limit` | `public.reports` | before insert | `public.limit_reports` | update 7 |
 | `reports_stamp_review` | `public.reports` | before update | `public.stamp_report_review` | update 3 |

@@ -36,6 +36,7 @@
 .adm-meta,.adm-note{margin:0;color:var(--ink-2);font-size:.88rem}
 .adm-note{overflow-wrap:anywhere}
 .adm-repeat,.adm-susp{color:var(--red-ink);font-weight:700}
+.adm-gone{color:var(--ink-3)}   /* a deleted account whose name is still kept (v62) */
 .adm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .adm-chart{display:flex;align-items:flex-end;gap:8px;height:132px;margin-top:6px}
 .adm-chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}

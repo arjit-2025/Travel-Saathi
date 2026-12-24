@@ -13,6 +13,7 @@ Please don't report a security problem in a public issue. Email **slamshorts33@g
 - Limits stop anyone flooding others: joins, new pools, blocks and reports per day, alert and fare plan notices per day, and no repeat notice when someone leaves and rejoins.
 - Signing out removes the sign-in from the device even without a connection, and a link can never sign anyone in.
 - Old data is deleted on a schedule: pools and chats 30 days after the trip, ride history after 400 days.
+- Students can download what's kept about them and delete their account in Profile. What stays for a while after that, and why, is on [this page](https://travelsaathi.site/app.html#delete).
 - The website sends strict security headers (see [`site/vercel.json`](../site/vercel.json)): it may only load from a short list of sites, it runs only the scripts it was published with, and other sites can't frame it.
 
 The Supabase key in the website is the public "publishable" key and is meant to be public. It can only do what the database rules allow.

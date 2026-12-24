@@ -81,13 +81,13 @@ function renderBoardView(){
 /* Everything about the trip: beside the chat on laptops, the Trip tab on phones. */
 function tripHTML(p){
   const e = ends(p), f = free(p), st = poolStatus(p);
-  let crew = p.members.filter(m => m !== p.host).map(m => '<li>'+avatar(m,"sm")+'<div><b>'+esc(m==="me"?me.name+" (you)":nm(m))+'</b><small>'+(m==="me"?"You":"Co-rider, email verified")+'</small></div></li>').join("");
+  let crew = p.members.filter(m => m !== p.host).map(m => '<li>'+avatar(m,"sm")+'<div><b>'+esc(m==="me"?me.name+" (you)":nm(m))+'</b><small>'+(m==="me"?"You":isGone(m)?"Was on this ride":"Co-rider, email verified")+'</small></div></li>').join("");
   for (let i=0;i<f;i++) crew += '<li class="empty-seat"><span class="avatar sm">'+ic("plus",13)+'</span><div><small>Open seat</small></div></li>';
   return '<div class="tp-head"><b><span class="live-dot" aria-hidden="true"></span>Trip details</b>'+(p.cancelled?'<span class="status past">Cancelled</span>':underway(p)?'<span class="status open">Now</span>':st==="departed"?'<span class="status past">Completed</span>':st==="full"?'<span class="status full">Pool full</span>':'<span class="status open">'+f+' open</span>')+'</div>'+
     '<div class="trip"><span class="rt-dot"></span><div><span class="rt-lbl">Pickup</span><span class="rt-place" title="'+esc(e[0].addr||e[0].name)+'">'+esc(e[0].name)+'</span></div><span class="rt-conn"></span><div class="rt-mid"><span class="rt-time">'+ic("clock",13)+fmt12(p.time)+', '+fmtDay(p.time)+'</span></div><span class="rt-dot to"></span><div><span class="rt-lbl">Drop-off</span><span class="rt-place" title="'+esc(e[1].addr||e[1].name)+'">'+esc(e[1].name)+'</span></div></div>'+
     '<p class="hint">'+(e[0].addr && e[0].addr !== e[0].name ? 'Pickup: '+esc(e[0].addr)+'<br>' : '')+(e[1].addr && e[1].addr !== e[1].name ? 'Drop-off: '+esc(e[1].addr)+'<br>' : '')+'<a href="'+mapsUrl(e[0],e[1])+'" target="_blank" rel="noopener">Directions in Google Maps</a></p>'+
     (p.stops.length?'<p class="hint">Stops: '+esc(p.stops.join(", "))+'</p>':'')+
-    '<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":"UPES student, email verified")+'</small><small class="hc-lock">'+ic("lock",12)+'Numbers show if both share</small></div></div>'+
+    '<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":isGone(p.host)?"Started this pool":"UPES student, email verified")+'</small>'+(isGone(p.host)?'':'<small class="hc-lock">'+ic("lock",12)+'Numbers show if both share</small>')+'</div></div>'+
     '<p class="hint">Target cab: <b>'+CABS[p.cab].name+' ('+cap(p)+' seats)</b>, '+BAGS[p.bags].toLowerCase()+'</p>'+
     (p.note?'<p class="hint">“'+esc(p.note)+'”</p>':'')+
     '<div><p class="flabel">Crew members ('+(p.members.length-1)+' joined)</p><ul class="crew-list">'+crew+'</ul></div>'+
@@ -135,7 +135,7 @@ function chatItems(p){
   const wayBack = () => { if (offer) add("offer", CHAT.offer.at, offer); offer = ""; };
   p.messages.forEach((m, i) => {
     if (offer && m.at > CHAT.offer.at) wayBack();
-    if (m.type === "sys") add("sys"+(+m.at)+m.text, m.at, '<div class="sys'+(m.big?" big":"")+'">'+esc(m.text)+'<small>'+fmt12(m.at)+'</small></div>');
+    if (m.type === "sys") add("sys"+(+m.at)+m.text, m.at, '<div class="sys'+(m.big?" big":"")+'">'+esc(m.text)+(m.plain ? '' : '<small>'+fmt12(m.at)+'</small>')+'</div>');
     else add(m.id == null ? "no"+i : CHAT.twin[m.id] || "id"+m.id, m.at, bubble(m, m.from === "me" ? "me" : "them", (m.from === "me" ? "You" : esc(nm(m.from)))+", "+fmt12(m.at)));
   });
   wayBack();
@@ -203,7 +203,7 @@ function planState(p){
   const pl = p.plan; if (!pl) return "none";
   const same = Object.keys(pl.amounts).length === p.members.length && p.members.every(m => pl.amounts[m] != null);
   if (!same) return "outdated";
-  return p.members.every(m => pl.accepted.indexOf(m) >= 0) ? "agreed" : "proposed";
+  return p.members.every(m => pl.accepted.indexOf(m) >= 0 || isGone(m)) ? "agreed" : "proposed";
 }
 function planKey(p){ return p.plan ? (p.plan.version != null ? "v" + p.plan.version : JSON.stringify([p.plan.total, p.plan.amounts, p.plan.by])) : "none"; }
 /* The numbers on this screen: the group's plan, or what the student has typed since (dirty). baseKey: the plan they started from. */
@@ -232,7 +232,7 @@ function renderSplit(p){
 /* The note on top, the "agreed" marks, whether it adds up and the button: they follow every number typed. */
 function paintPlan(p){
   const S = planDraft(p), st = planState(p), editing = draftDiffers(p), shown = !!p.plan && !editing && (st === "proposed" || st === "agreed");
-  const count = p.plan ? p.members.filter(m => p.plan.accepted.indexOf(m) >= 0).length : 0, who = p.plan ? esc(p.plan.by === "me" ? "You" : nm(p.plan.by)) : "";
+  const asked = p.members.filter(m => !isGone(m)), count = p.plan ? asked.filter(m => p.plan.accepted.indexOf(m) >= 0).length : 0, who = p.plan ? esc(p.plan.by === "me" ? "You" : nm(p.plan.by)) : "";
   const note = (cls, icon, text, button) => '<div class="plan-note'+cls+'">'+(icon ? ic(icon,16) : "")+'<span>'+text+'</span>'+(button || "")+'</div>';
   let html;
   if (editing && p.plan){
@@ -242,7 +242,7 @@ function paintPlan(p){
   } else if (st === "none") html = note("", "", "No plan yet. "+(p.fare && +S.total === p.fare ? rupees(p.fare)+" is the host’s estimate: put in the real fare once you know it. " : "")+"Fill in who pays what, then propose it to the group.");
   else if (st === "outdated") html = note(" warn", "alert", "The people in this pool changed after the last plan. Propose a new one.");
   else if (st === "agreed") html = note(" ok", "check", "Everyone agreed to this plan. Pay each other by UPI after the ride.");
-  else html = note("", "users", who+' proposed the plan shown below. Agreed so far: '+count+' of '+p.members.length+'.',
+  else html = note("", "users", who+' proposed the plan shown below. Agreed so far: '+count+' of '+asked.length+'.',
     p.plan.accepted.indexOf("me") >= 0 ? "" : '<button class="btn btn-primary btn-sm" type="button" id="spAgree">Agree to this plan</button>');
   paint($("#spNote"), html);
   $$("[data-agreed]").forEach(t => { t.hidden = !(shown && p.plan.accepted.indexOf(t.dataset.agreed) >= 0); });

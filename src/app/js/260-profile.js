@@ -12,7 +12,8 @@ const CHAT_SWITCH = ["prChats", "Messages in my pools", "chats", "push_messages"
 const switchHTML = s => '<label class="toggle-card">'+(s[6] ? '<span><b>'+s[1]+'</b><small>'+s[6]+'</small></span>' : '<b>'+s[1]+'</b>')+'<span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
 const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
   '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
-const SETTINGS = '<div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
+const switchName = s => s[1]+(s[0] === "prRemind" && hasFeature("moveEmails") ? " or moved" : "");
+const SETTINGS = '<div id="pfData"></div><div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
   '<div class="toggle-card pf-help"><b>Help shape Travel Saathi</b><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
 const PHONE_HELP = "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries.";
 
@@ -61,10 +62,11 @@ function anyPhone(v){ const d = String(v || "").replace(/\D/g, ""); return clean
 /* ---------- the two tabs ---------- */
 function drawSettings(){
   paint($("#pfTab"), SETTINGS);
+  paint($("#pfData"), dataCard());
   paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
     [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
   SWITCHES.forEach(s => { $("#"+s[0]).checked = !!(me[s[2]] == null ? ME_DEFAULTS[s[2]] : me[s[2]]); });
-  if (hasFeature("moveEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+" or moved";
+  $("#prRemind").closest("label").querySelector("b").textContent = switchName(SWITCHES[3]);
   renderPushBits();
   paint($("#pfBlocked"), state.blocked.length ? '<h2 class="box-h">'+ic("ban",17)+'Blocked students</h2>'+state.blocked.map(id => '<div class="blocked-row"><span>'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+esc(id)+'">Unblock</button></div>').join("") :
     LIVE.lost.blocks ? '<p class="hint">The list of students you’ve blocked didn’t load. They stay blocked. <button class="link-btn" type="button" data-act="retry">Try again</button></p>' : "");

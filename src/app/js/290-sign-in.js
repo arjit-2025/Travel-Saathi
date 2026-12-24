@@ -66,11 +66,12 @@ $("#siProfileForm").addEventListener("submit", e => {
   finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph});
 });
 $$("[data-demo-as]").forEach(b => b.addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:b.dataset.demoAs, phone:"+91 90000 00000"})));
-function signOut(){
-  if (LIVE.on){ liveSignOut(); return; }
+/* said: other words than "Signed out.", for an account that was just deleted (265). */
+function signOut(said){
+  if (LIVE.on){ liveSignOut(said); return; }
   pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
   forgetStudent();
-  toast("Signed out."); go("explore"); renderTop(); renderView();
+  toast(said || "Signed out."); go("explore"); renderTop(); renderView();
 }
 /* Signing out, in this tab or another one: nothing of the student stays in this page (v55). Hidden screens, the pop-up box,
    the forms and the last search keep their words, and the next person at this computer could open them. */

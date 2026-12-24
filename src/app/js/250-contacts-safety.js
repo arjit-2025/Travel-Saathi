@@ -14,7 +14,7 @@ function wireAsk(b, p){ const x = $("#askNumber", b); if (x) x.addEventListener(
 function openContacts(p){
   if (LIVE.on){ liveContacts(p); return; }
   function body(){
-    const rows = p.members.filter(m=>m!=="me").map(m => {
+    const rows = p.members.filter(m=>m!=="me" && !isGone(m)).map(m => {
       const u = users[m]; const both = p.shareMe && u.share;
       return '<div class="contact-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+esc(nm(m))+'</b><small>'+(m===p.host?"Host":"Co-rider")+'</small></div></div>'+
         (!chatOpen(p) ? '<span class="lock">'+ic("lock",14)+'Hidden</span>' : both ? '<span style="display:flex;gap:6px;align-items:center"><small style="font-weight:650">'+esc(u.phone)+'</small><button class="btn btn-ghost btn-sm" type="button" disabled aria-label="Call '+esc(nm(m))+', disabled in prototype">'+ic("phone",14)+'</button></span>' :
@@ -44,13 +44,13 @@ function callsHTML(){
     (c ? '' : '<p>Someone you trust can have a call button here, too. <button class="link-btn" type="button" id="sosAdd">Add an emergency contact</button></p>');
 }
 function openSafety(p){
-  const people = p.members.filter(m=>m!=="me"), names = {};
+  const people = p.members.filter(m => m !== "me" && !isGone(m)), gone = p.members.some(isGone), names = {};
   const blockBtn = (id, name) => '<button class="btn btn-danger btn-sm" type="button" data-block="'+esc(id)+'">Block '+esc(name.split(" ")[0])+'</button>';
   const mine = openDialog(ic("shield",22)+" Safety centre",
     '<div class="sos-box"><b>'+ic("phone",16)+'In an emergency, call now</b><p>Travel Saathi doesn’t track rides live. Call these numbers directly.</p>'+callsHTML()+'</div>'+
     '<h3 class="box-h">'+ic("flag",17)+'Report a problem</h3>'+
     '<div class="field"><label class="flabel" for="rpReason">What happened</label><select class="inp" id="rpReason"><option>Harassment or unsafe behaviour</option><option>Unsafe driving</option><option>Didn’t show up</option><option>Overcharging</option><option>Fake or suspicious profile</option><option>Shouldn’t be in a women-only pool</option><option>Something else</option></select></div>'+
-    '<div class="field"><label class="flabel" for="rpWho">Who it’s about</label><select class="inp" id="rpWho"><option value="">No specific person</option>'+people.map(m=>'<option value="'+m+'">'+esc(nm(m))+'</option>').join("")+'</select></div>'+
+    '<div class="field"><label class="flabel" for="rpWho">Who it’s about</label><select class="inp" id="rpWho"><option value="">No specific person</option>'+people.map(m=>'<option value="'+m+'">'+esc(nm(m))+'</option>').join("")+(gone ? '<option value="gone">Someone who has deleted their account</option>' : '')+'</select></div>'+
     '<div class="field"><label class="flabel" for="rpText">Details (optional)</label><textarea class="inp" id="rpText" maxlength="500"></textarea></div>'+
     '<button class="btn btn-primary btn-block" type="button" id="rpSend">Send report</button>'+
     '<div id="sfBlock"'+(people.length ? '' : ' hidden')+'><h3 class="box-h">'+ic("ban",17)+'Block someone</h3><p class="hint">You won’t see each other’s pools any more, and neither of you can join a pool the other is in.</p><div class="cta-row">'+people.map(m => blockBtn(m, nm(m))).join("")+'</div></div>',
@@ -59,7 +59,8 @@ function openSafety(p){
       $("#rpSend", b).addEventListener("click", async e => {
         if (LIVE.on){   // what they wrote stays in the box until the report has arrived
           const done = working(e.currentTarget, "Sending…");
-          if (!(await liveReport(p, $("#rpWho", b).value, $("#rpReason", b).value, $("#rpText", b).value.trim()))){ done(); return; }
+          const who = $("#rpWho", b).value;   // about a deleted account: the site owner still has the name for a while (admin_reports)
+          if (!(await liveReport(p, who, $("#rpReason", b).value+(who === "gone" ? " (deleted account)" : ""), $("#rpText", b).value.trim()))){ done(); return; }
         }
         if (!LIVE.on || dialogIs(mine)) closeDialog();
         toast("Report sent. The Travel Saathi team reviews every report."); });

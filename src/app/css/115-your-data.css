@@ -1,0 +1,12 @@
+/* ---------- Your data (v62): the card in Settings, what goes in the box, and the page #delete ---------- */
+#pfTab .pf-data{display:block}
+.pf-data .hint{margin:4px 0 12px}
+.pf-data .btn{justify-content:flex-start;text-align:left;white-space:normal}   /* two lines when the letters are set to large */
+.pf-data .btn + .btn{margin-top:10px}
+.goes{list-style:none;margin:16px 0;padding:0}
+.goes li{display:flex;gap:10px;margin:0 0 10px;line-height:1.4}
+.goes svg{flex:none;margin-top:2px;color:var(--red)}
+.goes + .hint a{white-space:nowrap}
+#delForm{margin-top:16px}
+.doc ol{padding-left:1.4em}
+.doc .cta-row{margin-top:14px}

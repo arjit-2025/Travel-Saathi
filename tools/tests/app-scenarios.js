@@ -24,7 +24,7 @@
   /* ---------- every page opens without errors ---------- */
   S.pages = async (T, R, h) => {
     signIn(T);
-    for (const v of ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact"]){
+    for (const v of ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact", "delete"]){
       T.go(v); await h.wait(250);
       const sec = document.querySelector('[data-view="' + v + '"]');
       R[v + "Shown"] = !!sec && !sec.hidden && T.state.view === v && sec.textContent.trim().length > 20;
@@ -331,7 +331,7 @@
       admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
         weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
         routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
-        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:21}},
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:22}},
       admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
         about_name:"Kabir <N>", about_suspended:false, reporter:"s-2", reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
         departs_at:iso(-3600000), nth:2}],
@@ -375,6 +375,22 @@
     T.go("profile"); await h.wait(60); R.movedToo = remind() === "Email me a reminder before my trips, and when one is cancelled or moved";
     await without("moveEmails"); R.oldEmailFunction = await says(/Needs a look: Emails$/, /newest send-emails\.ts/); T.go("profile"); T.redraw(); await h.wait(60);
     await without("chatPush"); R.oldPushFunction = await says(/Needs a look: Phone notifications$/, /newest send-push\.ts/);
+  };
+  /* The admin page and accounts that were deleted (update 22): the site owner still sees whom a report is about, or who of that ride has gone since, can write
+     to them and suspend them for the case that they come back. A pool whose host has gone keeps its riders in the list. */
+  S.adminGone = async (T, R, h) => {
+    const iso = d => new Date(Date.now() + d * 86400000).toISOString(), calls = [], report = (id, more) => Object.assign({id:id, created_at:iso(-0.1), status:"new", reason:"Unsafe driving", details:null, note:null, about:null, about_name:null, about_gone:false, about_suspended:false, pool_gone:[], reporter:"s-2", reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun", departs_at:iso(-0.2), nth:1}, more);
+    const data = {is_admin:true, admin_email:"someone@stu.upes.ac.in", admin_students:[], admin_overview:{students:3, health:{version:22, cleanupAt:iso(-0.1)}},
+      admin_reports:[report(1, {about:"g-1", about_name:"Dev <P>", about_gone:true, reporter:null, reporter_name:null}), report(2, {reason:"Overcharging (deleted account)", pool_gone:[{id:"g-1", name:"Dev P.", suspended:false}, {id:"g-2", name:"Ira M.", suspended:true}]})],
+      admin_pools:[{id:"p-1", departs_at:iso(1), created_at:iso(-1), from_name:"Bidholi campus", to_name:"ISBT Dehradun", seats:4, riders_count:2, host:null, reports:0, riders:[{id:"g-1", name:"Dev P.", joined:iso(-1), host:true, gone:true}, {id:"s-1", name:"Kabir N.", joined:iso(-1), host:false}]},
+        {id:"p-2", departs_at:iso(2), created_at:iso(-1), from_name:"ISBT Dehradun", to_name:"Bidholi campus", seats:4, riders_count:2, host:null, reports:0, riders:[{id:"s-1", name:"Kabir N.", joined:iso(-1), host:false}, {id:"s-2", name:"Riya S.", joined:iso(-1), host:false}]}]};
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:22, admin:true, safety:true, yourData:true}; T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); }};
+    signIn(T); await T.liveAdminCheck(); T.go("admin"); const cards = () => all("#admReportList .adm-report"), words = e => e.textContent.replace(/\s+/g, " "); await h.until(() => cards().length === 2 && all("#admPoolRows .adm-pool").length === 2);
+    const [about, nobody] = cards(); R.about = /About Dev <P> Account deleted/.test(words(about)) && !about.querySelector("p p"); R.reporterGone = /Reported by a student who has deleted their account/.test(words(about)) && about.querySelectorAll('[data-adm="email"]').length === 1;
+    R.whoItCanBe = /About the pool/.test(words(nobody)) && /Deleted their account since: Dev P\. and Ira M\. Suspended/.test(words(nobody)); R.bothInReach = Array.from(nobody.querySelectorAll('[data-adm="suspend"]')).map(b => b.dataset.user + b.dataset.v).join() === "g-1on,g-2off" && Array.from(nobody.querySelectorAll('[data-adm="email"]')).map(b => b.dataset.user).join() === "s-2,g-1,g-2";
+    const [host, none] = all("#admPoolRows .adm-pool").map(words); R.hostKnown = /Hosted by Dev P\./.test(host) && /Dev P\. host, account deleted/.test(host); R.hostNotGuessed = /Hosted by a deleted account/.test(none) && !/ host/.test(none.split("Hosted by")[1]);
+    about.querySelector('[data-adm="suspend"]').click(); await h.until(() => one("#dlg").open); R.saysWhatItMeans = /has deleted that account\. If they sign up again with the same email, the new account is suspended from the start\./.test(one("#dlgBody").textContent); one("#admSuspendGo").click(); R.asksForIt = await h.until(() => calls.some(c => c[0] === "admin_suspend" && c[1].p_user === "g-1" && c[1].p_on === true)); R.says = await h.until(() => /stays suspended when they come back/.test(one("#toasts").textContent));
+    R.fits = document.documentElement.scrollWidth <= innerWidth && !window.__readable(one("#adminBody")).length;
   };
   /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
   S.findDays = async (T, R, h) => {
@@ -707,7 +723,7 @@
     for (const theme of ["light", "dark"]){
       document.documentElement.setAttribute("data-theme", theme); await h.wait(100); await h.still();   // colours fade over: measure after
       const found = [];
-      for (const v of ["explore", "find", "start", "rides", "board", "profile", "admin"]){
+      for (const v of ["explore", "find", "start", "rides", "board", "profile", "delete", "admin"]){
         T.go(v); await h.wait(v === "admin" ? 500 : 250); await h.still();
         window.__readable(document.body).forEach(x => found.push(v + ": " + x));
       }
@@ -1019,7 +1035,7 @@
   const called = e => (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + String(e.className).split(" ")[0]) + " “" + (e.innerText || e.getAttribute("aria-label") || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 24) + "”";
   const joined = T => { const p = T.pools.find(x => !x.cancelled && !T.isDeparted(x) && !x.women && T.free(x) > 1 && !x.members.includes("me")); p.members.push("me"); T.state.boardPool = p.id; return p; };
   const press = (e, key) => e.dispatchEvent(new KeyboardEvent("keydown", {key:key, bubbles:true, cancelable:true}));
-  const PAGES = ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact"];
+  const PAGES = ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact", "delete"];
   const screenWide = () => document.documentElement.clientWidth;   // not innerWidth: a phone zooms out when a page is too wide, and innerWidth grows with it
 
   /* No page is wider than a narrow phone, and nothing in the top bar overlaps. On the pool cards the seats, the price and the day
@@ -1680,4 +1696,27 @@
   };
   S.waitingStillNarrow = waitsStill;
   S.waitingStillLaptop = waitsStill;
+
+  /* ---------- your data (v62) ---------- */
+  /* The box says only what's true for this student, and nothing happens before the word is typed. In the demo it ends like signing out. */
+  S.deleteBox = async (T, R, h) => {
+    signIn(T); T.pools.forEach(p => { p.members = p.members.filter(m => m !== "me"); }); T.go("profile"); await h.wait(60); const open = () => { one("#dataDelete").click(); return all("#dlgBody .goes li").map(e => e.textContent); }, say = w => { type("#delWord", w); one("#delForm").requestSubmit(); };
+    let goes = open(); R.withoutPools = one("#dlg").open && goes.length === 2 && !/pool/.test(goes.join()); R.readable = !window.__readable(one("#dlg")).length; one("#dlgBody [data-close].btn").click(); R.keeps = !one("#dlg").open && !!T.me;
+    const seat = joined(T), more = T.pools.filter(x => x !== seat && !x.cancelled && !T.isDeparted(x) && !x.women && T.free(x) > 0 && x.members.length > 1).slice(0, 2); R.sample = more.length === 2; if (!R.sample) return; more.forEach(p => { p.members[p.members.indexOf(p.host)] = "me"; p.host = "me"; }); more[1].members = ["me"];
+    goes = open(); R.withPools = goes[1] === "The 2 pools you host are cancelled, and their riders get a notice" && goes[2] === "Your seat in another pool becomes free"; if (!R.withPools) R.saw = goes.join(" / "); T.closeDialog(); more[0].members = ["me"]; more[1].host = "u9"; more[1].members = ["u9", "me"]; goes = open(); R.nobodyToTell = goes[1] === "The pool you host is cancelled" && goes[2] === "Your seats in 2 other pools become free"; if (!R.nobodyToTell) R.saw2 = goes.join(" / ");
+    one('#dlgBody a[href="#delete"]').click(); R.whatStays = await h.until(() => T.state.view === "delete" && !one("#dlg").open) && /What stays for a while, and why/.test(one("#deleteBody").textContent); one("#delOpen").click(); R.alsoFromThePage = one("#dlg").open && !!one("#delForm");
+    say("delet"); R.wrongWord = /Type the word DELETE/.test(wrongAt("#delWord")) && !!T.me; type("#delWord", "Delete"); R.goesWhenTyping = !one("#delWord-error"); one("#delForm").requestSubmit(); await h.wait(100); R.gone = !T.me && T.state.view === "explore" && !one("#dlg").open && /Your account is deleted/.test(one("#toasts").textContent); R.hostedCancelled = more[0].cancelled && !seat.members.includes("me") && !more[1].members.includes("me");
+  };
+  /* The file in the demo: everything about the sample student, and what they typed is text in it. */
+  S.yourDataDemo = async (T, R, h) => {
+    const got = {}, make = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; URL.createObjectURL = b => { got.blob = b; return make.call(URL, b); }; HTMLAnchorElement.prototype.click = function(){ if (this.download) got.name = this.download; else click.call(this); };
+    signIn(T, "woman"); const p = joined(T); p.messages.push({type:"msg", from:"me", text:"<i>Two</i> bags & a guitar", at:new Date()}); T.state.blocked.push(p.members.find(m => m !== "me")); T.go("profile"); await h.wait(60); one("#dataGet").click(); R.file = await h.until(() => !!got.blob); if (!R.file) return;
+    const page = new DOMParser().parseFromString(await got.blob.text(), "text/html"), words = page.body.textContent; R.name = /^travel-saathi-my-data-/.test(got.name || ""); R.hers = ["Test Student", "test.student@stu.upes.ac.in", "<i>Two</i> bags & a guitar", p.to.name, T.users[T.state.blocked[0]].name].every(w => words.includes(w)); R.asText = !page.querySelector("i, script") && !/undefined|NaN|\[object/.test(words);
+  };
+  /* app.html#delete, as an app store and a visitor open it: the way, what goes, what stays and for how long, without signing in. After signing in the box is there. */
+  S.deletePage = async (T, R, h) => {
+    T.go("delete"); await h.wait(60); const words = () => one("#deleteBody").textContent; R.title = /^Delete your account/.test(document.title) && document.activeElement === one("#deleteTitle"); R.names = /Travel Saathi, the app and website at travelsaathi\.site/.test(words()); R.steps = all("#deleteBody ol li").length === 3 && !!one('#deleteBody a[href^="mailto:"]');
+    R.whatAndHowLong = all("#deleteBody tbody tr").length === 5 && all("#deleteBody tbody tr").every(r => /days|a year|suspension/.test(r.cells[2].textContent)); one("#delSignIn").click(); R.signIn = one("#dlgSignin").open && /delete your account/.test(one("#siSay").textContent); signIn(T); R.thenTheBox = await h.until(() => one("#dlg").open && !!one("#delForm")); R.buttonNow = !!one("#delOpen") && !one("#delSignIn"); T.closeDialog();
+    T.go("contact"); R.fromContact = !!one('[data-view="contact"] a[href="#delete"]'); for (const v of ["privacy", "terms"]){ T.go(v); await h.wait(30); R["from_" + v] = !!one('[data-view="' + v + '"] .doc a[href="#delete"]'); } T.go("explore"); const d = document.createElement("button"); d.dataset.doc = "privacy"; document.body.appendChild(d); d.click(); R.noLinkInTheBox = one("#dlg").open && !one('#dlgBody a[href="#delete"]') && /download what we keep about you/.test(one("#dlgBody").textContent); d.remove();
+  };
 })();

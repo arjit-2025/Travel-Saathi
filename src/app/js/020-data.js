@@ -80,11 +80,15 @@ const users = {
 };
 let me = null;
 function U(id){ return id==="me" ? me : users[id]; }
+/* Someone who was on a ride and has deleted their account since (v62, update 22): the ride still counts them, and that's all there is. The space
+   in the name is one that doesn't break, so it stays whole where only a first name stands. */
+const GONE = {name:"Deleted\u00a0account", gender:"other", phone:"", share:false, gone:true};
+function isGone(id){ return !!users[id] && !!users[id].gone; }
 function nm(id){ if (id==="me") return "You"; const u = users[id]; return u ? u.name : "Someone"; }
 function firstName(id){ return id==="me" ? (me ? me.name.split(" ")[0] : "You") : nm(id).split(" ")[0]; }
 function initials(name){ const p = String(name).trim().split(/\s+/); return ((p[0]||"")[0]||"").toUpperCase() + ((p[1]||"")[0]||"").toUpperCase(); }
 function colorFor(id){ let h=0; for (let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))>>>0; return COLORS[h%COLORS.length]; }
-function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+(n === "UPES student" || n === "Co-rider" ? ic("user",14) : esc(initials(n)))+'</span>'; }
+function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+(n === "UPES student" || n === "Co-rider" || isGone(id) ? ic("user",14) : esc(initials(n)))+'</span>'; }
 
 function roundUp10(ms){ const d = new Date(ms); d.setSeconds(0,0); d.setMinutes(Math.ceil(d.getMinutes()/10)*10); return d; }
 const now0 = Date.now();

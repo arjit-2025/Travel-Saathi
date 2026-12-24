@@ -38,13 +38,18 @@ async function startLive(){
   if (early.features) askFeatures(early.features);
   // a visitor's board shows as soon as it's here, whether or not the library is
   const shown = !early.board ? false : inTime(early.board).then(rows => { takeBoard({pools:rows || []}, null); boardHere(); return true; }, () => false);
-  const sb = await connect(), who = await savedStudent();
+  const sb = await connect(); let who = await savedStudent(), got = null, lost = null;
   if (me && (!who || who.id !== LIVE.uid)) forgetStudent();   // the saved ride is on the page, but that sign-in is over
   if (!who) dropSaved();
   if (who){
-    let lost = null;
-    const got = await inTime(Promise.all([liveLoadProfile(who.id, who.email).catch(e => { lost = e; return null; }), askBoard(who.id)]));
+    got = await inTime(Promise.all([liveLoadProfile(who.id, who.email).catch(e => { lost = e; return null; }), askBoard(who.id)]));
     if (LIVE.leaving || SESSION.shut) throw new TypeError("Failed to fetch");   // signed out meanwhile, on the saved ride: the next try starts as a visitor
+    if (!got[0] && !lost && await accountGone()){   // deleted on another phone, or by the site owner (482): this phone lets go of it, too
+      await endSession(); SESSION.open(); if (me) forgetStudent(); dropSaved(); forgetAccount(who.id); who = null;
+      toast("You’re signed out, because this account was deleted.");
+    }
+  }
+  if (who){
     // a profile that didn't load isn't "no profile" (see liveAfterAuth): the student is told, and Sign in tries again. The saved one is as good
     const prof = got[0] || lost && me, board = prof ? got[1] : await inTime(askBoard(null));
     if (me && !prof) forgetStudent();
@@ -91,7 +96,7 @@ async function askFeatures(early){
     const f = early ? await early : await LIVE.sb.rpc("db_features").then(r => { if (r.error) throw r.error; return r.data; });
     if (!f || typeof f !== "object") return;
     LIVE.features = f;
-    if (state.view === "privacy") renderView();   // the only page that names the limits
+    if (["privacy", "delete", "profile"].indexOf(state.view) >= 0) renderView();   // the pages that name the limits, and the one with "Your data"
     if (state.view === "start") checkWaiting();
   } catch(e){}
   finally { askingFeatures = false; }

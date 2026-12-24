@@ -293,6 +293,35 @@ Set it up (about 2 minutes), **before the new website (app v61) goes live**: ope
 
 **Test it** once the new website is live, with a second test account. There, open **Search**, tap **Get notified**, and set an alert from Bidholi campus to ISBT Dehradun for tomorrow. On your own account, open **Start a pool** and pick the same trip for tomorrow. Under the time it should say "1 student is waiting for this trip", or more if others are waiting for it, too. Remove the alert afterwards.
 
+## Update 22: students can download their data and delete their account
+
+What changes:
+
+- **Profile > Settings > Your data** has two buttons. **Download my data** saves one page with everything Travel Saathi keeps about that student. **Delete my account** deletes it at once, after typing DELETE.
+- **What happens to their pools.** The pools they host are cancelled and the riders get a notice. In other pools their seat becomes free. Rides they shared stay with their co-riders as "Deleted account": without name, messages, note, train number or exact address.
+- **What you can still see.** If they shared a pool or somebody reported them, the admin page shows their name for 30 days, or as long as a report about them is kept, marked "Account deleted". You can still copy their email or suspend them there.
+- **Nobody gets a fresh start by deleting.** If they sign up again with the same email, blocks, reports and a suspension still count, and so does the rule about changing the gender.
+- **When it isn't possible in the app:** during a ride with others (until two hours after the planned time), while the account is suspended, and for your own admin account.
+- **A page of its own**, [travelsaathi.site/app.html#delete](https://travelsaathi.site/app.html#delete), says how it works, also by email, and what stays for how long. App stores ask for such a page.
+
+Set it up (about 2 minutes), **before the new website (app v62) goes live**: open `supabase/updates/supabase-update-22.sql` with a text editor (Notepad is fine) and copy everything. In Supabase: **SQL Editor**, **New query**, paste, **Run**. Supabase may ask you to confirm "destructive operations": the file replaces some old rules and functions with new ones. It deletes no accounts, pools or chats, so confirm. It then shows "Success. No rows returned". The two functions (`send-emails`, `send-push`) stay as they are.
+
+**Test it** once the new website is live, with a **second test account**, since what's deleted doesn't come back:
+
+1. On your own account, start a pool for tomorrow. In a private window, sign in with the test account, join that pool and write a message in its chat.
+2. There, open **Profile**, tap **Download my data** and open the file: the pool and the message are in it.
+3. Tap **Delete my account**, type DELETE, tap **Delete it**. It should say "Your account is deleted. Safe travels!", and you're signed out.
+4. On your own account the pool has its free seat back and the message is gone. In **Admin > Students** the test account is no longer there.
+
+### Deleting an account by hand
+
+For students who can't sign in or are suspended and write to you. Do it only when the email comes from the same UPES address.
+
+1. Supabase, **Authentication**, **Users**: search for the email address.
+2. Click the student, scroll down, **Delete user**, confirm.
+
+Everything else happens by itself, exactly as when students do it in the app. Then answer the email: it's done, and what stays for a while is on [this page](https://travelsaathi.site/app.html#delete).
+
 ## Changing a limit
 
 How far apart "near" is, when reminders go out, how many pools a student can start in a day: all these numbers stand in one function, `app_settings()`, near the top of `supabase/updates/supabase-update-20.sql`, each with a few words about it.

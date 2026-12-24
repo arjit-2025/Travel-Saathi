@@ -59,21 +59,27 @@ function takeBoard(got, uid){
   LIVE.lost = {blocks:!!uid && !got.blocks, notices:!!uid && !got.notices};   // didn't load: said where they would stand, instead of "none"
   if (got.notices) takeNotices(got.notices);
   // thanks: the numbers once a minute, or straight away when a new thanks notice has come in
-  if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
+  if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id).filter(Boolean))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
 
   Object.keys(users).forEach(k => { delete users[k]; });
   const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:LIVE.names[id] || "UPES student", gender:"other", phone:"", share:false}; };
   state.blocked.forEach(person);
   const mapPlan = pl => { if (!pl) return null; const am = {}; Object.keys(pl.amounts || {}).forEach(id => { am[K(id)] = pl.amounts[id]; }); return {total:pl.total, amounts:am, by:K(pl.proposed_by), accepted:(pl.accepted || []).map(K), version:pl.version == null ? null : pl.version}; };
   const fresh = rows.map(r => {
-    person(r.host_id);
+    if (r.host_id) person(r.host_id);
     const riders = listOf(r.riders).slice().sort((x, y) => new Date(x.joined_at) - new Date(y.joined_at));
     const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [], okAt = {};
-    let members = [K(r.host_id)];
+    let host = K(r.host_id), members = [host];
     if (mine){
       members = riders.map(x => K(x.user_id));
       riders.forEach(x => { person(x.user_id); if (x.time_ok) okAt[K(x.user_id)] = new Date(x.time_ok);
         messages.push({type:"sys", text:(x.user_id === uid ? "You" : (LIVE.names[x.user_id] || "A student")) + (x.user_id === r.host_id ? " started the pool." : " joined the pool."), at:new Date(x.joined_at)}); });
+      /* Whoever has deleted their account since (v62) still counts: on rides that have left members_count keeps its number, and a host who's
+         gone leaves host_id empty. In the fare plan their share stands under the number they had. */
+      const over = r.cancelled || new Date(r.departs_at) <= Date.now(), gone = Math.max(over ? r.members_count - riders.length : 0, r.host_id ? 0 : 1);
+      const shares = Object.keys((oneOf(r.fare_plans) || {}).amounts || {}).filter(id => !riders.some(x => x.user_id === id));
+      for (let i = 0; i < gone; i++){ const id = shares[i] || "gone-" + i + "-" + r.id; users[id] = GONE; members.push(id); if (!host) host = id; }
+      if (gone) messages.push({type:"sys", plain:true, text:(gone > 1 ? gone + " people have deleted their accounts" : (r.host_id ? "A co-rider" : "The host") + " has deleted their account") + ", so their messages are gone.", at:new Date(r.created_at)});
       const chat = listOf(r.messages).map(x => { person(x.user_id); return {type:"msg", id:x.id, from:K(x.user_id), text:x.body, at:new Date(x.created_at)}; }).sort((x, y) => x.at - y.at || x.id - y.id);
       if (chat.length >= CHAT_LIMIT || r.cut) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
       chat.forEach(x => messages.push(x));
@@ -83,7 +89,7 @@ function takeBoard(got, uid){
       const seat = "seat" + i + "-" + r.id;
       users[seat] = {name:"Co-rider", gender:"other", phone:"", share:false}; members.push(seat);
     }
-    const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
+    const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:host, members:members,
       fare:r.fare, bags:r.bags, note:r.note || "", women:r.women_only, arrival:r.trip_code ? (r.direction === "in" ? "Arriving on " : "Travelling on ") + r.trip_code : "",
       code:normCode(r.trip_code), stops:r.stops || [], messages:messages, unread:old.unread || 0, shareMe:false,
       plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at),

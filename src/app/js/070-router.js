@@ -1,8 +1,8 @@
 /* ---------- Router ---------- */
-const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","admin"];
+const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","admin"];
 /* The page's name in the browser's tab and history (v56), after the number of unread notices: on a laptop you then see a new
    message while another tab is open. */
-const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", admin:"Admin"};
+const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", admin:"Admin"};
 function paintTitle(unread){
   const t = (unread ? "(" + unread + ") " : "") + (TITLES[state.view] ? TITLES[state.view] + " | Travel Saathi" : HOME_TITLE);
   if (document.title !== t) document.title = t;
@@ -38,7 +38,7 @@ function show(v){
   if (changed){ window.scrollTo({top:0, behavior:"auto"}); const h = $('[data-view="'+v+'"] .page-title, [data-view="'+v+'"] h1'); if (h) h.focus({preventScroll:true}); }
 }
 function renderView(){
-  ({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, admin:renderAdmin})[state.view]();
+  ({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, admin:renderAdmin})[state.view]();
 }
 /* New data, or time has moved on: every page writes only what changed (035-paint). The form to start a pool and the text pages
    show none of it, apart from how many students are waiting for that trip. */

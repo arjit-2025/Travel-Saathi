@@ -13,8 +13,8 @@ function thanksReset(){ state.thanks = {count:0, kinds:{}, sent:{}, counts:{}, d
 function thanksCount(id){ return LIVE.on ? (state.thanks.counts[id] || 0) : (DEMO_THANKS[id] || 0); }
 function thanksSent(p, id){ return !!state.thanks.sent[p.id + ":" + id]; }
 /* Who you can thank on a ride: everyone else who rode, except students you've blocked (the database also refuses thanks
-   between a student and someone who blocked them). */
-function thanksPeople(p){ return p.members.filter(m => m !== "me" && state.blocked.indexOf(m) < 0); }
+   between a student and someone who blocked them) and accounts that were deleted. */
+function thanksPeople(p){ return p.members.filter(m => m !== "me" && !isGone(m) && state.blocked.indexOf(m) < 0); }
 function canThank(p){
   return !!me && isMember(p) && !p.cancelled && isOver(p) &&
     Date.now() - p.time.getTime() < timing("boardDays")*86400000 && thanksPeople(p).length > 0;

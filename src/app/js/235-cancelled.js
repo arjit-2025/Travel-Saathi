@@ -26,7 +26,7 @@ function sameWay(p){ return openPools().filter(x => x !== p && !isMember(x) && f
 function cancelledCard(p, inChat){
   const why = cancelReason(p), like = sameWay(p).length, btn = (act, words, main) => '<button class="btn '+(main ? "btn-primary" : "btn-ghost")+'" type="button" data-act="'+act+'" data-id="'+p.id+'">'+words+'</button>';
   return '<article class="ride gone'+(inChat ? " in-chat" : "")+'">'+(inChat ? "" : '<div class="ride-top">'+whenHTML(p)+'<span class="status off">Cancelled</span></div>'+routeHTML(p))+
-    '<p class="gone-why"><b>This pool was cancelled.</b>'+(why ? ' '+esc(firstName(p.host))+': “'+esc(why)+'”' : ' You still need a ride?')+'</p>'+
+    '<p class="gone-why"><b>This pool was cancelled.</b>'+(why ? ' '+esc(firstName(p.host))+': “'+esc(why)+'”' : (isGone(p.host) ? ' Its host has deleted their account.' : '')+' You still need a ride?')+'</p>'+
     '<div class="ride-actions">'+(like ? btn("findLike", "See "+like+(like === 1 ? " pool" : " pools")+" that day", true)+btn("startLike", "Start it again") : btn("startLike", "Start it again", true)+btn("alertLike", "Get notified"))+
       (inChat ? "" : btn("board", "Read the chat"))+'<button class="link-btn gone-hide" type="button" data-act="hidePool" data-id="'+p.id+'">Hide this</button></div></article>';
 }

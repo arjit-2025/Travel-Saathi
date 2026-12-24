@@ -29,7 +29,7 @@
   const net = window.__net = {asked, seen, library:["/lib/here.js", "/lib/missing.js"], session:null, dead:false, listening:[],
     on(what, a){ answers[what] = a; asked.filter(q => q.what === what).forEach(settle); }, off(what){ delete answers[what]; },
     count:what => asked.filter(q => q.what === what).length, waiting:what => asked.filter(q => q.what === what && !q.done).length};
-  net.on("getSession", () => ({session:net.session ? {user:net.session} : null}));
+  net.on("getSession", () => ({session:net.session ? {user:net.session} : null})); net.on("getUser", () => ({user:net.session}));
   // the questions the app asks before the library is there (005-opening)
   window.fetch = url => { const m = /\/rest\/v1\/rpc\/(\w+)\?apikey=/.exec(String(url));
     return m ? ask(m[1], null, true).then(d => new Response(JSON.stringify(d), {status:200}), e => { throw new TypeError(e.message); }) : Promise.reject(new TypeError("Failed to fetch")); };
@@ -41,7 +41,7 @@
   net.sdk = {createClient:() => ({from, rpc:(fn, args) => told(ask(fn, args)), realtime:{},
     channel(name){ const c = {name, on:() => c, subscribe(f){ net.listening.push(c); if (f) setTimeout(() => f("SUBSCRIBED"), 0); return c; }}; return c; },
     removeChannel(c){ net.listening = net.listening.filter(x => x !== c); return Promise.resolve("ok"); },
-    auth:{getSession:() => told(ask("getSession")), onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; },
+    auth:{getSession:() => told(ask("getSession")), getUser:() => told(ask("getUser")), onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; },
       signInWithOtp:x => told(ask("signInWithOtp", x)), verifyOtp:x => told(ask("verifyOtp", x)), signOut:() => told(ask("signOut"))}})};
   // what was on the page at any moment, however short
   new MutationObserver(() => {
@@ -1280,6 +1280,113 @@
       await ready(T, h); await onStart(T, h); trip(T, "isbt"); await h.wait(400); R.notAsked = !net.count(WAITS) && !waitNote(); R.notPromised = !/waiting/.test(await box());
       T.LIVE.features = {version:21, waiting:true}; R.saidWhereItsSet = /Whoever starts one sees how many students are waiting, never who\.$/.test(await box());
       noSignal(net, true); await h.until(() => !!note(), 4000); T.go("start"); trip(T, "airport"); await h.wait(400); R.notWithoutALine = !net.count(WAITS) && !waitNote(); noSignal(net, false); R.onceItsBack = await h.until(() => /^6 students are/.test(waitNote()), 6000);
+    }
+  };
+
+  /* ---------- your data (v62, database update 22) ---------- */
+  const V22 = {version:22, safety:true, blocks:true, thanks:true, yourData:true}, DEV = "cccccccc-0000-4000-8000-000000000003", WENT = "dddddddd-0000-4000-8000-000000000004", WENT2 = "eeeeeeee-0000-4000-8000-000000000005";
+  /* What a download would have saved, without saving anything. */
+  const fileKept = () => { const got = {n:0}, click = HTMLAnchorElement.prototype.click; URL.createObjectURL = b => { got.blob = b; got.n++; return "blob:none"; }; HTMLAnchorElement.prototype.click = function(){ if (this.download) got.name = this.download; else click.call(this); }; return got; };
+  const card = s => $("#pfData " + (s || ".pf-data")), toProfile = async (T, h) => { await h.until(() => cards() >= 1 && !!T.me && !booting()); T.go("profile"); return h.until(() => !!card()); };
+  /* What my_data() answered in the database lab for a student with a bit of everything (previews/local-tools/lab/sample_data.js), and a name with a sign in it. */
+  const MY_DATA = {at:"2026-12-24T20:18:01.006+00:00", suspended:null, genders:["2026-12-12T08:00:00+00:00"], profile:{name:"Riya <S>", adult:true, chats:false, email:"riya.s@stu.upes.ac.in", joins:true, phone:"+91 90000 00000", share:false, since:"2026-09-01T10:00:00+00:00", alerts:true, campus:"bidholi", gender:"woman", reminders:true, emergencyName:"Mom", emergencyPhone:"+91 90000 00009"},
+    signs:[{used:"2026-12-24T20:18:00+00:00", since:"2026-12-20T20:18:00+00:00", address:"203.0.113.7", browser:"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"}, {used:null, since:"2026-12-21T20:18:00+00:00", address:null, browser:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"}],
+    phones:[{since:"2026-12-24T20:18:01+00:00", through:"fcm.googleapis.com"}], pools:[{at:"2026-12-26T12:18:00+00:00", from:"Bidholi campus", to:"ISBT Dehradun", cab:"suv", bags:"one", fare:900, host:true, left:null, note:"One <b>blue</b> suitcase", trip:"12055", seats:6, share:true, stops:["Clock Tower"], women:true, joined:"2026-12-24T20:18:00+00:00", posted:"2026-12-24T20:18:00+00:00", cancelled:false, toAddress:"ISBT Dehradun", fromAddress:"UPES Bidholi, Gate 2"},
+      {at:"2026-12-26T00:18:00+00:00", from:"Bidholi campus", to:"Railway station", host:false, left:"2026-12-24T21:18:00+00:00", share:null, joined:"2026-12-24T20:18:00+00:00", cancelled:false}, {at:"2026-12-23T18:18:00+00:00", from:"Kandoli campus", to:"ISBT Dehradun", host:false, left:null, share:false, joined:"2026-12-24T20:18:00+00:00", cancelled:true}],
+    messages:[{at:"2026-12-24T20:18:00+00:00", to:"ISBT Dehradun", ride:"2026-12-26T12:18:00+00:00", text:"<img src=x onerror=alert(1)> & waiting"}], plans:[{to:"ISBT Dehradun", mine:false, ride:"2026-12-26T00:18:00+00:00", share:300, total:900, agreed:true}], rides:[{at:"2026-12-23T18:18:00+00:00", from:"Bidholi campus", to:"ISBT Dehradun", cab:"suv", fare:null, host:false, women:false, riders:3}, {at:"2026-12-03T18:18:00+00:00", from:"Bidholi campus", to:"ISBT Dehradun", cab:"auto", fare:1200, host:true, women:false, riders:1}],
+    thanked:[{ride:"2026-12-23T18:18:00+00:00", kinds:["on_time", "friendly"]}], thanks:[{ride:"2026-12-23T18:18:00+00:00", kinds:[]}], alerts:[{from:"Bidholi campus", to:"ISBT Dehradun", day:"2026-12-27", set:"2026-12-24T20:18:00+00:00", slot:"evening", until:"2026-12-27T18:30:00+00:00"}], notices:[{at:"2026-12-24T20:18:00+00:00", text:"Meher D. joined your pool."}], blocks:[{name:"Dev P.", since:"2026-12-24T20:18:00+00:00"}], reports:[{at:"2026-12-24T20:18:00+00:00", reason:"Didn’t show up", details:"He came an hour late"}]};
+  /* "Download my data": one page that says everything the database answered, in plain words, with nothing in it that runs or comes from outside. */
+  L.yourDataLive = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", Object.assign({moveEmails:true}, V22)); },
+    async run(T, R, h, net){
+      const got = fileKept(); R.cardThere = await toProfile(T, h); R.cardFirst = $("#pfTab").firstElementChild === $("#pfData") && all("#pfData button").map(b => b.textContent).join() === "Download my data,Delete my account";
+      card("#dataGet").click(); await h.wait(30); R.saysWhatItDoes = /^Collecting/.test(text("#dataGet")) && card("#dataGet").disabled && card("#dataDelete").disabled && net.count("my_data") === 1; await T.liveRefresh(); T.redraw(); R.alsoAfterARefresh = /^Collecting/.test(text("#dataGet"));
+      net.on("my_data", MY_DATA); R.fileComes = await h.until(() => !!got.blob) && /^travel-saathi-my-data-\d{4}-\d\d-\d\d\.html$/.test(got.name) && /text\/html/.test(got.blob.type); R.buttonsBack = await h.until(() => !card("#dataGet").disabled && text("#dataGet") === "Download my data"); R.says = await h.until(() => /Saved in your downloads/.test(text("#toasts")));
+      const html = await got.blob.text(), page = new DOMParser().parseFromString(html, "text/html"), words = page.body.textContent.replace(/\s+/g, " "), missing = ["Riya <S>", "riya.s@stu.upes.ac.in", "Woman", "+91 90000 00000", "Mom, +91 90000 00009", "1 Sept 2026", "12 Dec 2026", "Bidholi campus → ISBT Dehradun", "You started this pool on", "Your number was shared", "SUV, 6 seats, ₹900 in total, 1 bag each, women only, stops: Clock Tower, train or flight 12055",
+        "Pickup: UPES Bidholi, Gate 2", "“One <b>blue</b> suitcase”", "Bidholi campus → Railway station", "and left on", "It was cancelled.", "“<img src=x onerror=alert(1)> & waiting”", "Total ₹900, your share ₹300. You agreed to it.", "SUV, 3 riders, you joined", "Auto, nobody joined, ₹1,200 in total, you hosted", "On time, Friendly", "For 27 Dec 2026, evening", "Meher D. joined your pool.", "Dev P.", "Didn’t show up", "“He came an hour late”",
+        "Chrome on Android", "Safari on an iPhone", "Internet address 203.0.113.7", "Through Google", "Email me when someone joins my pool", "and when one is cancelled or moved", "a report about you, or who has blocked you"].filter(w => words.indexOf(w) < 0);
+      R.everythingInIt = !missing.length; if (missing.length) R.missing = missing.join(" / "); R.nothingUnread = !/undefined|null|NaN|\[object/.test(words); R.nothingRuns = !page.querySelector("img, script, iframe, link, b b, li b b") && !/ on\w+="/.test(html) && !/src=|url\(|@import/.test(html.replace(/&lt;.*?&gt;/g, ""));
+      R.settingsRight = Array.from(page.querySelectorAll("dl div")).filter(d => /ring on my phone|Share my number/.test(d.textContent)).every(d => /Off$/.test(d.textContent)) && /matching poolsOn/.test(words);
+      got.blob = null; net.on("my_data", LOST); $("#toasts").textContent = ""; card("#dataGet").click(); R.saysWhenItFails = await h.until(() => /Your data didn’t load/.test(text("#toasts"))) && !got.blob && !card("#dataGet").disabled; net.on("my_data", null); $("#toasts").textContent = ""; card("#dataGet").click(); R.alsoWhenItsEmpty = await h.until(() => /Your data didn’t load/.test(text("#toasts"))) && !got.blob;
+      noSignal(net, true); R.restsWithoutALine = await h.until(() => card("#dataGet").getAttribute("aria-disabled") === "true" && card("#dataDelete").getAttribute("aria-disabled") === "true", 4000); const n = net.count("my_data"); card("#dataGet").click(); card("#dataDelete").click(); await h.wait(50); R.saysWhy = /back online/.test(text("#toasts")) && net.count("my_data") === n && !$("#dlg").open;
+    }
+  };
+  /* On an iPhone the student says where the file goes, and only a tap of its own may ask that. */
+  L.yourDataIphone = {
+    before(net){ Object.defineProperty(navigator, "userAgent", {value:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1", configurable:true}); signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", V22); net.on("my_data", MY_DATA); },
+    async run(T, R, h){
+      const got = fileKept(), shared = []; let end = null; navigator.canShare = x => !!x.files; navigator.share = x => { shared.push(x.files[0]); return new Promise((yes, no) => { end = {yes, no}; }); };
+      await toProfile(T, h); card("#dataGet").click(); R.boxComes = await h.until(() => $("#dlg").open && /Your data is ready/.test(text("#dlgTitle"))); R.waitsForATap = !shared.length && !got.n; $("#dataSave").click(); R.givesTheFile = shared.length === 1 && /^travel-saathi-my-data-.*\.html$/.test(shared[0].name) && shared[0].size > 2000;
+      end.no(Object.assign(new Error("closed"), {name:"AbortError"})); await h.wait(30); R.staysWhenClosed = $("#dlg").open && !got.n; $("#dataSave").click(); end.yes(); R.goesWhenSaved = await h.until(() => !$("#dlg").open) && !got.n;
+      card("#dataGet").click(); await h.until(() => $("#dlg").open); $("#dataSave").click(); end.no(Object.assign(new Error("not allowed"), {name:"NotAllowedError"})); R.elseADownload = await h.until(() => got.n === 1 && !$("#dlg").open);
+    }
+  };
+  /* Deleting the account: the database's answer decides. Then this browser forgets the student for good, and nobody is asked to finish signing up. */
+  L.accountDeleted = {
+    before(net){ signedIn(net); const mine = [withMe(1, 5), withMe(3, 7, {host_id:ME.id, host:{name:"Riya S."}, members_count:2})]; student(net, mine, mine); net.on("db_features", V22); ["ts-read-" + ME.id, "ts-phone-ask-" + ME.id].forEach(k => localStorage.setItem(k, "{}")); localStorage.setItem("ts-look", "classic"); localStorage.setItem("ts-look-told", "1"); localStorage.setItem("ts-theme", "dark"); },
+    async run(T, R, h, net){
+      const GO = "delete_my_account", say = w => { $("#delWord").value = w; $("#delForm").requestSubmit(); }, about = () => Object.keys(localStorage).filter(k => k.indexOf(ME.id) >= 0 || /^sb-/.test(k) || /^ts-(docs|look|look-told|saved|ride|waiting|leaving)$/.test(k)).join();
+      await toProfile(T, h); R.sample = !!localStorage.getItem("ts-read-" + ME.id); card("#dataDelete").click(); const goes = all("#dlgBody .goes li").map(e => e.textContent); R.saysWhatGoes = goes.length === 4 && goes[1] === "The pool you host is cancelled, and its riders get a notice" && goes[2] === "Your seat in another pool becomes free"; if (!R.saysWhatGoes) R.saw = goes.join(" / ");
+      say("yes"); R.wrongWord = /Type the word DELETE/.test(text("#delWord-error")) && !net.count(GO); say(" delete "); await h.wait(30); const b = $('#delForm button[type="submit"]'); R.saysDeleting = /^Deleting/.test(b.textContent) && b.disabled && net.count(GO) === 1;
+      net.on(GO, fault("P0001", "You’re on a ride with others right now. You can delete your account from 9:30 pm.")); R.saysWhyNot = await h.until(() => boxError() === "You’re on a ride with others right now. You can delete your account from 9:30 pm.") && !b.disabled && !!T.me; net.on(GO, LOST); say("DELETE"); R.lostAnswer = await h.until(() => /connection|reach/i.test(boxError())) && !b.disabled && !!T.me;
+      net.on(GO, null); net.on("signOut", {}); net.on("profiles", q => single(q) ? null : []); visitors(net, [row(2, 9)]); say("DELETE"); R.signedOut = await h.until(() => !T.me && !T.LIVE.uid && !!$("#signInTop")) && T.state.view === "explore" && !$("#dlg").open; R.saysSo = await h.until(() => text("#toasts").indexOf("Your account is deleted. Safe travels!") >= 0) && !/Signed out/.test(text("#toasts"));
+      R.nothingLeft = await h.until(() => !about()); if (!R.nothingLeft) R.left = about(); R.coloursStay = localStorage.getItem("ts-theme") === "dark"; R.visitorsBoard = await h.until(() => cards() === 1); await h.wait(300); R.notAskedToSignUp = !$("#dlgSignin").open;
+    }
+  };
+  /* Some accounts can't go in the app, and the box says so before anything is asked: during a ride with others, and the site owner's. */
+  L.accountStays = {
+    before(net){ signedIn(net); const mine = [withMe(1, -0.5), withMe(2, 8)]; student(net, mine, mine); net.on("db_features", V22); },
+    async run(T, R, h, net){
+      await h.until(() => !!T.me && !booting()); T.go("profile"); await h.until(() => !!card()); card("#dataDelete").click(); const from = new Date(Date.now() + 1.5 * 3600000), at = (from.getHours() % 12 || 12) + ":" + String(from.getMinutes()).padStart(2, "0") + (from.getHours() < 12 ? " am" : " pm");
+      R.duringARide = text("#dlgBody").indexOf("You can delete your account from " + at + ".") > 0 && !$("#delForm"); if (!R.duringARide) R.saw = text("#dlgBody"); T.closeDialog(); T.state.isAdmin = true; card("#dataDelete").click(); R.theOwners = /run from this account/.test(text("#dlgBody")) && !$("#delForm"); R.nothingAsked = !net.count("delete_my_account");
+    }
+  };
+  /* The account was deleted on another phone, or by hand: this one is still signed in and finds out when it starts. A sign-in that was never finished is asked to go on, as before. */
+  const NO_USER = fault("user_not_found", "User from sub claim in JWT does not exist");
+  L.accountGoneElsewhere = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("profiles", q => single(q) ? null : []); net.on("db_features", V22); net.off("getUser"); net.on("signOut", {}); net.on("visitor_pools", () => { net.boardGiven = true; return [row(2, 9), row(3, 10)]; }); localStorage.setItem("ts-read-" + ME.id, "{}"); localStorage.setItem("ts-look", "blush"); },
+    async run(T, R, h, net){
+      R.asksTheServer = await h.until(() => net.waiting("getUser") === 1); net.on("getUser", NO_USER); R.visitor = await h.until(() => cards() === 2 && !booting()) && !T.me && !T.LIVE.uid && !!$("#signInTop"); R.saysWhy = await h.until(() => /signed out, because this account was deleted/.test(text("#toasts")));
+      await h.wait(300); R.notAskedToSignUp = !$("#dlgSignin").open; R.forgotten = !Object.keys(localStorage).some(k => k.indexOf(ME.id) >= 0 || /^sb-/.test(k)) && !localStorage.getItem("ts-look"); R.canSignIn = !T.SESSION.shut;
+    }
+  };
+  L.signUpNotFinished = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("profiles", q => single(q) ? null : []); net.on("db_features", V22); net.on("getUser", LOST); net.on("visitor_pools", () => { net.boardGiven = true; return [row(2, 9)]; }); },
+    async run(T, R, h){ R.goesOn = await h.until(() => $("#dlgSignin").open && !$("#siProfileForm").hidden); R.stillSignedIn = T.LIVE.uid === ME.id && !/deleted/.test(text("#toasts")); }
+  };
+  /* Rides with somebody who has deleted their account since: the ride, its number of riders and the fare plan stay, without a name. Nobody waits for them, calls or thanks them. */
+  const TWO = [{user_id:ME.id, joined_at:iso(-8), who:{name:"Riya S."}}, {user_id:DEV, joined_at:iso(-7), who:{name:"Dev P."}}], NO_HOST = {host_id:null, host:null, riders:TWO}, said = (n, who, name, words, h) => ({id:n, user_id:who, body:words, created_at:iso(h), who:{name:name}});
+  const goneRides = net => { const mine = [withMe(1, -0.5, Object.assign({}, NO_HOST, {members_count:3, messages:[said(1, DEV, "Dev P.", "I’m here.", -0.7)], fare_plans:{total:600, amounts:{[WENT]:200, [ME.id]:200, [DEV]:200}, accepted:[ME.id, DEV], proposed_by:null, version:1}})),
+      withMe(2, 20, Object.assign({}, NO_HOST, {members_count:3, cancelled:true, to_name:"Railway station", to_lat:30.31, to_lng:78.03})),
+      withMe(3, -26, {members_count:5, riders:[{user_id:AMAN, joined_at:iso(-40), who:{name:"Aman K."}}].concat(TWO), messages:[said(3, AMAN, "Aman K.", "See you all!", -28)], fare_plans:{total:600, amounts:{[AMAN]:120, [ME.id]:120, [DEV]:120, [WENT]:120, [WENT2]:120}, accepted:[AMAN, ME.id], proposed_by:AMAN, version:1}}), withMe(5, -50, {members_count:2, host_id:null, host:null, riders:[TWO[0]]})];
+    signedIn(net); student(net, [], mine); net.on("db_features", V22); net.on("pool_members", q => single(q) ? {share_phone:true} : mine.map(p => ({pools:p}))); };
+  const inChat = async (T, h, n, tab) => { T.state.boardPool = id(n); T.state.boardTab = tab || "chat"; T.go("board"); T.redraw(); await h.wait(60); return text('[data-view="board"]'); };
+  L.goneRiders = {
+    before:goneRides,
+    async run(T, R, h, net){
+      await h.until(() => !!$(".next-ride") && !booting()); const p = n => T.pools.find(x => x.id === id(n)), names = n => p(n).members.map(m => m === "me" ? "me" : T.users[m].name).join();
+      R.stillCounted = p(1).members.length === 3 && p(3).members.length === 5 && names(3) === "Aman K.,me,Dev P.,Deleted\u00a0account,Deleted\u00a0account" && T.users[p(1).host].gone && p(3).host === AMAN; R.nobodyWaits = T.rideDay(p(1)).crew.map(c => c.id).join() === DEV + ",me" && !/Deleted/.test(text(".next-ride"));
+      T.go("rides"); await h.wait(60); const list = text("#ridesList"); R.myRides = /Hosted by a deleted account/.test(list) && /With Dev P and a deleted account/.test(list); R.cancelled = /This pool was cancelled\. Its host has deleted their account\. You still need a ride\?/.test(list); if (!R.myRides || !R.cancelled) R.list = list.slice(0, 700);
+      let t = await inChat(T, h, 1); R.saysItOnce = t.split("The host has deleted their account, so their messages are gone.").length === 2; t = await inChat(T, h, 3); R.two = /2 people have deleted their accounts, so their messages are gone\./.test(t);
+      t = await inChat(T, h, 1, "split"); R.planAgreed = /Everyone agreed to this plan/.test(t); t = await inChat(T, h, 3, "split"); R.planAsksTheRest = /Agreed so far: 2 of 3\./.test(t); t = await inChat(T, h, 1, "trip"); R.trip = /Deleted\u00a0account \(host\)\s*Started this pool/.test($('[data-view="board"]').textContent) && !/Numbers show if both share/.test(t);
+      R.thanksWithoutThem = T.canThank(p(3)) !== false && !/Deleted/.test((T.openSafety(p(3)), text("#dlgBody").replace("Someone who has deleted their account", ""))); T.closeDialog(); R.nobodyLeftToThank = !T.canThank(p(5)); net.on("pool_contacts", []); T.openContacts(p(5)); R.contacts = await h.until(() => /Everyone else on this ride has deleted their account/.test(text("#dlgBody")));
+      R.historyRight = (T.go("rides"), await h.wait(30), true); const kept = JSON.stringify(T.pools.map(x => x.members.length)); await T.liveRefresh(); R.sameAfterARefresh = JSON.stringify(T.pools.map(x => x.members.length)) === kept;
+    }
+  };
+  /* A report about somebody who has deleted their account goes to the site owner without a person: the admin page knows who it can be. */
+  L.goneReport = {
+    before:goneRides,
+    async run(T, R, h, net){
+      await h.until(() => !!$(".next-ride") && !booting()); T.openSafety(T.pools.find(x => x.id === id(3))); const who = $("#rpWho"); R.offered = Array.from(who.options).map(o => o.textContent).join() === "No specific person,Aman K.,Dev P.,Someone who has deleted their account"; who.value = "gone"; $("#rpReason").value = "Overcharging"; $("#rpText").value = "Asked for more";
+      net.on("reports.insert", null); $("#rpSend").click(); await h.until(() => net.count("reports.insert") === 1); const s = sent(asks(net, "reports.insert")[0]); R.withoutAPerson = s.about_id === null && s.pool_id === id(3) && s.reason === "Overcharging (deleted account)" && s.details === "Asked for more"; if (!R.withoutAPerson) R.saw = JSON.stringify(s);
+    }
+  };
+  /* Before the owner has run update 22 nothing is offered that wouldn't work; once the database has it, the card comes by itself. */
+  L.yourDataOlderDatabase = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", {version:21}); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !!T.me && !booting()); T.go("profile"); await h.wait(60); R.noCard = !card() && !!$("#pfLooks").textContent; T.go("delete"); await h.wait(60); R.pageByEmail = !$("#delOpen") && !$("#delSignIn") && /We delete your account within 30 days/.test(text("#deleteBody"));
+      T.LIVE.features = null; net.on("db_features", V22); await T.liveRefresh(); R.thenTheButton = await h.until(() => !!$("#delOpen")); T.go("profile"); R.thenTheCard = await h.until(() => !!card());
     }
   };
 

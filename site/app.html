@@ -857,6 +857,17 @@ label.toggle-card{cursor:pointer}
 .pf-help{flex-wrap:wrap}
 .pf-theme{flex-wrap:wrap}
 .pf-theme > :first-child{flex:1 1 auto}
+#pfTab .pf-data{display:block}
+.pf-data .hint{margin:4px 0 12px}
+.pf-data .btn{justify-content:flex-start;text-align:left;white-space:normal}
+.pf-data .btn + .btn{margin-top:10px}
+.goes{list-style:none;margin:16px 0;padding:0}
+.goes li{display:flex;gap:10px;margin:0 0 10px;line-height:1.4}
+.goes svg{flex:none;margin-top:2px;color:var(--red)}
+.goes + .hint a{white-space:nowrap}
+#delForm{margin-top:16px}
+.doc ol{padding-left:1.4em}
+.doc .cta-row{margin-top:14px}
 dialog{border:1px solid var(--line);border-radius:var(--r-lg);padding:0;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop)}
 dialog[open]{animation:pop .2s ease-out}
 dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -1010,6 +1021,7 @@ background:var(--red-tint);color:var(--red-ink)}
 .adm-meta,.adm-note{margin:0;color:var(--ink-2);font-size:.88rem}
 .adm-note{overflow-wrap:anywhere}
 .adm-repeat,.adm-susp{color:var(--red-ink);font-weight:700}
+.adm-gone{color:var(--ink-3)}
 .adm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .adm-chart{display:flex;align-items:flex-end;gap:8px;height:132px;margin-top:6px}
 .adm-chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
@@ -1415,6 +1427,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
     <!-- PRIVACY / TERMS -->
     <section class="view" data-view="privacy" hidden aria-label="Privacy policy"><div class="doc" id="privacyBody"></div></section>
     <section class="view" data-view="terms" hidden aria-label="Terms of use"><div class="doc" id="termsBody"></div></section>
+    <section class="view" data-view="delete" hidden aria-label="Delete your account"><div class="doc" id="deleteBody"></div></section>
     <section class="view" data-view="contact" hidden aria-labelledby="contactTitle">
       <a class="back-link" href="#explore" data-ic="back">Home</a>
       <div class="ct">
@@ -1430,7 +1443,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
         </div>
         <div class="ct-side">
           <div class="ct-card"><b>Problem with a pool or a co-rider?</b><span>Open the pool’s chat, tap Safety and send a report. In an emergency, call 112.</span></div>
-          <div class="ct-card"><b>Want your details changed or removed?</b><span>Email us with your name and what to fix or delete.</span></div>
+          <div class="ct-card"><b>Want your details changed or removed?</b><span>Change them in <a href="#profile">Profile</a>. There you can also download your data or <a href="#delete">delete your account</a>.</span></div>
           <div class="ct-card"><b>Ideas for new features?</b><span>Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</span></div>
         </div>
       </div>
@@ -1621,11 +1634,13 @@ u14:{name:"Aditi P.", gender:"woman", phone:"+91 89xxx x0954", share:true, hoste
 };
 let me = null;
 function U(id){ return id==="me" ? me : users[id]; }
+const GONE = {name:"Deleted\u00a0account", gender:"other", phone:"", share:false, gone:true};
+function isGone(id){ return !!users[id] && !!users[id].gone; }
 function nm(id){ if (id==="me") return "You"; const u = users[id]; return u ? u.name : "Someone"; }
 function firstName(id){ return id==="me" ? (me ? me.name.split(" ")[0] : "You") : nm(id).split(" ")[0]; }
 function initials(name){ const p = String(name).trim().split(/\s+/); return ((p[0]||"")[0]||"").toUpperCase() + ((p[1]||"")[0]||"").toUpperCase(); }
 function colorFor(id){ let h=0; for (let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))>>>0; return COLORS[h%COLORS.length]; }
-function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+(n === "UPES student" || n === "Co-rider" ? ic("user",14) : esc(initials(n)))+'</span>'; }
+function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+(n === "UPES student" || n === "Co-rider" || isGone(id) ? ic("user",14) : esc(initials(n)))+'</span>'; }
 function roundUp10(ms){ const d = new Date(ms); d.setSeconds(0,0); d.setMinutes(Math.ceil(d.getMinutes()/10)*10); return d; }
 const now0 = Date.now();
 function inMin(m){ return roundUp10(now0 + m*MIN); }
@@ -1954,8 +1969,8 @@ if (!canWomen()){ openWomenCheck(); return; }
 state.womenMode = true; renderTop(); renderView(); toast("Showing women-only pools.");
 }, SAY_WOMEN);
 });
-const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","admin"];
-const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", admin:"Admin"};
+const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","admin"];
+const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", admin:"Admin"};
 function paintTitle(unread){
 const t = (unread ? "(" + unread + ") " : "") + (TITLES[state.view] ? TITLES[state.view] + " | Travel Saathi" : HOME_TITLE);
 if (document.title !== t) document.title = t;
@@ -1989,7 +2004,7 @@ renderTop(); renderView(); placeToasts();
 if (changed){ window.scrollTo({top:0, behavior:"auto"}); const h = $('[data-view="'+v+'"] .page-title, [data-view="'+v+'"] h1'); if (h) h.focus({preventScroll:true}); }
 }
 function renderView(){
-({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, admin:renderAdmin})[state.view]();
+({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, admin:renderAdmin})[state.view]();
 }
 function redraw(){ renderTop(); if (state.view === "start") checkWaiting(); else if (["privacy", "terms", "contact"].indexOf(state.view) < 0) renderView(); }
 window.addEventListener("hashchange", route);
@@ -2131,7 +2146,7 @@ return '<div class="next-ride"><div class="nr-top"><span class="nr-kick">'+kick+
 (day && day.me.wait === "later" ? '<p class="nr-wait">Your message goes out by itself once you’re online.</p>' : '')+'</div>';
 }
 function savedTicket(p){
-const at = p.from.addr && p.from.addr !== p.from.name ? p.from.addr : "", others = p.members.filter(m => m !== "me"), none = others.filter(m => !savedNumber(p, m)).map(firstName);
+const at = p.from.addr && p.from.addr !== p.from.name ? p.from.addr : "", others = p.members.filter(m => m !== "me" && !isGone(m)), none = others.filter(m => !savedNumber(p, m)).map(firstName);
 return '<div class="nr-saved">'+(at ? '<p class="nr-meet">'+ic("pin",17)+'<span>Pickup: '+esc(at)+'</span></p>' : '')+(p.note ? '<p class="nr-meet">'+ic("chat",17)+'<span>“'+esc(p.note)+'”</span></p>' : '')+
 others.filter(m => savedNumber(p, m)).map(m => '<div class="nr-call">'+avatar(m,"sm")+'<span><b>'+esc(firstName(m))+'</b>'+(m === p.host ? " is hosting" : "")+'</span>'+callButton(m, savedNumber(p, m))+'</div>').join("")+
 (!none.length ? '' : '<p class="nr-none">'+(none.length < others.length ? 'No number from '+esc(listed(none))+'.' : whyNoNumbers(p))+'</p>')+'</div>';
@@ -3378,13 +3393,13 @@ paintSums($("#ridesSum"), older, "Your shared rides so far");
 function rideCard(p){
 const past = isDeparted(p), now = underway(p), f = free(p), st = poolStatus(p), hosting = p.host === "me", others = p.members.filter(m => m !== "me");
 const status = now ? '<span class="status open">Now</span>' : st === "departed" ? '<span class="status past">'+(others.length ? "Completed" : "Nobody joined")+'</span>' : st === "full" ? '<span class="status full">Pool full</span>' : '<span class="status open">'+f+(f === 1 ? " seat" : " seats")+' left</span>';
-const names = others.slice(0, others.length > 3 ? 2 : 3).map(m => esc(nm(m).replace(/\.$/, ""))), rest = others.length - names.length;
+const names = others.slice(0, others.length > 3 ? 2 : 3).map(m => isGone(m) ? "a deleted account" : esc(nm(m).replace(/\.$/, ""))), rest = others.length - names.length;
 const crew = !others.length ? (past ? "" : "Nobody has joined yet") : "With "+(rest ? names.join(", ")+" and "+rest+" more" : listed(names));
 const banner = !past && (f === 0 || others.length && p.time - Date.now() < 12*3600000) ? '<div class="book-banner">'+ic(f ? "clock" : "check",22)+'<div><b>'+
 (f ? "You leave "+(leavesIn(p) || dayWords(p.time)+" at "+fmt12(p.time)) : "Pool complete")+': time to book the cab</b><p>'+whoBooks(p)+' You’re '+p.members.length+' riders, so '+({auto:"an auto", suv:"an SUV"}[p.cab] || "a sedan")+' on Uber, Ola or from a local taxi, for pickup at '+esc(p.from.name)+'.</p><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://m.uber.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Uber</a><a class="btn btn-ghost btn-sm" href="https://www.olacabs.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Ola</a></div></div></div>' : "";
 const act = (name, icon, words) => '<button class="btn btn-soft" type="button" data-act="'+name+'" data-id="'+p.id+'">'+ic(icon,16)+words+'</button>';
 return '<article class="ride"><div class="ride-top">'+whenHTML(p)+status+'</div>'+routeHTML(p)+
-'<ul class="facts"><li class="host">'+(hosting ? "<b>You"+(past && !now ? " hosted" : "’re hosting")+"</b>" : 'Hosted by <b>'+esc(firstName(p.host))+'</b>')+'</li><li>'+CABS[p.cab].name+', '+cap(p)+' seats</li>'+
+'<ul class="facts"><li class="host">'+(hosting ? "<b>You"+(past && !now ? " hosted" : "’re hosting")+"</b>" : 'Hosted by <b>'+(isGone(p.host) ? "a deleted account" : esc(firstName(p.host)))+'</b>')+'</li><li>'+CABS[p.cab].name+', '+cap(p)+' seats</li>'+
 (p.fare ? '<li>Est. '+rupees(p.fare)+' in total</li>' : '')+(p.arrival ? '<li class="arrival">'+esc(p.arrival)+'</li>' : '')+(p.women ? '<li class="women">Women only</li>' : '')+'</ul>'+
 (crew ? '<div class="riders"><span class="stack">'+others.slice(0, 4).map(m => avatar(m,"sm")).join("")+'</span><span>'+crew+'</span></div>' : '')+
 movedCard(p)+'<div class="ride-actions'+(canMove(p) ? " hosting" : "")+'"><button class="btn '+(askedMe(p) ? "btn-soft" : "btn-primary")+'" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
@@ -3430,7 +3445,7 @@ function sameWay(p){ return openPools().filter(x => x !== p && !isMember(x) && f
 function cancelledCard(p, inChat){
 const why = cancelReason(p), like = sameWay(p).length, btn = (act, words, main) => '<button class="btn '+(main ? "btn-primary" : "btn-ghost")+'" type="button" data-act="'+act+'" data-id="'+p.id+'">'+words+'</button>';
 return '<article class="ride gone'+(inChat ? " in-chat" : "")+'">'+(inChat ? "" : '<div class="ride-top">'+whenHTML(p)+'<span class="status off">Cancelled</span></div>'+routeHTML(p))+
-'<p class="gone-why"><b>This pool was cancelled.</b>'+(why ? ' '+esc(firstName(p.host))+': “'+esc(why)+'”' : ' You still need a ride?')+'</p>'+
+'<p class="gone-why"><b>This pool was cancelled.</b>'+(why ? ' '+esc(firstName(p.host))+': “'+esc(why)+'”' : (isGone(p.host) ? ' Its host has deleted their account.' : '')+' You still need a ride?')+'</p>'+
 '<div class="ride-actions">'+(like ? btn("findLike", "See "+like+(like === 1 ? " pool" : " pools")+" that day", true)+btn("startLike", "Start it again") : btn("startLike", "Start it again", true)+btn("alertLike", "Get notified"))+
 (inChat ? "" : btn("board", "Read the chat"))+'<button class="link-btn gone-hide" type="button" data-act="hidePool" data-id="'+p.id+'">Hide this</button></div></article>';
 }
@@ -3520,8 +3535,8 @@ const late = /^(?:sorry )?(?:im |i am |ill be |i will be )?(?=running|\d)(?:runn
 return late ? {is:"late", min:+late[1] || 0} : t === "reached thanks all" ? {is:"done"} : null;
 }
 function rideDay(p){
-const now = Date.now(), start = +p.time;
-if (!me || p.cancelled || !isMember(p) || p.members.length < 2 || now < start - RIDE_DAY || now >= start + RIDE_DAY || askedMe(p)) return null;
+const now = Date.now(), start = +p.time, others = p.members.filter(m => m !== "me" && !isGone(m));
+if (!me || p.cancelled || !isMember(p) || !others.length || now < start - RIDE_DAY || now >= start + RIDE_DAY || askedMe(p)) return null;
 const said = {}; let cab = null, done = false, last = start;
 const mine = CHAT.out.filter(o => o.pool === p.id && (o.state !== "failed" || goesLater(o))).map(o => ({type:"msg", from:"me", at:o.at, text:o.text, wait:o.state === "sent" ? "" : o.state === "failed" ? "later" : "now"}));
 const move = p.moves[p.moves.length - 1], since = Math.max(start - 2*RIDE_DAY, move && Math.abs(start - move.was) > 30*MIN ? +move.at : 0);
@@ -3531,7 +3546,7 @@ if (s.is === "done"){ done = done || m.at > start; return; }
 if (s.is === "cab" && !cab) cab = m;
 said[m.from] = {is:s.is === "late" ? "late" : "here", min:s.min, wait:m.wait}; last = Math.max(last, m.at);
 });
-const crew = p.members.filter(m => m !== "me").concat("me").map(id => { const s = said[id] || {is:""}; return {id:id, is:s.is, wait:s.wait || "", words:crewWords(id, s, start)}; });
+const crew = others.concat("me").map(id => { const s = said[id] || {is:""}; return {id:id, is:s.is, wait:s.wait || "", words:crewWords(id, s, start)}; });
 const here = crew.filter(c => c.is === "here").length, set = cab ? +cab.at : here === crew.length ? last : 0;
 return done || set && now - set > 20*MIN ? null : {crew:crew, me:crew[crew.length - 1], here:here, cab:cab && cab.from};
 }
@@ -3631,13 +3646,13 @@ renderTop();
 }
 function tripHTML(p){
 const e = ends(p), f = free(p), st = poolStatus(p);
-let crew = p.members.filter(m => m !== p.host).map(m => '<li>'+avatar(m,"sm")+'<div><b>'+esc(m==="me"?me.name+" (you)":nm(m))+'</b><small>'+(m==="me"?"You":"Co-rider, email verified")+'</small></div></li>').join("");
+let crew = p.members.filter(m => m !== p.host).map(m => '<li>'+avatar(m,"sm")+'<div><b>'+esc(m==="me"?me.name+" (you)":nm(m))+'</b><small>'+(m==="me"?"You":isGone(m)?"Was on this ride":"Co-rider, email verified")+'</small></div></li>').join("");
 for (let i=0;i<f;i++) crew += '<li class="empty-seat"><span class="avatar sm">'+ic("plus",13)+'</span><div><small>Open seat</small></div></li>';
 return '<div class="tp-head"><b><span class="live-dot" aria-hidden="true"></span>Trip details</b>'+(p.cancelled?'<span class="status past">Cancelled</span>':underway(p)?'<span class="status open">Now</span>':st==="departed"?'<span class="status past">Completed</span>':st==="full"?'<span class="status full">Pool full</span>':'<span class="status open">'+f+' open</span>')+'</div>'+
 '<div class="trip"><span class="rt-dot"></span><div><span class="rt-lbl">Pickup</span><span class="rt-place" title="'+esc(e[0].addr||e[0].name)+'">'+esc(e[0].name)+'</span></div><span class="rt-conn"></span><div class="rt-mid"><span class="rt-time">'+ic("clock",13)+fmt12(p.time)+', '+fmtDay(p.time)+'</span></div><span class="rt-dot to"></span><div><span class="rt-lbl">Drop-off</span><span class="rt-place" title="'+esc(e[1].addr||e[1].name)+'">'+esc(e[1].name)+'</span></div></div>'+
 '<p class="hint">'+(e[0].addr && e[0].addr !== e[0].name ? 'Pickup: '+esc(e[0].addr)+'<br>' : '')+(e[1].addr && e[1].addr !== e[1].name ? 'Drop-off: '+esc(e[1].addr)+'<br>' : '')+'<a href="'+mapsUrl(e[0],e[1])+'" target="_blank" rel="noopener">Directions in Google Maps</a></p>'+
 (p.stops.length?'<p class="hint">Stops: '+esc(p.stops.join(", "))+'</p>':'')+
-'<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":"UPES student, email verified")+'</small><small class="hc-lock">'+ic("lock",12)+'Numbers show if both share</small></div></div>'+
+'<div class="host-card">'+avatar(p.host)+'<div><b>'+esc(p.host==="me"?me.name+" (host, you)":nm(p.host)+" (host)")+'</b><small>'+(p.host==="me"?"You’re hosting this pool":isGone(p.host)?"Started this pool":"UPES student, email verified")+'</small>'+(isGone(p.host)?'':'<small class="hc-lock">'+ic("lock",12)+'Numbers show if both share</small>')+'</div></div>'+
 '<p class="hint">Target cab: <b>'+CABS[p.cab].name+' ('+cap(p)+' seats)</b>, '+BAGS[p.bags].toLowerCase()+'</p>'+
 (p.note?'<p class="hint">“'+esc(p.note)+'”</p>':'')+
 '<div><p class="flabel">Crew members ('+(p.members.length-1)+' joined)</p><ul class="crew-list">'+crew+'</ul></div>'+
@@ -3679,7 +3694,7 @@ let offer = CHAT.offer && CHAT.offer.pool === p.id ? returnLine(p) : "";
 const wayBack = () => { if (offer) add("offer", CHAT.offer.at, offer); offer = ""; };
 p.messages.forEach((m, i) => {
 if (offer && m.at > CHAT.offer.at) wayBack();
-if (m.type === "sys") add("sys"+(+m.at)+m.text, m.at, '<div class="sys'+(m.big?" big":"")+'">'+esc(m.text)+'<small>'+fmt12(m.at)+'</small></div>');
+if (m.type === "sys") add("sys"+(+m.at)+m.text, m.at, '<div class="sys'+(m.big?" big":"")+'">'+esc(m.text)+(m.plain ? '' : '<small>'+fmt12(m.at)+'</small>')+'</div>');
 else add(m.id == null ? "no"+i : CHAT.twin[m.id] || "id"+m.id, m.at, bubble(m, m.from === "me" ? "me" : "them", (m.from === "me" ? "You" : esc(nm(m.from)))+", "+fmt12(m.at)));
 });
 wayBack();
@@ -3734,7 +3749,7 @@ function planState(p){
 const pl = p.plan; if (!pl) return "none";
 const same = Object.keys(pl.amounts).length === p.members.length && p.members.every(m => pl.amounts[m] != null);
 if (!same) return "outdated";
-return p.members.every(m => pl.accepted.indexOf(m) >= 0) ? "agreed" : "proposed";
+return p.members.every(m => pl.accepted.indexOf(m) >= 0 || isGone(m)) ? "agreed" : "proposed";
 }
 function planKey(p){ return p.plan ? (p.plan.version != null ? "v" + p.plan.version : JSON.stringify([p.plan.total, p.plan.amounts, p.plan.by])) : "none"; }
 function planDraft(p){
@@ -3760,7 +3775,7 @@ paintPlan(p);
 }
 function paintPlan(p){
 const S = planDraft(p), st = planState(p), editing = draftDiffers(p), shown = !!p.plan && !editing && (st === "proposed" || st === "agreed");
-const count = p.plan ? p.members.filter(m => p.plan.accepted.indexOf(m) >= 0).length : 0, who = p.plan ? esc(p.plan.by === "me" ? "You" : nm(p.plan.by)) : "";
+const asked = p.members.filter(m => !isGone(m)), count = p.plan ? asked.filter(m => p.plan.accepted.indexOf(m) >= 0).length : 0, who = p.plan ? esc(p.plan.by === "me" ? "You" : nm(p.plan.by)) : "";
 const note = (cls, icon, text, button) => '<div class="plan-note'+cls+'">'+(icon ? ic(icon,16) : "")+'<span>'+text+'</span>'+(button || "")+'</div>';
 let html;
 if (editing && p.plan){
@@ -3770,7 +3785,7 @@ html = note(" warn", "edit", (newer ? who+' proposed a new plan while you were e
 } else if (st === "none") html = note("", "", "No plan yet. "+(p.fare && +S.total === p.fare ? rupees(p.fare)+" is the host’s estimate: put in the real fare once you know it. " : "")+"Fill in who pays what, then propose it to the group.");
 else if (st === "outdated") html = note(" warn", "alert", "The people in this pool changed after the last plan. Propose a new one.");
 else if (st === "agreed") html = note(" ok", "check", "Everyone agreed to this plan. Pay each other by UPI after the ride.");
-else html = note("", "users", who+' proposed the plan shown below. Agreed so far: '+count+' of '+p.members.length+'.',
+else html = note("", "users", who+' proposed the plan shown below. Agreed so far: '+count+' of '+asked.length+'.',
 p.plan.accepted.indexOf("me") >= 0 ? "" : '<button class="btn btn-primary btn-sm" type="button" id="spAgree">Agree to this plan</button>');
 paint($("#spNote"), html);
 $$("[data-agreed]").forEach(t => { t.hidden = !(shown && p.plan.accepted.indexOf(t.dataset.agreed) >= 0); });
@@ -3838,7 +3853,7 @@ const DEMO_THANKS = {u1:12, u2:9, u3:4, u4:2, u5:7, u6:1, u7:5, u8:6, u9:3, u11:
 function thanksReset(){ state.thanks = {count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}; }
 function thanksCount(id){ return LIVE.on ? (state.thanks.counts[id] || 0) : (DEMO_THANKS[id] || 0); }
 function thanksSent(p, id){ return !!state.thanks.sent[p.id + ":" + id]; }
-function thanksPeople(p){ return p.members.filter(m => m !== "me" && state.blocked.indexOf(m) < 0); }
+function thanksPeople(p){ return p.members.filter(m => m !== "me" && !isGone(m) && state.blocked.indexOf(m) < 0); }
 function canThank(p){
 return !!me && isMember(p) && !p.cancelled && isOver(p) &&
 Date.now() - p.time.getTime() < timing("boardDays")*86400000 && thanksPeople(p).length > 0;
@@ -3918,7 +3933,7 @@ function wireAsk(b, p){ const x = $("#askNumber", b); if (x) x.addEventListener(
 function openContacts(p){
 if (LIVE.on){ liveContacts(p); return; }
 function body(){
-const rows = p.members.filter(m=>m!=="me").map(m => {
+const rows = p.members.filter(m=>m!=="me" && !isGone(m)).map(m => {
 const u = users[m]; const both = p.shareMe && u.share;
 return '<div class="contact-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+esc(nm(m))+'</b><small>'+(m===p.host?"Host":"Co-rider")+'</small></div></div>'+
 (!chatOpen(p) ? '<span class="lock">'+ic("lock",14)+'Hidden</span>' : both ? '<span style="display:flex;gap:6px;align-items:center"><small style="font-weight:650">'+esc(u.phone)+'</small><button class="btn btn-ghost btn-sm" type="button" disabled aria-label="Call '+esc(nm(m))+', disabled in prototype">'+ic("phone",14)+'</button></span>' :
@@ -3945,13 +3960,13 @@ return '<div class="sos-calls">'+call("112", "112", "National emergency")+call("
 (c ? '' : '<p>Someone you trust can have a call button here, too. <button class="link-btn" type="button" id="sosAdd">Add an emergency contact</button></p>');
 }
 function openSafety(p){
-const people = p.members.filter(m=>m!=="me"), names = {};
+const people = p.members.filter(m => m !== "me" && !isGone(m)), gone = p.members.some(isGone), names = {};
 const blockBtn = (id, name) => '<button class="btn btn-danger btn-sm" type="button" data-block="'+esc(id)+'">Block '+esc(name.split(" ")[0])+'</button>';
 const mine = openDialog(ic("shield",22)+" Safety centre",
 '<div class="sos-box"><b>'+ic("phone",16)+'In an emergency, call now</b><p>Travel Saathi doesn’t track rides live. Call these numbers directly.</p>'+callsHTML()+'</div>'+
 '<h3 class="box-h">'+ic("flag",17)+'Report a problem</h3>'+
 '<div class="field"><label class="flabel" for="rpReason">What happened</label><select class="inp" id="rpReason"><option>Harassment or unsafe behaviour</option><option>Unsafe driving</option><option>Didn’t show up</option><option>Overcharging</option><option>Fake or suspicious profile</option><option>Shouldn’t be in a women-only pool</option><option>Something else</option></select></div>'+
-'<div class="field"><label class="flabel" for="rpWho">Who it’s about</label><select class="inp" id="rpWho"><option value="">No specific person</option>'+people.map(m=>'<option value="'+m+'">'+esc(nm(m))+'</option>').join("")+'</select></div>'+
+'<div class="field"><label class="flabel" for="rpWho">Who it’s about</label><select class="inp" id="rpWho"><option value="">No specific person</option>'+people.map(m=>'<option value="'+m+'">'+esc(nm(m))+'</option>').join("")+(gone ? '<option value="gone">Someone who has deleted their account</option>' : '')+'</select></div>'+
 '<div class="field"><label class="flabel" for="rpText">Details (optional)</label><textarea class="inp" id="rpText" maxlength="500"></textarea></div>'+
 '<button class="btn btn-primary btn-block" type="button" id="rpSend">Send report</button>'+
 '<div id="sfBlock"'+(people.length ? '' : ' hidden')+'><h3 class="box-h">'+ic("ban",17)+'Block someone</h3><p class="hint">You won’t see each other’s pools any more, and neither of you can join a pool the other is in.</p><div class="cta-row">'+people.map(m => blockBtn(m, nm(m))).join("")+'</div></div>',
@@ -3960,7 +3975,8 @@ const add = $("#sosAdd", b); if (add) add.addEventListener("click", () => { clos
 $("#rpSend", b).addEventListener("click", async e => {
 if (LIVE.on){
 const done = working(e.currentTarget, "Sending…");
-if (!(await liveReport(p, $("#rpWho", b).value, $("#rpReason", b).value, $("#rpText", b).value.trim()))){ done(); return; }
+const who = $("#rpWho", b).value;
+if (!(await liveReport(p, who, $("#rpReason", b).value+(who === "gone" ? " (deleted account)" : ""), $("#rpText", b).value.trim()))){ done(); return; }
 }
 if (!LIVE.on || dialogIs(mine)) closeDialog();
 toast("Report sent. The Travel Saathi team reviews every report."); });
@@ -3993,7 +4009,8 @@ const CHAT_SWITCH = ["prChats", "Messages in my pools", "chats", "push_messages"
 const switchHTML = s => '<label class="toggle-card">'+(s[6] ? '<span><b>'+s[1]+'</b><small>'+s[6]+'</small></span>' : '<b>'+s[1]+'</b>')+'<span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
 const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
 '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
-const SETTINGS = '<div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
+const switchName = s => s[1]+(s[0] === "prRemind" && hasFeature("moveEmails") ? " or moved" : "");
+const SETTINGS = '<div id="pfData"></div><div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
 '<div class="toggle-card pf-help"><b>Help shape Travel Saathi</b><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
 const PHONE_HELP = "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries.";
 function renderProfile(){
@@ -4036,10 +4053,11 @@ function dialable(v){ const n = String(v || "").replace(/[^+\d]/g, ""); return n
 function anyPhone(v){ const d = String(v || "").replace(/\D/g, ""); return cleanPhone(v) || (/^0\d{10}$/.test(d) ? d : ""); }
 function drawSettings(){
 paint($("#pfTab"), SETTINGS);
+paint($("#pfData"), dataCard());
 paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
 [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
 SWITCHES.forEach(s => { $("#"+s[0]).checked = !!(me[s[2]] == null ? ME_DEFAULTS[s[2]] : me[s[2]]); });
-if (hasFeature("moveEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+" or moved";
+$("#prRemind").closest("label").querySelector("b").textContent = switchName(SWITCHES[3]);
 renderPushBits();
 paint($("#pfBlocked"), state.blocked.length ? '<h2 class="box-h">'+ic("ban",17)+'Blocked students</h2>'+state.blocked.map(id => '<div class="blocked-row"><span>'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+esc(id)+'">Unblock</button></div>').join("") :
 LIVE.lost.blocks ? '<p class="hint">The list of students you’ve blocked didn’t load. They stay blocked. <button class="link-btn" type="button" data-act="retry">Try again</button></p>' : "");
@@ -4097,12 +4115,118 @@ function removeEmergency(){
 const who = me, was = me.emergency; me.emergency = null; renderProfile();
 if (LIVE.on) liveSavePrefs({emergency_name:null, emergency_phone:null}, "Emergency contact removed.", () => { who.emergency = was; }); else toast("Emergency contact removed.");
 }
+function dataCard(){
+if (!hasFeature("yourData")) return "";
+const rest = offline() ? ' aria-disabled="true"' : '';
+return '<div class="toggle-card pf-data"><b>Your data</b><p class="hint">What Travel Saathi keeps about you is yours to take along or to delete.</p>'+
+'<button class="btn btn-ghost btn-block" type="button" id="dataGet"'+rest+'>'+ic("inbox",17)+'Download my data</button>'+
+'<button class="btn btn-danger btn-block" type="button" id="dataDelete"'+rest+'>'+ic("x",17)+'Delete my account</button></div>';
+}
+$("#profileBody").addEventListener("click", e => {
+const b = e.target.closest("#dataGet,#dataDelete"); if (!b || !me) return;
+if (b.id === "dataGet") getData(b); else openDelete();
+});
+async function getData(btn){
+if (offline()){ toast("You can download it once you’re back online."); return; }
+const done = working(btn, "Collecting your data…"), who = me; let d;
+try { d = LIVE.on ? await liveMyData() : demoData(); } catch(e){ toast("Your data didn’t load. "+liveErr(e)); return; } finally { done(); }
+if (me === who) handOver(new Blob([dataPage(d)], {type:"text/html"}), "travel-saathi-my-data-"+isoDate(new Date())+".html");
+}
+function handOver(blob, name){
+const saved = () => toast("Saved in your downloads. Your phone number is in it, so keep it to yourself.");
+let file = null; try { file = new File([blob], name, {type:"text/html"}); if (!isIOS() || !navigator.canShare({files:[file]})) file = null; } catch(e){ file = null; }
+if (!file || dialogBusy()){ saveBlob(blob, name); saved(); return; }
+openDialog(ic("inbox",22)+" Your data is ready", '<p style="margin:0">It’s one page that opens in any browser. Your phone number is in it, so keep it to yourself.</p>'+
+'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="dataSave">Save the file</button></div>',
+b => $("#dataSave", b).addEventListener("click", () => navigator.share({files:[file]}).then(closeDialog, err => { if (!err || err.name !== "AbortError"){ closeDialog(); saveBlob(blob, name); saved(); } })));
+}
+const DATA_CSS = "body{margin:0;background:#F2E6D6;color:#0A1033;font:16px/1.5 system-ui,sans-serif;color-scheme:light}main{max-width:720px;margin:0 auto;padding:24px 16px 48px}h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px}"+
+"h2{font-size:1.15rem;margin:28px 0 8px}h2 small{font-weight:400;color:#4A5170}p{margin:0 0 10px}ul,dl{background:#FFFBF5;border:2px solid #0A1033;border-radius:14px;margin:0;padding:6px 16px;list-style:none}"+
+"li,dl div{padding:10px 0;border-bottom:1px solid #DDD1C0}li:last-child,dl div:last-child{border:0}li b,li span,dt,dd{display:block;margin:0;overflow-wrap:anywhere}li span,dt{color:#4A5170;font-size:.92rem}dd{font-weight:600}a{color:#1F4BFF}"+
+"@media (min-width:520px){dl div{display:grid;grid-template-columns:220px 1fr;gap:16px}}@media print{body{background:#fff}ul,dl{border-width:1px}li,dl div{break-inside:avoid}}";
+function dataPage(d){
+const P = d.profile || {}, list = x => Array.isArray(x) ? x : [], way = x => esc(x.from+" → "+x.to), kinds = Object.fromEntries(THANKS_KINDS), slots = Object.fromEntries(ALERT_SLOTS);
+const day = t => t.getDate()+" "+MONTHS[t.getMonth()]+" "+t.getFullYear(), at = iso => { const t = new Date(iso); return day(t)+", "+fmt12(t); }, on = v => v ? "On" : "Off";
+const rows = pairs => '<dl>'+pairs.filter(Boolean).map(x => '<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl>';
+const item = (head, lines) => '<li><b>'+head+'</b>'+lines.filter(Boolean).map(x => '<span>'+x+'</span>').join("")+'</li>';
+const part = (title, items, none) => '<h2>'+title+(items.length ? ' <small>('+items.length+')</small>' : '')+'</h2>'+(items.length ? '<ul>'+items.join("")+'</ul>' : '<p>'+none+'</p>');
+const thanked = x => item('For the ride on '+at(x.ride), [list(x.kinds).map(k => esc(kinds[k] || k)).join(", ")]);
+const pool = x => item(at(x.at)+' · '+way(x), [
+(x.host ? 'You started this pool'+(x.posted ? ' on '+at(x.posted) : '') : 'You joined on '+at(x.joined)+(x.left ? ' and left on '+at(x.left) : ''))+(x.cancelled ? '. It was cancelled.' : '.'),
+x.share == null ? '' : x.share ? 'Your number was shared with co-riders who shared theirs.' : 'Your number wasn’t shared.',
+x.host ? esc([CABS[x.cab] ? CABS[x.cab].name : "", x.seats ? x.seats+" seats" : "", x.fare ? rupees(x.fare)+" in total" : "", BAGS[x.bags] || "", x.women ? "women only" : "", list(x.stops).length ? "stops: "+x.stops.join(", ") : "", x.trip ? "train or flight "+x.trip : ""].filter(Boolean).join(", ")) : '',
+x.fromAddress && x.fromAddress !== x.from ? 'Pickup: '+esc(x.fromAddress) : '', x.toAddress && x.toAddress !== x.to ? 'Drop-off: '+esc(x.toAddress) : '', x.note ? 'Your note: “'+esc(x.note)+'”' : '']);
+return '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Travel Saathi data</title><style>'+DATA_CSS+'</style><main>'+
+'<h1>My Travel Saathi data</h1><p>What Travel Saathi keeps about '+esc(P.name)+', as of '+at(d.at)+'. Your phone number is in it, so keep this file to yourself.</p>'+
+'<h2>Your profile</h2>'+rows([["Name", P.name], ["UPES email", P.email], ["Campus", PLACES[P.campus] ? PLACES[P.campus].en : P.campus], ["Gender", {woman:"Woman", man:"Man"}[P.gender] || "Prefer not to say"],
+["Phone number", P.phone || "Not added"], ["Emergency contact", P.emergencyName ? P.emergencyName+(P.emergencyPhone ? ", "+P.emergencyPhone : "") : "Not added"], ["18 or older", P.adult ? "You confirmed it" : "Not confirmed"], ["Signed up", at(P.since)],
+list(d.genders).length && ["Gender changed (only the dates are kept)", d.genders.map(at).join("; ")], d.suspended && ["Suspended since", at(d.suspended)]])+
+'<h2>Your settings</h2>'+rows(SWITCHES.map((s, i) => [switchName(s), on([P.share, P.joins, P.alerts, P.reminders][i])]).concat([["Messages in my pools ring on my phone", on(P.chats)]]))+
+part("Pools you started or joined", list(d.pools).map(pool), "None at the moment. Pools are deleted "+timing("cleanupDays")+" days after the trip.")+
+part("Messages you wrote", list(d.messages).map(x => item('“'+esc(x.text)+'”', [at(x.at)+', in the chat for the ride to '+esc(x.to)+' on '+at(x.ride)])), "None at the moment. Chats are deleted together with their pool.")+
+part("Your share of fare plans", list(d.plans).map(x => item('Ride to '+esc(x.to)+' on '+at(x.ride), ['Total '+rupees(x.total || 0)+(x.share == null ? '' : ', your share '+rupees(x.share))+'.'+(x.mine ? ' You proposed it.' : x.agreed ? ' You agreed to it.' : '')])), "None at the moment.")+
+part("Ride history", list(d.rides).map(x => item(at(x.at)+' · '+way(x), [esc([CABS[x.cab] ? CABS[x.cab].name : "", x.riders === 1 ? "nobody joined" : x.riders+" riders", x.fare ? rupees(x.fare)+" in total" : "", x.host ? "you hosted" : "you joined"].filter(Boolean).join(", "))])), "No finished rides yet.")+
+part("Thanks you got", list(d.thanked).map(thanked), "None yet.")+part("Thanks you sent", list(d.thanks).map(thanked), "None.")+
+part("Alerts you set", list(d.alerts).map(x => item(way(x), [(x.day ? "For "+day(new Date(x.day+"T12:00")) : "For any day")+', '+esc((slots[x.slot] || slots.any).toLowerCase())+'. Until '+at(x.until)+'.'])), "None at the moment.")+
+part("Notifications you got", list(d.notices).map(x => item(esc(x.text), [at(x.at)])), "None at the moment.")+
+part("Students you’ve blocked", list(d.blocks).map(x => item(esc(x.name), ['Since '+at(x.since)])), "None.")+
+part("Reports you sent", list(d.reports).map(x => item(esc(x.reason), [x.details ? '“'+esc(x.details)+'”' : '', 'Sent on '+at(x.at)])), "None.")+
+part("Where you’re signed in", list(d.signs).map(x => item(esc(browserWords(x.browser)), ['Signed in on '+at(x.since)+(x.used ? ', last used on '+at(x.used) : ''), x.address ? 'Internet address '+esc(x.address) : ''])), "This list didn’t load. Email us if you need it.")+
+part("Where your phone notifications go", list(d.phones).map(x => item('Through '+esc(pushMaker(x.through)), ['Since '+at(x.since)])), "Phone notifications are off.")+
+'<h2>What isn’t in this file</h2><ul><li>What others wrote or sent: their messages, a report about you, or who has blocked you. That could put them at risk.</li><li>Which messages you’ve read, when your phone last rang for a chat, and the points on the map for the places above.</li>'+
+'<li>Suggestions you sent through our form, and emails we’ve sent you: they aren’t linked to your account.</li></ul>'+
+'<h2>Questions?</h2><p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. Our <a href="https://travelsaathi.site/app.html#privacy">privacy policy</a> says why we keep all this, and <a href="https://travelsaathi.site/app.html#delete">this page</a> how to delete your account.</p></main></html>';
+}
+function browserWords(ua){
+const pick = list => (list.find(x => x[0].test(ua || "")) || [])[1] || "";
+const by = pick([[/Edg/, "Edge"], [/SamsungBrowser/, "Samsung Internet"], [/OPR\//, "Opera"], [/Firefox|FxiOS/, "Firefox"], [/Chrome|CriOS/, "Chrome"], [/Safari/, "Safari"]]);
+const on = pick([[/iPhone/, "an iPhone"], [/iPad/, "an iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/CrOS/, "a Chromebook"], [/Mac OS/, "a Mac"], [/Linux/, "Linux"]]);
+return by ? by+(on ? " on "+on : "") : String(ua || "").slice(0, 100) || "A browser";
+}
+function pushMaker(host){ return (/google|apple|mozilla|microsoft|windows/.exec(host || "") || []).map(w => ({google:"Google", apple:"Apple", mozilla:"Mozilla"}[w] || "Microsoft"))[0] || host || "your browser’s maker"; }
+function demoData(){
+const iso = t => new Date(t).toISOString(), now = Date.now(), all = pools.filter(isMember), E = p => ends(p).map(x => x.name), c = me.emergency || {};
+const each = fn => all.reduce((out, p) => out.concat(p.messages.filter(m => m.type === "msg" && m.from === "me").map(m => fn(p, m))), []);
+return {at:iso(now), signs:[{since:iso(now), used:iso(now), browser:navigator.userAgent}], phones:[], genders:[], reports:[], suspended:null,
+profile:{name:me.name, campus:me.campus, since:iso(now), email:me.email, gender:me.gender, phone:me.phone, adult:true, emergencyName:c.name, emergencyPhone:c.phone, share:me.shareDefault, joins:me.joins, alerts:me.alerts, reminders:me.reminders, chats:me.chats},
+pools:all.map(p => ({at:iso(p.time), from:E(p)[0], to:E(p)[1], host:p.host === "me", cancelled:p.cancelled, joined:iso(p.joinedAt || now), share:!!p.shareMe, posted:p.created && iso(p.created), cab:p.cab, seats:cap(p), fare:p.fare, bags:p.bags, note:p.host === "me" ? p.note : "", stops:p.stops, trip:p.code, women:p.women})),
+messages:each((p, m) => ({at:iso(m.at), to:E(p)[1], ride:iso(p.time), text:m.text})),
+plans:all.filter(p => p.plan && p.plan.amounts.me != null).map(p => ({ride:iso(p.time), to:E(p)[1], total:p.plan.total, share:p.plan.amounts.me, mine:p.plan.by === "me", agreed:p.plan.accepted.indexOf("me") >= 0})),
+rides:demoRides().map(r => ({at:iso(r.time), from:r.from.name, to:r.to.name, cab:r.cab, riders:r.riders, fare:r.fare, host:r.host})), thanked:[], thanks:[], alerts:[],
+notices:state.notifs.map(n => ({at:iso(n.at), text:n.text})), blocks:state.blocked.map(id => ({name:nm(id), since:iso(now)}))};
+}
+function openDelete(){
+if (offline()){ toast("You can delete your account once you’re back online."); return; }
+const not = why => openDialog("Delete your account", '<p style="margin:0">'+why+'</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>OK</button></div>');
+if (LIVE.on && state.isAdmin){ not("Travel Saathi is run from this account, so it can’t be deleted here."); return; }
+const ride = myPools().filter(underway).sort((a, b) => b.time - a.time)[0];
+if (ride){ not("You’re on a ride with others right now, and they may still need the chat or your number. You can delete your account from "+fmt12(new Date(+ride.time + RIDE_TIME))+"."); return; }
+const soon = myPools().filter(p => !isDeparted(p)), hosted = soon.filter(p => p.host === "me"), n = hosted.length, seats = soon.length - n, others = hosted.some(p => p.members.length > 1);
+const unknown = LIVE.blank || LIVE.waitMine;
+const goes = text => '<li>'+ic("x",17)+'<span>'+text+'</span></li>';
+const mine = openDialog("Delete your account?",
+'<p style="margin:0">This can’t be undone. You can sign up again later, but you start from zero.</p><ul class="goes">'+
+goes("Your profile, phone number and emergency contact go at once")+
+(unknown ? goes("Pools you host are cancelled, and their riders get a notice")+goes("Your seat in other pools becomes free") : "")+
+(n ? goes((n === 1 ? "The pool you host is cancelled" : "The "+n+" pools you host are cancelled")+(others ? ", and "+(n === 1 ? "its" : "their")+" riders get a notice" : "")) : "")+
+(seats ? goes(seats === 1 ? "Your seat in another pool becomes free" : "Your seats in "+seats+" other pools become free") : "")+
+goes("Your messages, ride history and thanks go too")+'</ul>'+
+'<p class="hint">Past rides stay with your co-riders, without your name. <a href="#delete" data-close>What else stays, and why</a></p>'+
+'<form id="delForm" novalidate><div class="field"><label class="flabel" for="delWord">Type DELETE to go on</label><input class="inp" id="delWord" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>'+
+'<p class="error" role="alert" hidden></p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep my account</button><button class="btn btn-danger" type="submit">Delete it</button></div></form>',
+b => $("#delForm", b).addEventListener("submit", e => {
+e.preventDefault(); const word = $("#delWord", b), btn = $('button[type="submit"]', e.target);
+if (word.value.trim().toUpperCase() !== "DELETE"){ fieldError(word, "Type the word DELETE here first."); return; }
+if (LIVE.on) liveDelete(mine, btn); else signOut(ACCOUNT_GONE);
+}));
+}
+const ACCOUNT_GONE = "Your account is deleted. Safe travels!";
+const ALERT_SLOTS = [["any","Any time"], ["morning","Morning"], ["afternoon","Afternoon"], ["evening","Evening"], ["night","Night, 12–6 am"]];
 function alertBox(o){
 const F = state.find, al = {from:F.from ? Object.assign({}, F.from) : null, to:F.to ? Object.assign({}, F.to) : null};
-const slots = [["any","Any time"], ["morning","Morning"], ["afternoon","Afternoon"], ["evening","Evening"], ["night","Night, 12–6 am"]];
 return openDialog(ic("bell",22)+" Get notified", '<p class="hint" style="margin:0 0 14px">'+o.intro+(hasFeature("waiting") ? " Whoever starts one sees how many students are waiting, never who." : "")+'</p>'+placeFields()+
 '<div class="row2"><div class="field"><label class="flabel" for="nDate">'+o.dayLabel+'</label><input class="inp" type="date" id="nDate" min="'+dayIso(0)+'" value="'+o.day+'"></div>'+
-'<div class="field"><label class="flabel" for="nSlot">Time of day</label><select class="inp" id="nSlot">'+slots.map(s => '<option value="'+s[0]+'">'+s[1]+'</option>').join("")+'</select></div></div>'+
+'<div class="field"><label class="flabel" for="nSlot">Time of day</label><select class="inp" id="nSlot">'+ALERT_SLOTS.map(s => '<option value="'+s[0]+'">'+s[1]+'</option>').join("")+'</select></div></div>'+
 '<div class="dlg-foot"'+(o.after ? ' style="margin-top:0">' : '><button class="btn btn-ghost" type="button" data-close>Cancel</button>')+'<button class="btn btn-primary" type="button" id="nSet">'+ic("bell",16)+'Set alert</button></div>'+(o.after || ""),
 b => {
 picker($("#nFrom", b), {get:() => al.from, set:pl => { al.from = pl; }}).sync();
@@ -4192,11 +4316,11 @@ if (LIVE.on){ liveCreateProfile(n, $("#siCampus").value, $("#siGender").value, p
 finishSignIn({name:n, email:$("#siEmail").value.trim().toLowerCase(), campus:$("#siCampus").value, gender:$("#siGender").value, phone:ph});
 });
 $$("[data-demo-as]").forEach(b => b.addEventListener("click", () => finishSignIn({name:"Demo Student", email:"demo.student@stu.upes.ac.in", campus:"bidholi", gender:b.dataset.demoAs, phone:"+91 90000 00000"})));
-function signOut(){
-if (LIVE.on){ liveSignOut(); return; }
+function signOut(said){
+if (LIVE.on){ liveSignOut(said); return; }
 pools.forEach(p => { p.members = p.members.filter(m=>m!=="me"); if (p.host==="me") p.cancelled = true; p.shareMe = false; });
 forgetStudent();
-toast("Signed out."); go("explore"); renderTop(); renderView();
+toast(said || "Signed out."); go("explore"); renderTop(); renderView();
 }
 function forgetStudent(){
 me = null; LIVE.uid = null; LIVE.email = ""; LIVE.profileErr = false; LIVE.notifsLoaded = false; LIVE.serverReads = {}; LIVE.names = {}; LIVE.news = []; LIVE.waitMine = false; LIVE.lost = {blocks:false, notices:false}; BELL.seen = {}; tabKeep("ts-code", null); tabKeep("ts-chat", null); keepPost(null); whyTry = {}; dropSaved(); LIVE.saved = OPENING.saved = false; try { localStorage.removeItem("ts-hidden"); } catch(e){}
@@ -4245,17 +4369,18 @@ if (!me) { requireSignIn(openWomenCheck, SAY_WOMEN); return; }
 if (canWomen()) return;
 toast("Women-only pools are for women students. Set your gender to Woman in Profile.", {label:"Profile", fn:()=>go("profile")});
 }
-const DOC_DATE = "24 December 2026", PRIVACY_DATE = "25 December 2026";
+const DOC_DATE = "25 December 2026", PRIVACY_DATE = "25 December 2026";
 const NEW_IN = {
-privacy:"whoever starts a pool sees how many students set an alert for such a trip, never who. Also new since 24 December 2026: while you have a ride coming up, your browser keeps it, with its chat and the numbers co-riders share with you, so that you have them without signal, and your co-riders’ browsers do the same. Co-riders who turned phone notifications on see new messages on their phone, also while it’s locked. When a host moves a pool, the earlier time stays with it.",
-terms:"the number of the women’s helpline is 181, and how to get your account deleted is clearer."};
+privacy:"in Profile you can download your data and delete your account, and we say what stays for a while after that. It’s also listed what we note about the devices you’re signed in on. Also new since 24 December 2026: whoever starts a pool sees how many students set an alert for such a trip, never who. While you have a ride coming up, your browser keeps it, with its chat and the numbers co-riders share with you, so that you have them without signal, and your co-riders’ browsers do the same. Co-riders who turned phone notifications on see new messages on their phone, also while it’s locked. When a host moves a pool, the earlier time stays with it.",
+terms:"you can delete your account yourself, in Profile, and a suspension also counts for a new account. Also new since 24 December 2026: the number of the women’s helpline is 181."};
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const inShort = text => '<div class="doc-short"><b>In short.</b> '+text+'</div>';
 function docHTML(kind, asPage){
 const h = (id, text) => asPage ? '<h1 class="page-title" id="'+id+'" tabindex="-1">'+text+'</h1>' : '';
+const link = (page, text) => asPage ? '<a href="#'+page+'">'+text+'</a>' : text;
 const updated = (date, what) => '<p class="updated">Last updated '+date+'. What’s new: '+what+'</p>';
 if (kind === "privacy") return h("privacyTitle","Privacy policy")+updated(PRIVACY_DATE, NEW_IN.privacy)+
-inShort('We ask only for what sharing a cab needs. Your number shows only to co-riders, and only if you both agree. Pools and chats are deleted '+timing("cleanupDays")+' days after the trip, and we never sell data.')+
+inShort('We ask only for what sharing a cab needs. Your number shows only to co-riders, and only if you both agree. Pools and chats are deleted '+timing("cleanupDays")+' days after the trip, and we never sell data. In Profile you can download what we keep about you, or delete your account.')+
 '<p>Travel Saathi helps UPES students find other students to share a cab with. This policy explains what we collect, why, who can see it, and how to get it deleted. It’s written to follow India’s Digital Personal Data Protection Act, 2023.</p>'+
 '<h2>Who we are</h2><p>Travel Saathi is an independent student project. It isn’t run by or affiliated with UPES. For anything about your data, email us. The address is under Contact us below.</p>'+
 '<h2>What we collect and why</h2><div class="doc-table-wrap"><table><thead><tr><th>What</th><th>Why</th></tr></thead><tbody>'+
@@ -4272,17 +4397,18 @@ inShort('We ask only for what sharing a cab needs. Your number shows only to co-
 '<tr><td>Emergency contact (optional)</td><td>So you can call them with one tap from the Safety centre. Other students can’t see it.</td></tr>'+
 '<tr><td>Alerts you set, which pool messages you’ve read, when your phone last rang for a chat, and your notifications</td><td>To tell you about matching pools, show whoever starts such a pool how many students are waiting for it, keep your unread count the same on every device, and not ring too often.</td></tr>'+
 '<tr><td>For phone notifications, if you turn them on: the address your browser gives this device</td><td>To send them there. Deleted when you turn them off or sign out. Messages from your pools have a switch of their own in Profile.</td></tr>'+
+'<tr><td>For each device you’re signed in on: since when, the browser’s name and its internet address</td><td>To keep you signed in there. Deleted when you sign out.</td></tr>'+
 '<tr><td>Suggestions you send through the form</td><td>Collected with Google Forms and kept in our Google account, so we can improve Travel Saathi.</td></tr>'+
 '</tbody></table></div>'+
 '<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
-'<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name and how many times co-riders have thanked you. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Whoever starts a pool</b> sees how many students set an alert for such a trip: only the number, never who. An alert with an address that isn’t one of our common places isn’t counted, so that nobody can work out where you live.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, whether a new time works for you, and your phone number only if you both opt in. A co-rider you thank sees your name.</li><li><b>The site owner</b> gets a notice of every report, can write to the student who sent it, and sees each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. The admin page doesn’t show pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
+'<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name and how many times co-riders have thanked you. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Whoever starts a pool</b> sees how many students set an alert for such a trip: only the number, never who. An alert with an address that isn’t one of our common places isn’t counted, so that nobody can work out where you live.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, whether a new time works for you, and your phone number only if you both opt in. A co-rider you thank sees your name.</li><li><b>The site owner</b> gets a notice of every report, can write to the student who sent it, and sees each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. The admin page doesn’t show pool chats, phone numbers or emergency contacts. When a student who shared a pool, or was reported, deletes their account, the site owner can still see that name and UPES email for '+timing("cleanupDays")+' days, or for as long as a report about them is kept.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
 '<h2>What stays in your browser</h2><p>Travel Saathi sets no cookies. Your browser keeps your sign-in, your choice of colours, which messages you’ve read, what the app has already asked or told you, when your next ride leaves, which cancelled pools you’ve hidden, and a copy of the app’s page, so that it opens without signal.</p>'+
 '<p><b>While you have a ride coming up,</b> it also keeps what you need when there’s no signal: the ride and its chat, the numbers your co-riders share with you, your own profile, with your emergency contact and whom you’ve blocked, and the pools that leave next. That copy is deleted the next time you open the app after the ride. Messages you write without signal wait there until they can go out, for a day at most.</p>'+
-'<p>Signing out removes the sign-in, the ride, waiting messages and the hidden pools. Until you close the tab, your browser also keeps the email address you’re signing in with, a pool or a message you’re still writing, and which chat you had open, so that nothing is lost when your phone closes the page meanwhile.</p>'+
-'<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history and thanks: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports, and the dates of gender changes: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
-'<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
+'<p>Signing out removes the sign-in, the ride, waiting messages and the hidden pools. Deleting your account also removes which messages you’ve read and what the app has asked or told you. Until you close the tab, your browser also keeps the email address you’re signing in with, a pool or a message you’re still writing, and which chat you had open, so that nothing is lost when your phone closes the page meanwhile.</p>'+
+'<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history and thanks: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports, and the dates of gender changes: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted at once when you do it in Profile, and within 30 days when you ask by email. '+link("delete", "What stays for a while after that, and why")+(asPage ? "" : ", is on the page “Delete your account”")+'.</li></ul>'+
+'<h2>Your rights</h2><p>In Profile you can correct your details, download what we keep about you, and '+link("delete", "delete your account")+'. If you can’t sign in, email us and we do it for you. You can withdraw your consent at any time by deleting your account; without one you can’t use Travel Saathi. If something is wrong or unclear, email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
 '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
-'<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. Your account, pools and chats are kept by our database service, Supabase, in India (Mumbai). Emails, like sign-in codes, trip reminders and news that a ride is cancelled or moved, go out through Resend, which stores what it sends in the United States. Phone notifications, with the words of new messages, travel through the maker of your browser, such as Google or Apple, locked so that they can’t read them. We also use '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, and ' : '')+'Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service. When you move the pin on the map, Photon gets that spot, to find out what the place is called. The map comes from OpenStreetMap, the lettering from Google Fonts, and parts of the program from jsDelivr, unpkg and cdnjs. Like every website, they see your internet address; we don’t send them your name or email.</p>'+
+'<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. Your account, pools and chats are kept by our database service, Supabase, in India (Mumbai). It keeps technical logs of its own, for example of sign-ins. Emails, like sign-in codes, trip reminders and news that a ride is cancelled or moved, go out through Resend, which stores what it sends in the United States. Phone notifications, with the words of new messages, travel through the maker of your browser, such as Google or Apple, locked so that they can’t read them. We also use '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, and ' : '')+'Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service. When you move the pin on the map, Photon gets that spot, to find out what the place is called. The map comes from OpenStreetMap, the lettering from Google Fonts, and parts of the program from jsDelivr, unpkg and cdnjs. Like every website, they see your internet address; we don’t send them your name or email.</p>'+
 '<h2>Changes</h2><p>If we change this policy, the app tells you the next time you open it, and the top of this page says what’s new.</p>';
 return h("termsTitle","Terms of use")+updated(DOC_DATE, NEW_IN.terms)+
 inShort('Travel Saathi helps you find co-riders; the ride itself is between all of you. Be honest, be kind, and tell us when something is wrong.')+
@@ -4295,7 +4421,7 @@ inShort('Travel Saathi helps you find co-riders; the ride itself is between all 
 '<h2>6. Safety</h2><p>We don’t monitor rides. We check that a UPES email address belongs to the person signing up. Their age, gender and name are what they tell us, and nothing here guarantees how anyone behaves. Check the cab’s details before you get in, share your trip with someone you trust, and in an emergency call 112 or the women’s helpline 181.</p>'+
 '<h2>7. Reports, suspension and appeals</h2><p>We review every report. We may remove pools, suspend or ban accounts that break these terms. If you think we got it wrong, email us and we’ll look again.</p>'+
 '<h2>8. Our responsibility</h2><p>Travel Saathi is provided free and as it is. As far as the law allows, we aren’t responsible for the conduct of riders, drivers or cab companies, or for delays, costs or losses from a shared ride. Nothing here removes rights you have under Indian law that can’t be excluded.</p>'+
-'<h2>9. Leaving</h2><p>You can leave at any time: email us, and we delete your account and data within 30 days. We may close accounts that break these terms.</p>'+
+'<h2>9. Leaving</h2><p>You can leave at any time: '+link("delete", "delete your account")+' in Profile. If you can’t sign in, email us, and we delete it within 30 days. We may close accounts that break these terms. A suspension also counts for a new account with the same email.</p>'+
 '<h2>10. Changes and law</h2><p>If we change these terms, the app tells you the next time you open it. They are governed by the laws of India.</p>'+
 '<h2>Contact us</h2>'+OFFICER;
 }
@@ -4314,6 +4440,31 @@ const d = e.target.closest("[data-doc]"); if (!d) return;
 e.preventDefault();
 const kind = d.dataset.doc;
 openDialog(kind==="privacy" ? "Privacy policy" : "Terms of use", docHTML(kind, false)+'<div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Close</button></div>');
+});
+function renderDeletePage(){
+const keep = timing("cleanupDays")+" days", year = Math.round(timing("reportKeepDays")/365) === 1 ? "a year" : timing("reportKeepDays")+" days", row = (what, why, long) => '<tr><td>'+what+'</td><td>'+why+'</td><td>'+long+'</td></tr>';
+paint($("#deleteBody"), '<h1 class="page-title" id="deleteTitle" tabindex="-1">Delete your account</h1><p class="updated">How to delete your account in Travel Saathi, the app and website at travelsaathi.site.</p>'+
+inShort('In Profile your account is deleted at once. A little stays for a while, mostly to keep other students safe. It’s listed below.')+
+'<h2>In the app</h2><ol><li>Sign in and open Profile.</li><li>In Settings, under Your data, tap <b>Delete my account</b>. There you can also download your data first.</li><li>Type DELETE and confirm.</li></ol>'+
+(me ? !hasFeature("yourData") ? "" : '<div class="cta-row"><a class="btn btn-ghost" href="#profile">'+ic("user",16)+'Open Profile</a><button class="btn btn-danger" type="button" id="delOpen">'+ic("x",16)+'Delete my account</button></div>'
+: waitingForMe() ? "" : '<div class="cta-row"><button class="btn btn-primary" type="button" id="delSignIn">Sign in</button></div>')+
+'<h2>By email</h2><p>If you can’t sign in, or if your account is suspended, write to <a href="mailto:slamshorts33@gmail.com?subject=Delete%20my%20account">slamshorts33@gmail.com</a> from your UPES email address. We delete your account within 30 days.</p>'+
+'<h2>What goes at once</h2><ul><li>Your profile: name, UPES email, campus, gender, phone number, emergency contact and settings.</li><li>Your sign-in, on every device.</li><li>Your messages, ride history, thanks, alerts and notifications.</li>'+
+'<li>Pools still to come: the ones you host are cancelled, and their riders get a notice. In other pools your seat becomes free.</li></ul>'+
+'<h2>What stays for a while, and why</h2><div class="doc-table-wrap"><table><thead><tr><th>What</th><th>Why</th><th>How long</th></tr></thead><tbody>'+
+row('Rides you shared: the way, the time and your share of a fare plan, without your name, your messages, your note or an exact address', 'They’re your co-riders’ rides, too.', 'Until '+keep+' after the trip. The way and the day stay in their ride history for 400 days.')+
+row('Your name and UPES email, if you ever shared a pool or somebody reported you', 'So that a co-rider can still report a problem. Only the site owner can see them.', 'For '+keep+', or as long as a report about you is kept.')+
+row('Reports about you, and reports you sent. The ones you sent stay without your name', 'To act on misuse.', 'For up to '+year+'.')+
+row('A scrambled copy of your email and gender, which can be compared but not read. Blocks between you and other students, and the dates on which you changed your gender', 'If you sign up again, blocks and the rule for women-only pools still count.', 'For '+year+'.')+
+row('That an account was suspended', 'So that nobody gets a fresh start that way.', 'Until the suspension is lifted.')+
+'</tbody></table></div>'+
+'<p>Suggestions you sent through our form, and emails we’ve sent you, aren’t linked to your account: email us if they should go, too. Supabase, the service that runs our database and the sign-in, keeps technical logs of its own, for example of sign-ins.</p>'+
+'<h2>Signing up again</h2><p>You can, with the same UPES email. You start from zero: no rides, no thanks. Blocks, reports and a suspension still count.</p>'+
+'<h2>More</h2><p>Everything we collect, and why, is in our <a href="#privacy">privacy policy</a>.</p>');
+}
+$("#deleteBody").addEventListener("click", e => {
+if (e.target.closest("#delOpen")){ if (me) openDelete(); }
+else if (e.target.closest("#delSignIn")) requireSignIn(() => { if (me && state.view === "delete") openDelete(); }, {say:"Sign in with your UPES email to delete your account."});
 });
 document.addEventListener("click", e => {
 const b = e.target.closest("[data-copy-email]"); if (!b) return;
@@ -4386,7 +4537,7 @@ return '<div class="toggle-card pf-theme"><div><b>Colours</b><small>Blush is onl
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-look-set]"); if (b) setLook(b.dataset.lookSet); });
 const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
-const DB_NEWEST = 21;
+const DB_NEWEST = 22;
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function adminAllowed(){ return !!me && (LIVE.on ? !!state.isAdmin : true); }
@@ -4568,37 +4719,39 @@ $("#admReportList").innerHTML = !R ? admWait("reports") : !R.length ?
 R.map(r => {
 const who = r.about_name ? esc(r.about_name) : "";
 const first = who ? esc(r.about_name.split(" ")[0]) : "";
+const act = (id, name, off, gone) => { const f = name ? esc(name.split(" ")[0]) : ""; return '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(id)+'" data-name="'+esc(name || "")+'">'+ic("mail",15)+'Copy '+(f ? f+"’s" : "their")+' email</button>'+
+'<button class="btn '+(off ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(id)+'" data-name="'+esc(name || "")+'" data-v="'+(off ? "off" : "on")+'"'+(gone ? ' data-gone="1"' : '')+'>'+(off ? "Lift suspension" : ic("ban",15)+"Suspend "+f)+'</button>'; };
+const left = r.pool_gone || [];
 const acts = r.status === "new" ?
 '<button class="btn btn-primary btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="reviewed">Mark reviewed</button><button class="btn btn-ghost btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="resolved">Resolved</button>' :
 r.status === "reviewed" ? '<button class="btn btn-primary btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="resolved">Resolved</button>' :
 '<button class="btn btn-ghost btn-sm" type="button" data-adm="status" data-id="'+r.id+'" data-v="new">Open again</button>';
 return '<article class="panel adm-report"><div class="adm-rhead"><span class="adm-reason'+(/charg|fare|pay/i.test(r.reason) ? " money" : "")+'">'+ic("flag",15)+esc(r.reason)+'</span>'+
 '<span class="adm-when">'+esc(ago(new Date(r.created_at)))+'</span></div>'+
-'<p class="adm-about">About '+(who ? '<b>'+who+'</b>'+(r.about_suspended ? ' <span class="adm-susp">Suspended</span>' : '') : '<b>the pool</b>')+'</p>'+
+'<p class="adm-about">About '+(who ? '<b>'+who+'</b>'+(r.about_gone ? ' <span class="adm-gone">Account deleted</span>' : '')+(r.about_suspended ? ' <span class="adm-susp">Suspended</span>' : '') : '<b>the pool</b>')+'</p>'+
+(left.length ? '<p class="adm-trip">'+ic("user",15)+'<span>Deleted their account since: '+listed(left.map(g => '<b>'+esc(g.name)+'</b>'+(g.suspended ? ' <span class="adm-susp">Suspended</span>' : '')))+'</span></p>' : '')+
 (r.from_name ? '<p class="adm-trip">'+ic("pin",15)+'<span>'+esc(r.from_name)+' → '+esc(r.to_name)+(r.departs_at ? ' · '+esc(admWhen(r.departs_at)) : '')+'</span></p>' : '')+
 (r.details ? '<blockquote>“'+esc(r.details)+'”</blockquote>' : '')+
-'<p class="adm-meta">Reported by '+esc(r.reporter_name || "a student")+(who ? ' · <span class="'+(r.nth > 1 ? "adm-repeat" : "")+'">'+admNth(r.nth)+first+'</span>' : '')+'</p>'+
+'<p class="adm-meta">Reported by '+(r.reporter ? esc(r.reporter_name || "a student") : "a student who has deleted their account")+(who ? ' · <span class="'+(r.nth > 1 ? "adm-repeat" : "")+'">'+admNth(r.nth)+first+'</span>' : '')+'</p>'+
 (r.note ? '<p class="adm-note"><b>Your note:</b> '+esc(r.note)+'</p>' : '')+
 '<div class="adm-actions">'+acts+'<button class="btn btn-ghost btn-sm" type="button" data-adm="note" data-id="'+r.id+'">'+(r.note ? "Edit note" : "Add a note")+'</button>'+
 (r.reporter ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.reporter)+'" data-name="'+esc(r.reporter_name || "")+'">'+ic("mail",15)+'Copy '+(r.reporter_name ? esc(r.reporter_name.split(" ")[0])+"’s" : "the reporter’s")+' email</button>' : '')+
-(r.about ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.about)+'" data-name="'+who+'">'+ic("mail",15)+'Copy '+(first ? first+"’s" : "their")+' email</button>'+
-'<button class="btn '+(r.about_suspended ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(r.about)+'" data-name="'+who+'" data-v="'+(r.about_suspended ? "off" : "on")+'">'+
-(r.about_suspended ? "Lift suspension" : ic("ban",15)+"Suspend "+first)+'</button>' : '')+'</div></article>';
+(r.about ? act(r.about, r.about_name, r.about_suspended, r.about_gone) : left.map(g => act(g.id, g.name, g.suspended, true)).join(""))+'</div></article>';
 }).join("");
 }
 if (parts.indexOf("pools") >= 0){
 const P = ADM.data.pools;
 $("#admPoolRows").innerHTML = !P ? admWait("pools") : (!P.length ? '<p class="adm-wait">'+(ADM.pq ? "No pools match that." : ADM.ptab === "up" ? "No pools coming up." : "No past pools yet.")+'</p>' :
 P.map(p => {
-const d = new Date(p.departs_at), riders = p.riders || [], host = riders.find(r => r.host) || riders[0];
+const d = new Date(p.departs_at), riders = p.riders || [], host = riders.find(r => r.host);
 const n = p.riders_count || riders.length;
 const stt = p.cancelled ? ["cancelled", "Cancelled"] : ADM.ptab === "up" ? (p.seats && n >= p.seats ? ["full", "Full"] : ["open", n+" of "+(p.seats || "?")+" seats"]) : ["left", "Left with "+n+(n === 1 ? " rider" : " riders")];
 return '<article class="adm-pool"><div class="adm-ptime"><b>'+fmt12(d)+'</b><small>'+esc(fmtDay(d))+'</small></div><div class="adm-pmain">'+
 '<div class="adm-ptop"><b class="adm-proute">'+esc(p.from_name || "?")+' → '+esc(p.to_name || "?")+'</b><span class="adm-pstate '+stt[0]+'">'+stt[1]+'</span></div>'+
-'<p class="adm-phost">Hosted by <b>'+esc(host ? host.name : "a student")+'</b>'+(p.created_at ? ' · posted '+esc(fmtDay(new Date(p.created_at))) : '')+
+'<p class="adm-phost">Hosted by <b>'+esc(host ? host.name : "a deleted account")+'</b>'+(p.created_at ? ' · posted '+esc(fmtDay(new Date(p.created_at))) : '')+
 (p.women_only ? ' · <span class="adm-women">Women only</span>' : '')+'</p>'+
 '<ul class="adm-riders" aria-label="Riders">'+riders.map(r => '<li class="'+(r.host ? "host" : "")+'">'+admAv(r.id, r.name)+'<span>'+esc(r.name)+
-(r.host ? ' <small>host</small>' : r.joined ? ' <small>joined '+esc(admShort(r.joined))+'</small>' : '')+'</span></li>').join("")+'</ul>'+
+(r.host || r.gone ? ' <small>'+[r.host && "host", r.gone && "account deleted"].filter(Boolean).join(", ")+'</small>' : r.joined ? ' <small>joined '+esc(admShort(r.joined))+'</small>' : '')+'</span></li>').join("")+'</ul>'+
 (ADM.ptab === "up" ? '<div class="adm-pfoot"><button class="btn btn-ghost btn-sm" type="button" data-adm="remove" data-id="'+esc(p.id)+'" data-route="'+esc((p.from_name || "")+" → "+(p.to_name || ""))+'">Remove pool</button></div>'
 : p.reports ? '<div class="adm-pfoot"><span class="adm-replink">'+ic("flag",15)+p.reports+(p.reports === 1 ? " report" : " reports")+' about this ride</span></div>' : '')+
 '</div></article>';
@@ -4659,9 +4812,9 @@ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.wr
 else show();
 }
 else if (a === "suspend"){
-const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user;
+const on = b.dataset.v === "on", name = b.dataset.name || "this student", user = b.dataset.user, gone = !!b.dataset.gone;
 const t = openDialog(ic(on ? "ban" : "check",22)+" "+(on ? "Suspend " : "Lift the suspension of ")+esc(name)+"?",
-'<p style="margin:0 0 12px">'+(on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
+'<p style="margin:0 0 12px">'+(gone ? esc(name)+" has deleted that account. "+(on ? "If they sign up again with the same email, the new account is suspended from the start." : "If they sign up again, they can use Travel Saathi like everyone else.") : on ? "Their upcoming pools are cancelled and they leave the ones they joined; everyone in those pools is told. Until you lift it, "+esc(name)+" can sign in and see the rides they were in, but can’t see other pools, start or join one, or write in chats." :
 esc(name)+" will be able to see, start and join pools and write in pool chats again. Pools that were cancelled stay cancelled.")+'</p>'+
 '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn '+(on ? "btn-danger" : "btn-primary")+'" type="button" id="admSuspendGo">'+(on ? "Suspend" : "Lift suspension")+'</button></div>',
 box => $("#admSuspendGo", box).addEventListener("click", async ev => {
@@ -4671,7 +4824,7 @@ D.suspended[user] = new Date().toISOString();
 pools.filter(p => !p.cancelled && !isDeparted(p) && p.members.indexOf(user) >= 0).forEach(p => {
 if (p.host === user){ D.removed[p.id] = true; p.cancelled = true; } else p.members = p.members.filter(m => m !== user); }); });
 if (!ok){ done(); return; }
-if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
+if (dialogIs(t)) closeDialog(); toast(on ? name+(gone ? " stays suspended when they come back." : " is suspended.") : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
 if (LIVE.on) liveRefresh();
 }));
 }
@@ -4927,15 +5080,15 @@ if (state.view === "profile") renderProfile();
 });
 });
 }
-async function liveSignOut(){
+async function liveSignOut(said){
 if (LIVE.leaving) return;
 LIVE.leaving = true; SESSION.leaving();
-const slow = setTimeout(() => toast("Signing out…"), 1200);
+const slow = said ? 0 : setTimeout(() => toast("Signing out…"), 1200);
 if (PUSH.sub) await Promise.race([pushTurnOff(true), waitFor(serverPatience())]);
 await endSession();
 clearTimeout(slow); LIVE.leaving = false;
 forgetStudent(); liveListen();
-toast("Signed out."); go("explore");
+toast(said || "Signed out."); go("explore");
 await liveRefresh();
 }
 async function liveSaveProfile(vals){
@@ -5043,20 +5196,24 @@ if (!uid){ state.blocked = []; rows.forEach(r => { r.host_id = "host-" + r.id; }
 if (got.blocks) state.blocked = got.blocks.map(x => x.blocked_id);
 LIVE.lost = {blocks:!!uid && !got.blocks, notices:!!uid && !got.notices};
 if (got.notices) takeNotices(got.notices);
-if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
+if (uid) liveThanksLoad(Array.from(new Set(rows.map(r => r.host_id).filter(Boolean))), state.notifs.some(n => n.kind === "thanks" && +n.at > (state.thanks.at || 0)));
 Object.keys(users).forEach(k => { delete users[k]; });
 const person = id => { if (K(id) !== "me" && !users[id]) users[id] = {name:LIVE.names[id] || "UPES student", gender:"other", phone:"", share:false}; };
 state.blocked.forEach(person);
 const mapPlan = pl => { if (!pl) return null; const am = {}; Object.keys(pl.amounts || {}).forEach(id => { am[K(id)] = pl.amounts[id]; }); return {total:pl.total, amounts:am, by:K(pl.proposed_by), accepted:(pl.accepted || []).map(K), version:pl.version == null ? null : pl.version}; };
 const fresh = rows.map(r => {
-person(r.host_id);
+if (r.host_id) person(r.host_id);
 const riders = listOf(r.riders).slice().sort((x, y) => new Date(x.joined_at) - new Date(y.joined_at));
 const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [], okAt = {};
-let members = [K(r.host_id)];
+let host = K(r.host_id), members = [host];
 if (mine){
 members = riders.map(x => K(x.user_id));
 riders.forEach(x => { person(x.user_id); if (x.time_ok) okAt[K(x.user_id)] = new Date(x.time_ok);
 messages.push({type:"sys", text:(x.user_id === uid ? "You" : (LIVE.names[x.user_id] || "A student")) + (x.user_id === r.host_id ? " started the pool." : " joined the pool."), at:new Date(x.joined_at)}); });
+const over = r.cancelled || new Date(r.departs_at) <= Date.now(), gone = Math.max(over ? r.members_count - riders.length : 0, r.host_id ? 0 : 1);
+const shares = Object.keys((oneOf(r.fare_plans) || {}).amounts || {}).filter(id => !riders.some(x => x.user_id === id));
+for (let i = 0; i < gone; i++){ const id = shares[i] || "gone-" + i + "-" + r.id; users[id] = GONE; members.push(id); if (!host) host = id; }
+if (gone) messages.push({type:"sys", plain:true, text:(gone > 1 ? gone + " people have deleted their accounts" : (r.host_id ? "A co-rider" : "The host") + " has deleted their account") + ", so their messages are gone.", at:new Date(r.created_at)});
 const chat = listOf(r.messages).map(x => { person(x.user_id); return {type:"msg", id:x.id, from:K(x.user_id), text:x.body, at:new Date(x.created_at)}; }).sort((x, y) => x.at - y.at || x.id - y.id);
 if (chat.length >= CHAT_LIMIT || r.cut) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
 chat.forEach(x => messages.push(x));
@@ -5066,7 +5223,7 @@ const read = oneOf(r.chat_reads); if (read) LIVE.serverReads[r.id] = read.last_r
 const seat = "seat" + i + "-" + r.id;
 users[seat] = {name:"Co-rider", gender:"other", phone:"", share:false}; members.push(seat);
 }
-const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
+const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:host, members:members,
 fare:r.fare, bags:r.bags, note:r.note || "", women:r.women_only, arrival:r.trip_code ? (r.direction === "in" ? "Arriving on " : "Travelling on ") + r.trip_code : "",
 code:normCode(r.trip_code), stops:r.stops || [], messages:messages, unread:old.unread || 0, shareMe:false,
 plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at),
@@ -5221,7 +5378,7 @@ const why = r => !open ? "Hidden" : !me.phone ? "Add yours to see theirs" : !sha
 return list.map(r => '<div class="contact-row"><div class="who">'+avatar(r.user_id,"sm")+'<div><b>'+esc(r.name)+'</b><small>'+(r.user_id === p.host ? "Host" : "Co-rider")+'</small></div></div>'+
 (r.phone && open ? '<span style="display:flex;gap:8px;align-items:center"><small style="font-weight:650;user-select:all">'+esc(r.phone)+'</small><a class="btn btn-ghost btn-sm" href="tel:'+esc(r.phone.replace(/[^+\d]/g, ""))+'" aria-label="Call '+esc(r.name)+'">'+ic("phone",14)+'</a></span>'
 : '<span class="lock">'+ic("lock",14)+why(r)+'</span>')+'</div>').join("")
-|| '<p class="hint">No co-riders yet. Contacts appear here once people join.</p>';
+|| '<p class="hint">'+(p.members.some(isGone) ? "Everyone else on this ride has deleted their account." : "No co-riders yet. Contacts appear here once people join.")+'</p>';
 }
 function savedContacts(p){
 const n = NUMBERS[p.id], at = new Date(n.at);
@@ -5524,6 +5681,24 @@ const res = await LIVE.sb.from("reports").insert({pool_id:p.id, about_id:isId ? 
 if (res.error) toast("Report not sent. " + liveErr(res.error));
 return !res.error;
 }
+async function liveMyData(){
+const r = await LIVE.sb.rpc("my_data"); if (r.error || !r.data) throw r.error || new Error("an empty answer");
+return r.data;
+}
+async function liveDelete(ticket, btn){
+const uid = LIVE.uid, done = working(btn, "Deleting…"), r = await LIVE.sb.rpc("delete_my_account");
+if (uid !== LIVE.uid) return;
+if (r.error){ done(); boxError(ticket, liveErr(r.error)); return; }
+await liveSignOut(ACCOUNT_GONE); forgetAccount(uid);
+}
+function forgetAccount(uid){
+keepLook("");
+try { Object.keys(localStorage).filter(k => /^ts-/.test(k) && k.indexOf(uid) > 0 || ["ts-docs", "ts-look", "ts-look-told"].indexOf(k) >= 0).forEach(k => localStorage.removeItem(k)); } catch(e){}
+}
+async function accountGone(){
+let e; try { e = (await inTime(LIVE.sb.auth.getUser())).error; } catch(x){ return false; }
+return !!e && !noAnswer(e) && (/^(user|session)_not_found$/.test(e.code || "") || /does not exist|session missing/i.test(e.message || ""));
+}
 async function liveAdminCheck(){
 if (!LIVE.on || !LIVE.uid){ state.isAdmin = false; return; }
 const was = state.isAdmin, uid = LIVE.uid; let yes = false;
@@ -5569,13 +5744,18 @@ async function startLive(){
 const early = {features:OPENING.features, board:OPENING.board}; OPENING.features = OPENING.board = null;
 if (early.features) askFeatures(early.features);
 const shown = !early.board ? false : inTime(early.board).then(rows => { takeBoard({pools:rows || []}, null); boardHere(); return true; }, () => false);
-const sb = await connect(), who = await savedStudent();
+const sb = await connect(); let who = await savedStudent(), got = null, lost = null;
 if (me && (!who || who.id !== LIVE.uid)) forgetStudent();
 if (!who) dropSaved();
 if (who){
-let lost = null;
-const got = await inTime(Promise.all([liveLoadProfile(who.id, who.email).catch(e => { lost = e; return null; }), askBoard(who.id)]));
+got = await inTime(Promise.all([liveLoadProfile(who.id, who.email).catch(e => { lost = e; return null; }), askBoard(who.id)]));
 if (LIVE.leaving || SESSION.shut) throw new TypeError("Failed to fetch");
+if (!got[0] && !lost && await accountGone()){
+await endSession(); SESSION.open(); if (me) forgetStudent(); dropSaved(); forgetAccount(who.id); who = null;
+toast("You’re signed out, because this account was deleted.");
+}
+}
+if (who){
 const prof = got[0] || lost && me, board = prof ? got[1] : await inTime(askBoard(null));
 if (me && !prof) forgetStudent();
 LIVE.uid = who.id; LIVE.email = who.email || ""; LIVE.profileErr = !!lost && !prof;
@@ -5616,7 +5796,7 @@ try {
 const f = early ? await early : await LIVE.sb.rpc("db_features").then(r => { if (r.error) throw r.error; return r.data; });
 if (!f || typeof f !== "object") return;
 LIVE.features = f;
-if (state.view === "privacy") renderView();
+if (["privacy", "delete", "profile"].indexOf(state.view) >= 0) renderView();
 if (state.view === "start") checkWaiting();
 } catch(e){}
 finally { askingFeatures = false; }

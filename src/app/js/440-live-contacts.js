@@ -4,7 +4,7 @@ function contactRows(p, list, sharing, open){
   return list.map(r => '<div class="contact-row"><div class="who">'+avatar(r.user_id,"sm")+'<div><b>'+esc(r.name)+'</b><small>'+(r.user_id === p.host ? "Host" : "Co-rider")+'</small></div></div>'+
     (r.phone && open ? '<span style="display:flex;gap:8px;align-items:center"><small style="font-weight:650;user-select:all">'+esc(r.phone)+'</small><a class="btn btn-ghost btn-sm" href="tel:'+esc(r.phone.replace(/[^+\d]/g, ""))+'" aria-label="Call '+esc(r.name)+'">'+ic("phone",14)+'</a></span>'
              : '<span class="lock">'+ic("lock",14)+why(r)+'</span>')+'</div>').join("")
-    || '<p class="hint">No co-riders yet. Contacts appear here once people join.</p>';
+    || '<p class="hint">'+(p.members.some(isGone) ? "Everyone else on this ride has deleted their account." : "No co-riders yet. Contacts appear here once people join.")+'</p>';
 }
 /* Without a connection: the numbers this phone has. */
 function savedContacts(p){
