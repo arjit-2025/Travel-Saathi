@@ -11,6 +11,10 @@ Don't edit them by hand: after adding an update, run the tool again.
   blocked them or was blocked by them (`pool_on_my_board`); and the names of hosts on that board, co-riders and people
   they blocked (`can_see_name`). Visitors only get `visitor_pools()`. A new table or function that shows a student's
   pool, name or number must keep to the same rules (`is_student`, `is_suspended`, `blocked_either_way`).
+- **Who's waiting for a trip** (update 21). `students_waiting()` tells a signed-in student how many others set an alert
+  for such a trip and have no ride that way on that day yet: a number, never who. Only alerts between two common places
+  count (`common_place`, the same list as `SPOTS` in the app), and a block makes no difference to the number: otherwise
+  it would show where somebody lives, or when they travel.
 - **Feature check.** On start the app calls `db_features()` to see which updates are installed (`version` plus one flag
   per feature, read in the app with `featureKnown()` or `hasFeature()`). Each update raises `version` and adds its flag.
 - **Settings.** Timings such as `cleanupDays`, `reminderHours` and `chatGraceHours` come from `app_settings()` /
@@ -151,9 +155,10 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.clean_words(p_text text)` → text | server only | no | One line of text without invisible or direction-changing characters. (The two joiners Hindi and emoji need stay.) | update 18 |
 | `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up (same as update 17, plus the dates of gender changes older than reportKeepDays). | update 18 |
 | `public.clock_words(p_at timestamptz)` → text | server only | no | "4:30 pm" and "Thu 24 Dec", in India. | update 20 |
+| `public.common_place(p_lat double precision, p_lng double precision)` → boolean | server only | no | Is this one of the app's common places? The same list as SPOTS in src/app/js/020-data.js, with the same map points: whoever picks one of them there gets exactly this point. (50 metres off is still the same place.)… | update 21 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Sign-up (same as setup, but an email with a "+" part is refused: it is the same mailbox as the one without it). | update 18 |
 | `public.day_words(p_at timestamptz)` → text | server only | no |  | update 20 |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 20 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 21 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
 | `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | The email function takes its work here (same as update 19, plus these for version 4 of the function). | update 20 |
@@ -218,6 +223,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.short_place(p_text text)` → text | server only | no | A place name short enough for a notice. | update 18 |
 | `public.stamp_report_review()` → trigger | trigger only | no |  | update 3 |
 | `public.stops_ok(s text[])` → boolean | anyone | no | At most 3 stops of up to 40 letters each. | update 7 |
+| `public.students_waiting(p_from_lat double precision, p_from_lng double precision, p_to_lat double precision, p_to_lng double precision, p_at timestamptz, p_women boolean)` → integer | signed-in students | yes | How many students would hear of a pool like this one and still need it. Who hears of a pool is decided in tell_alerts() (update 20); here it's the same, except for three things: * Only alerts between two common… | update 21 |
 | `public.tell_alerts(p_pool pools, p_was timestamptz, p_again uuid[])` → void | server only | yes | Tells students whose alert fits this pool (update 18). p_was: the pool has moved from that time. Then only those whose alert didn't fit before (or p_again: who hadn't read the notice with the old time yet), who… | update 20 |
 | `public.thank_rider(p_pool uuid, p_to uuid, p_kinds text[])` → void | signed-in students | yes | Thank a co-rider (same as update 17, but not while suspended, and a long place name is shortened). | update 18 |
 | `public.thanks_counts(p_users uuid[])` → jsonb | signed-in students | yes | How many thanks each of these students has had: just the numbers, and only for students who finished sign-up. | update 17 |

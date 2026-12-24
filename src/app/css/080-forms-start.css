@@ -64,8 +64,7 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
   .route-pick .swap-btn{position:relative;z-index:1;justify-self:end;margin:-8px 0 -34px}
   .route-pick .pp-addr{padding-right:52px}
 }
-.pp{position:relative}
-.pp:focus-within{z-index:60}
+.pp{position:relative}   /* only the list lies over other things, never the field: with the cursor in it, it would slide over the top bar (v61) */
 .pp-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;margin:0;padding:6px;list-style:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);max-height:300px;overflow-y:auto;text-align:left}
 .pp-list li[role="option"]{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer}
 .pp-list li[role="option"] .ic{flex:none;margin-top:2px;color:var(--ink-3)}

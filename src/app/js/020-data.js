@@ -19,7 +19,8 @@ function rowEnd(r, which){
   return e || {name:"Unknown place", addr:"", lat:0, lng:0, key:null};
 }
 /* Common places: suggested when the box is empty, and the only choices when the map is off. Where students live, then where they
-   go; the villages by the campus are here because the address search hardly knows them (v57). Map points from OpenStreetMap. */
+   go; the villages by the campus are here because the address search hardly knows them (v57). Map points from OpenStreetMap.
+   The database has the same list, to count the students who wait for a trip (common_place, update 21): a new place needs a line in both. */
 const SPOTS = PLACE_KEYS.map(placeFromKey).concat([
   ["Prem Nagar", "Premnagar, Dehradun", 30.3352, 77.9640], ["Pondha", "Paundha village, near UPES", 30.3779, 77.9779], ["Nanda ki Chowki", "Chakrata Road, Dehradun", 30.3437, 77.9532],
   ["Bidholi village", "Bidholi, near UPES", 30.3904, 77.9675], ["Clock Tower (Ghanta Ghar)", "Rajpur Road, Dehradun", 30.3245, 78.0416], ["Mussoorie", "Mussoorie, Uttarakhand", 30.4598, 78.0644],

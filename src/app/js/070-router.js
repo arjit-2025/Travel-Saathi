@@ -41,7 +41,7 @@ function renderView(){
   ({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, admin:renderAdmin})[state.view]();
 }
 /* New data, or time has moved on: every page writes only what changed (035-paint). The form to start a pool and the text pages
-   show none of it. */
-function redraw(){ renderTop(); if (["start", "privacy", "terms", "contact"].indexOf(state.view) < 0) renderView(); }
+   show none of it, apart from how many students are waiting for that trip. */
+function redraw(){ renderTop(); if (state.view === "start") checkWaiting(); else if (["privacy", "terms", "contact"].indexOf(state.view) < 0) renderView(); }
 window.addEventListener("hashchange", route);
 

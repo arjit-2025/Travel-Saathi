@@ -92,6 +92,7 @@ async function askFeatures(early){
     if (!f || typeof f !== "object") return;
     LIVE.features = f;
     if (state.view === "privacy") renderView();   // the only page that names the limits
+    if (state.view === "start") checkWaiting();
   } catch(e){}
   finally { askingFeatures = false; }
 }

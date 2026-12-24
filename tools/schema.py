@@ -24,6 +24,10 @@ Don't edit them by hand: after adding an update, run the tool again.
   blocked them or was blocked by them (`pool_on_my_board`); and the names of hosts on that board, co-riders and people
   they blocked (`can_see_name`). Visitors only get `visitor_pools()`. A new table or function that shows a student's
   pool, name or number must keep to the same rules (`is_student`, `is_suspended`, `blocked_either_way`).
+- **Who's waiting for a trip** (update 21). `students_waiting()` tells a signed-in student how many others set an alert
+  for such a trip and have no ride that way on that day yet: a number, never who. Only alerts between two common places
+  count (`common_place`, the same list as `SPOTS` in the app), and a block makes no difference to the number: otherwise
+  it would show where somebody lives, or when they travel.
 - **Feature check.** On start the app calls `db_features()` to see which updates are installed (`version` plus one flag
   per feature, read in the app with `featureKnown()` or `hasFeature()`). Each update raises `version` and adds its flag.
 - **Settings.** Timings such as `cleanupDays`, `reminderHours` and `chatGraceHours` come from `app_settings()` /

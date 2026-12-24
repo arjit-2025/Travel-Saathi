@@ -10,7 +10,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/005-opening.js | 60 | slowLine, libraryHere, loadLibrary, askOpen, savedSignIn, ticketFirst; vars: LIBRARY, LIBRARY_MARK, OPENING |
 | js/008-state.js | 9 | ; vars: LIVE, reduce, MIN |
 | js/010-icons.js | 53 | ic, hydrateIcons; vars: ICONS |
-| js/020-data.js | 133 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
+| js/020-data.js | 134 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
 | js/030-utils.js | 89 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, hasFeature, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, listed, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
 | js/035-paint.js | 85 | paint, cover, keyboardIn, paintList, oneByOne, paintPools, paintTabs, countUpIn; vars: wasAt |
 | js/040-toasts.js | 42 | placeToasts, placeNews, toast, burst, burstCenter |
@@ -25,6 +25,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/110-places-maps.js | 271 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, mapTools, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, ownPlaces, AROUND_HERE, SMAP, TOUCH |
 | js/120-find.js | 57 | dayIso, renderFind; vars: CAB_CHIPS |
 | js/130-start.js | 123 | startTime, startFrom, keepStart, startKept, renderStart, readStart, renderPreview, addStop, clearStartForm, startFail, startReady, publishPool; vars: START_FIELDS, placesOk |
+| js/135-waiting.js | 43 | checkWaiting, studentsWaiting, paintWaiting, holdStill; vars: WAIT, WAIT_DEMO |
 | js/140-join-leave-share.js | 102 | openDialog, working, boxError, closeDialog, dialogIs, dialogBusy, joinPool, joinFacts, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, JUST_FULL, WA_ICON, IG_ICON |
 | js/150-story-image.js | 206 | loadQr, soon, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
 | js/160-push.js | 169 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, fromWorker, ringsOver, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
@@ -58,14 +59,14 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/425-saved-ride.js | 105 | savedUser, signInId, dropSaved, keepSoon, keepRide, contactsOf, takeNumbers, askNumbers, savedNumber, whyNoNumbers, savedRide, showSaved; vars: KEPT_CHAT, KEPT_POOLS, SAVED_AFTER, NUMBERS, lastBoard, saving, whoIsIn, askingNumbers, NO_LINE |
 | js/430-live-realtime.js | 34 | rtOk, liveListen, liveWatch |
 | js/440-live-contacts.js | 47 | contactRows, savedContacts, liveContacts |
-| js/450-live-alerts.js | 36 | alertText, liveAlerts; vars: SLOT_NAMES |
+| js/450-live-alerts.js | 43 | alertText, liveWaiting, liveAlerts; vars: SLOT_NAMES |
 | js/460-live-actions.js | 187 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
 | js/475-live-thanks.js | 23 | liveThanksLoad, liveThank |
 | js/477-live-change-time.js | 16 | liveMove, liveTimeWorks |
 | js/480-live-settings.js | 14 | liveSavePrefs, liveReport |
 | js/485-live-admin.js | 16 | liveAdminCheck, liveAdminCall |
-| js/490-live-startup.js | 134 | initLive, startLive, connect, savedStudent, askFeatures, boardHere, startDone, pause, retry, whenStarted, connected; vars: TRY_AGAIN, tryNow, afterStart, askingFeatures |
+| js/490-live-startup.js | 135 | initLive, startLive, connect, savedStudent, askFeatures, boardHere, startDone, pause, retry, whenStarted, connected; vars: TRY_AGAIN, tryNow, afterStart, askingFeatures |
 | js/990-boot.js | 10 | - |
 
 ## css
@@ -81,7 +82,8 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/060-pool-cards.css | 69 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; on a narro |
 | css/065-placeholders.css | 26 | Placeholders while the board loads (v56, 085-placeholders.js); before the app's code has arrived: the icons' and the Sign in button's places, so nothing moves when they come; a link to another page of the app: Home, which is written into the page, waits until the app has read the address |
 | css/070-find.css | 44 | the cobalt panel, as on Home: edge to edge on phones |
-| css/080-forms-start.css | 107 | Forms; a message at its field (fieldError, 030): between the label and the field, whose outline turns red (170-look); a day or a time that still has to be picked: phones show the empty box as blank; the ending of every UPES address, in the field until there's an @ (siEnding, 290); Start a pool |
+| css/080-forms-start.css | 106 | Forms; a message at its field (fieldError, 030): between the label and the field, whose outline turns red (170-look); a day or a time that still has to be picked: phones show the empty box as blank; the ending of every UPES address, in the field until there's an @ (siEnding, 290); Start a pool |
+| css/085-waiting.css | 7 | Students waiting for a trip: the note on Start (135) |
 | css/090-rides.css | 49 | My rides; two cards side by side on a laptop; a pool that was cancelled under me (235): what happened, and what to do now; the way back: one line on a ride, and once in its chat; the three tabs stay on one row, also at 360px; narrow cards: the chat on its own row, the other buttons below it, without |
 | css/100-pool-chat.css | 122 | only the messages scroll in a box of their own; the fare plan and the trip are as long as they are (v57); the chat stays in sight while longer trip details scroll by; the trip; the messages; on its way to the server, and one that didn't get there; the fare plan |
 | css/105-thanks.css | 33 | Thanks after a ride (v52); folded into one line at the top of the pool chat |

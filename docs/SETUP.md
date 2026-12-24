@@ -20,6 +20,7 @@ Where things are:
 - **An email when a ride is off** (needs database update 19 and the newest `send-emails.ts`; see below), or moved to another time (update 20).
 - **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below). With update 20 also for messages in the pool chat, and two hours before a ride.
 - **The host can change a pool's time** (needs database update 20; see below).
+- **How many students are waiting for a trip** shows to whoever starts a pool (needs database update 21; see below).
 - **"How it works" on the home page is a scroll story:** as visitors scroll, a cab drives from UPES to the city, each stop lights up a step, and ARIS waves at the end. On phones the cab follows the scroll down a road beside the steps. People who turn off animations see the finished picture. Nothing to set up.
 - **The example pool on the home page** is still an example.
 
@@ -47,7 +48,7 @@ Then run `supabase-update-3.sql` the same way. It adds:
 Then run `supabase-update-4.sql`. It lets the database tell the app which features are installed, and keeps the 6-hour chat window in one place (`chat_grace()`).
 
 Then run `supabase-update-5.sql`. It adds:
-- one place for every time limit: the `app_settings()` function at the top of the file (chat window, "Boarding" time, clean-up days and more). To change a limit, edit the number there and run the file again.
+- one place for every time limit: the `app_settings()` function at the top of the file (chat window, "Boarding" time, clean-up days and more). To change a limit, see "Changing a limit" below.
 - notifications and "which messages you've read", stored in the database so they're the same on every device
 - in-app alerts for "Get notified"
 - women-only: someone in an upcoming women-only pool can't switch their gender until they leave it
@@ -58,7 +59,7 @@ Then run `supabase-update-6.sql` (it marks which alerts were emailed) and `supab
 - any address as pickup or drop-off, saved with its place on the map
 - your old pools and alerts get the map points of their old places
 - alerts match pools that start and end within 3 km of the alert's places
-- the time limits now live at the top of update 7 (`app_settings()`), plus `matchKm`, the "near" distance. To change one, edit the number there and run update 7 again.
+- the time limits now live at the top of update 7 (`app_settings()`), plus `matchKm`, the "near" distance. To change one, see "Changing a limit" below.
 
 Update 7 also adds safety rules: only students who finished sign-up can see other students' names; limits on upcoming pools per host (5), chat messages per minute (20) and reports per day (10); at most 3 stops; pools at most 60 days ahead; fare plans may only list members of the pool. The numbers are in `app_settings()` at the top of the file.
 
@@ -102,7 +103,7 @@ Set it up once (about 10 minutes):
 
 Good to know:
 - Resend's free plan allows **100 emails a day** (3,000 a month), and sign-in codes count too. If you get close, upgrade Resend, or pause the emails (see below).
-- To change when reminders go out, edit `reminderHours` in `app_settings()` at the top of update 8 and run it again.
+- To change when reminders go out, change `reminderHours` (see "Changing a limit" below).
 - To pause all emails: **Integrations** (or **Database**), **Cron**, and turn off the `travel-saathi-emails` job.
 
 ## Update 9: "someone joined your pool" emails
@@ -277,7 +278,29 @@ Set it up (about 8 minutes), **before the new website (app v58) goes live**, in 
 
 Once the new website is live, the line near the top of **Admin** should say that everything works. If it says "Needs a look: Phone notifications" or "Needs a look: Emails" ten minutes after steps 2 and 3, that step didn't arrive: do it again.
 
-To change one of the numbers (five minutes, an hour, three times, two hours), edit `messageRingMinutes`, `messageBusyMinutes`, `maxTimeChanges` or `timeNoticeHours` in `app_settings()` at the top of update 20 and run the file again.
+The numbers (five minutes, an hour, three times, two hours) are `messageRingMinutes`, `messageBusyMinutes`, `maxTimeChanges` and `timeNoticeHours`: see "Changing a limit" below.
+
+## Update 21: how many students are waiting for a trip
+
+What changes:
+
+- **Whoever starts a pool sees how many students are waiting for that trip**, under the day and the time: "6 students are waiting for this trip. They get a notice the moment you publish." It counts students who set an alert for such a trip ("Get notified") and have no ride that way on that day yet. For a women-only pool it counts only women. When nobody is waiting, nothing shows.
+- **It's only a number, never who**, and only signed-in students see it. Alerts with an address of a student's own (a flat, a PG) aren't counted: otherwise somebody could work out from the number where that student lives. These students still get their notice.
+
+Who gets a notice about a new pool stays exactly as it was.
+
+Set it up (about 2 minutes), **before the new website (app v61) goes live**: open `supabase/updates/supabase-update-21.sql` with a text editor (Notepad is fine) and copy everything. In Supabase: **SQL Editor**, **New query**, paste, **Run**. It then shows "Success. No rows returned". If Supabase asks you to confirm something, confirm: the file deletes nothing. The two functions (`send-emails`, `send-push`) stay as they are.
+
+**Test it** once the new website is live, with a second test account. There, open **Search**, tap **Get notified**, and set an alert from Bidholi campus to ISBT Dehradun for tomorrow. On your own account, open **Start a pool** and pick the same trip for tomorrow. Under the time it should say "1 student is waiting for this trip", or more if others are waiting for it, too. Remove the alert afterwards.
+
+## Changing a limit
+
+How far apart "near" is, when reminders go out, how many pools a student can start in a day: all these numbers stand in one function, `app_settings()`, near the top of `supabase/updates/supabase-update-20.sql`, each with a few words about it.
+
+1. Open that file and copy only this function: from `create or replace function public.app_settings()` to the first `$$;` below it.
+2. In Supabase: **SQL Editor**, **New query**, paste it, change the number, **Run**.
+
+Don't run a whole older update again for this: it would put its old rules back over the newer ones. And when the next database update is written, it has to keep your number.
 
 ## Address search and maps (free, nothing to set up)
 

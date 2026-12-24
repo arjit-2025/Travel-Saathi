@@ -6,6 +6,13 @@ function alertText(al){
   else { const camp = al.campus ? PLACES[al.campus].en : "either campus", hub = PLACES[al.hub] ? PLACES[al.hub].en : "a hub"; route = al.direction === "out" ? camp + " → " + hub : hub + " → " + camp; }
   return route + ", " + (al.on_date ? fmtDay(new Date(al.on_date + "T12:00:00")) : "any date") + ", " + SLOT_NAMES[al.slot];
 }
+/* How many students are waiting for this trip (135); null without an answer. */
+async function liveWaiting(d){
+  try {
+    const r = await LIVE.sb.rpc("students_waiting", {p_from_lat:d.from.lat, p_from_lng:d.from.lng, p_to_lat:d.to.lat, p_to_lng:d.to.lng, p_at:d.time.toISOString(), p_women:d.women});
+    return r.error ? null : +r.data || 0;
+  } catch(e){ return null; }
+}
 /* The box opens at once; the alerts you have already follow below the form, and only that part is written again. */
 function liveAlerts(){
   const mine = alertBox({intro:"When someone posts a pool that starts and ends within "+timing("matchKm")+" km of these places, you’ll get a notification in the app.",

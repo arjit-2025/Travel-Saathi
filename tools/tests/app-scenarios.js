@@ -330,7 +330,7 @@
       admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
         weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
         routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
-        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:20}},
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:21}},
       admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
         about_name:"Kabir <N>", about_suspended:false, reporter:"s-2", reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
         departs_at:iso(-3600000), nth:2}],
@@ -340,7 +340,7 @@
       admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, gender_changes:2, gender_changed_at:"2026-12-12T08:00:00Z", suspended_since:null}],
       admin_email:"someone@stu.upes.ac.in"
     };
-    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:20, admin:true, safety:true, moveEmails:true, chatPush:true};
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:21, admin:true, safety:true, moveEmails:true, chatPush:true};
     T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); },
                  from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
                          then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
@@ -1656,4 +1656,27 @@
     windows = []; R.opensTheChat = await tap({chat:"7", url:"/app.html#pool=7"}) === "closed,new " + site + "/app.html#chat=7"; R.opensThePool = await tap({url:"/app.html#pool=7"}) === "closed,new " + site + "/app.html#pool=7"; R.neverElsewhere = await tap({url:"https://example.com/app.html"}) === "closed";
     windows = [page("/index.html"), page("/app.html#explore")]; R.inTheOpenPage = await tap({chat:"7"}) === "closed,focus," + site + "/app.html#chat=7"; windows = [page("/app.html?utm_source=x#rides")]; R.withoutLoadingAgain = await tap({chat:"7"}) === "closed,focus," + site + "/app.html?utm_source=x#chat=7"; windows = [page("/app.html", null, {navigate:() => Promise.reject(new TypeError("not mine"))})]; await tap({chat:"7"}); R.orItGoesItself = windows[0].asked.length === 1 && windows[0].asked[0].go === "#chat=7";
   };
+  /* ---------- how many students are waiting for a trip (v61) ---------- */
+  /* The note stands below the day and the time, and comes and goes in the middle of a form that someone is filling in. Whoever writes further down, or has
+     scrolled past its place, sees nothing move (Chrome would see to that by itself, iPhones don't). A visitor doesn't see it. */
+  const waitsStill = async (T, R, h) => {
+    document.documentElement.style.overflowAnchor = document.body.style.overflowAnchor = "none";
+    const P = {bidholi:["Bidholi campus", 30.4160, 77.9680], isbt:["ISBT Dehradun", 30.2880, 77.9990], mussoorie:["Mussoorie", 30.4598, 78.0644]}, place = k => ({name:P[k][0], addr:"", lat:P[k][1], lng:P[k][2]});
+    const note = () => one("#sWait").textContent, box = s => one(s).getBoundingClientRect(), to = async (k, waits) => { T.startForm.to = place(k); T.redraw(); const came = await h.until(() => !!note() === waits); await h.still(); return came; };
+    T.startForm.from = place("bidholi"); T.startForm.to = place("isbt"); T.go("start"); await h.font(); await h.wait(400); R.notForVisitors = !note(); signIn(T); R.onceSignedIn = await h.until(() => /^6 students are waiting for this trip/.test(note())); await h.still();
+    R.inItsPlace = box(".wait-note").top >= box("#sTime").bottom && box(".wait-note").bottom < box('label[for="sTrip"]').top && document.documentElement.scrollWidth <= innerWidth && all(".wait-note, .wait-note *").every(e => e.scrollWidth <= e.clientWidth || !e.clientWidth);
+    const look = async (cursor, at, y) => { document.activeElement.blur(); if (cursor) one(cursor).focus({preventScroll:true}); scrollBy({top:box(at).top - y, behavior:"instant"}); await h.still(); const a = box(at).top; await to("mussoorie", false); const b = box(at).top; await to("isbt", true); return Math.abs(b - a) < 1 && Math.abs(box(at).top - a) < 1; };
+    R.writesBelow = await look("#sNote", "#sNote", 300); R.scrolledPast = await look("", "#sCab", 120); R.looksAtTheTime = await look("#sNote", "#sTime", 300); R.atTheSwitch = await look("#sWomen", "#sWomen", 400); R.goes = await to("mussoorie", false);
+  };
+  S.waitingStill = waitsStill;
+  /* A place was picked and the cursor is still in its field: scrolled on, the field goes under the top bar. Its open list lies over the other fields and
+     the bar at the bottom. */
+  S.fieldUnderBar = async (T, R, h) => {
+    const over = (x, y) => document.elementFromPoint(x, y), box = s => one(s).getBoundingClientRect(), bar = box("header");
+    T.go("start"); await h.until(() => T.state.view === "start"); await h.font(); one("#sTo").focus(); one("#sTo").dispatchEvent(new Event("focus")); R.listOpens = await h.until(() => !one("#sTo-list").hidden && one("#sTo-list").children.length > 5); await h.still();
+    const list = box("#sTo-list"), tabs = box(".tabbar"); R.listOverTheBar = list.bottom > tabs.top + 20 && !!over(list.left + 40, tabs.top + 12).closest("#sTo-list"); R.listOverTheButton = !!over(box("#sDate").left + 20, box("#sDate").top + 10).closest("#sTo-list");
+    one('#sTo-list [data-i="2"]').click(); await h.still(); scrollBy({top:box("#sTo").top - 20, behavior:"instant"}); await h.still(); R.cursorStays = document.activeElement === one("#sTo") && box("#sTo").top < bar.bottom - 20; R.fieldUnderTheBar = !!over(box("#sTo").left + 60, bar.bottom - 12).closest("header");
+  };
+  S.waitingStillNarrow = waitsStill;
+  S.waitingStillLaptop = waitsStill;
 })();

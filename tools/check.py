@@ -2,8 +2,8 @@
 """Travel Saathi checks, all offline:
   1. site/app.html and site/index.html match their pieces (nobody edited the built files by hand), and the security headers
      in site/vercel.json let the browser run the pages' own scripts and the outside files they use
-  2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies, and no name used for two
-     functions of the app
+  2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies, no name used for two
+     functions of the app, and the same common places in the app and the database
   3. no syntax errors in the Supabase functions (TypeScript)
   4. no syntax errors in the database updates (SQL and PL/pgSQL)
 
@@ -133,6 +133,17 @@ def main():
             where.setdefault(name, []).append(f.name)
     twice = ["%s (%s)" % (name, ", ".join(files)) for name, files in sorted(where.items()) if len(files) > 1]
     say(not twice, "every function of the app has a name of its own%s" % ("" if not twice else ": twice there are " + "; ".join(twice)))
+
+    # the common places: the app's list, and the database's own for counting the students who wait for a trip (update 21)
+    data = build.read(ROOT / "src" / "app" / "js" / "020-data.js")
+    ours = json.loads(ctx.eval("(function(){%s; return JSON.stringify(SPOTS.map(function(s){ return [s.name, s.lat, s.lng]; })); })()" % data[:data.index("const SPOTS_SHOWN")]))
+    number = lambda f: int("0" + re.sub(r"\D", "", f.stem))
+    lists = [m.group(0) for f in sorted((ROOT / "supabase" / "updates").glob("*.sql"), key=number)
+             for m in re.finditer(r"create or replace function public\.common_place\(.*?\n\$\$;", build.read(f), re.S)]
+    theirs = [[name.strip(), float(lat), float(lng)] for lat, lng, name in re.findall(r"\(([\d.]+), ([\d.]+)\),? *-- (.+)", lists[-1])]
+    odd = sorted({p[0] for p in ours + theirs if p not in ours or p not in theirs})
+    say(not odd and len(ours) == len(theirs), "the app and the database know the same common places%s" % ("" if not odd else ": look at " + ", ".join(odd)))
+
     pages = [ROOT / "site" / "app.html", ROOT / "site" / "index.html"] + sorted((ROOT / "previews").glob("*.html"))
     for p in pages:
         if not p.exists():

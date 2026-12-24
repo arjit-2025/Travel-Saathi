@@ -62,7 +62,7 @@ function renderPreview(){
   ["#sDate", "#sTime"].forEach(s => { $(s).closest(".field").classList.toggle("ask", !$(s).value); });   // phones leave an empty date or time box blank
   // the button says which day, so that nobody posts tomorrow's ride for today (v57)
   paint($('#startForm button[type="submit"]'), ic("spark",16)+(d.time && d.time > Date.now() ? "Publish for "+dayWords(d.time)+", "+fmt12(d.time) : "Publish pool"));
-  keepStart();
+  keepStart(); checkWaiting(d);
   const both = d.from && d.to, seen = both && d.time;
   $(".preview").classList.toggle("none", !seen);   // on phones it shows once there is something to see
   if (!seen){ paint($("#startPreview"), both ? emptyState("Pick a day and time","Then you see here how your pool looks to others.","") : emptyState("Pick a pickup and drop-off","Search an address, or pick a common place from the list.","")); return; }

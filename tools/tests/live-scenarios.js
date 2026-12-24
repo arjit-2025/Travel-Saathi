@@ -1223,6 +1223,66 @@
     }
   };
 
+  /* ---------- how many students are waiting for a trip (v61) ---------- */
+  const WAITS = "students_waiting", SPOT = {bidholi:{name:"Bidholi campus", addr:"", lat:30.4160, lng:77.9680}, isbt:{name:"ISBT Dehradun", addr:"", lat:30.2880, lng:77.9990}, airport:{name:"Jolly Grant Airport", addr:"", lat:30.1897, lng:78.1806}};
+  const trip = (T, to, from) => { T.startForm.from = Object.assign({}, SPOT[from || "bidholi"]); T.startForm.to = to ? Object.assign({}, SPOT[to]) : null; T.renderView(); };
+  const evening = new Date(Date.now() + 2 * 86400000); evening.setHours(18, 10, 0, 0);
+  const onStart = async (T, h) => { T.go("start"); await h.until(() => T.state.view === "start" && !!$("#sDate").value); typeInto("#sDate", evening.getFullYear() + "-" + two(evening.getMonth() + 1) + "-" + two(evening.getDate())); typeInto("#sTime", "18:10"); };
+  const waitNote = () => text("#sWait"), pale = () => !!waitNote() && $("#sWait").classList.contains("old"), give = (q, n) => { q.done = true; q.yes(n); };
+  const waitsFor = (net, gender) => { signedIn(net); student(net, [theirs(2, 9)], [], gender); net.on("db_features", {version:21, waiting:true}); }, ready = (T, h) => h.until(() => cards() === 1 && !!T.LIVE.features && !!T.me);
+  /* Whoever starts a pool sees how many students are waiting for that trip: asked once it's complete, and again when it becomes another one. The answer
+     for an earlier trip counts no more, however late it comes. Nobody waiting, or no answer: nothing shows. */
+  L.waitingCounts = {
+    before(net){ waitsFor(net); },
+    async run(T, R, h, net){
+      const n = () => net.count(WAITS), last = () => asks(net, WAITS).pop(); await ready(T, h); await onStart(T, h); trip(T, null); await h.wait(400); R.notBeforeItsComplete = !n();
+      trip(T, "isbt"); R.asks = await h.until(() => n() === 1) && JSON.stringify(last().detail) === JSON.stringify({p_from_lat:30.416, p_from_lng:77.968, p_to_lat:30.288, p_to_lng:77.999, p_at:evening.toISOString(), p_women:false}); R.nothingYet = !waitNote();
+      net.on(WAITS, 6); R.saysHowMany = await h.until(() => /^6 students are waiting for this trip/.test(waitNote())) && /They get a notice the moment you publish\.$/.test(waitNote()) && !pale(); net.off(WAITS);
+      typeInto("#sTime", "18:40"); typeInto("#sNote", "At the gate"); await h.wait(400); R.sameTripOnce = n() === 1; typeInto("#sTime", "09:00"); R.oldOnePaler = await h.until(() => n() === 2) && /^6/.test(waitNote()) && pale(); const morning = last();
+      typeInto("#sTime", "18:10"); await h.until(() => n() === 3); give(last(), 7); await h.until(() => /^7 students are/.test(waitNote())); give(morning, 2); await h.wait(60); R.lateAnswerIgnored = /^7 students are/.test(waitNote()) && !pale();
+      net.on(WAITS, 1); trip(T, "airport"); R.one = await h.until(() => /^1 student is waiting for this trip/.test(waitNote())); net.on(WAITS, 0); trip(T, "bidholi", "airport"); R.nobody = await h.until(() => !waitNote());
+      net.on(WAITS, 4); trip(T, "isbt"); await h.until(() => /^4/.test(waitNote())); net.on(WAITS, () => { throw new Error("no"); }); trip(T, "airport"); R.noAnswer = await h.until(() => !waitNote()) && !text("#toasts") && $("#startErr").hidden;
+    }
+  };
+  /* A slow line: the number of the trip before goes after three seconds, and the answer still counts when it comes. With the refreshes of the board the
+     number is asked for again; it stays meanwhile, also when that fails. */
+  L.waitingSlow = {
+    before(net){ waitsFor(net); net.on(WAITS, 6); },
+    async run(T, R, h, net){
+      const n = () => net.count(WAITS); await ready(T, h); await onStart(T, h); trip(T, "isbt"); await h.until(() => /^6/.test(waitNote())); const was = n(); net.off(WAITS);
+      trip(T, "airport"); const at = Date.now(); await h.until(() => n() === was + 1); R.paler = pale(); R.goesAfterAWhile = await h.until(() => !waitNote(), 6000) && Date.now() - at > 2500; net.on(WAITS, 2); R.countsWhenItComes = await h.until(() => /^2 students are/.test(waitNote())); net.off(WAITS);
+      T.redraw(); await h.wait(400); R.notAtOnce = n() === was + 1; const real = Date.now; Date.now = () => real() + 41000; T.redraw(); R.asksAgain = await h.until(() => n() === was + 2) && /^2 students are/.test(waitNote()) && !pale();
+      net.on(WAITS, () => { throw new Error("no"); }); await h.wait(60); R.failureLeavesIt = /^2 students are/.test(waitNote()) && !pale(); Date.now = real;
+    }
+  };
+  /* The page opens at a form that was kept, and the database says only later what it can: the number is asked for then. */
+  L.waitingAtOpening = {
+    before(net){ waitsFor(net); net.off("db_features"); net.on(WAITS, 3); wasPosting(goesAt); sessionStorage.removeItem("ts-post"); startsAt("#start"); },
+    async run(T, R, h, net){
+      R.opensThere = await h.until(() => T.state.view === "start" && !!T.startForm.to && !!T.me && !booting()); await h.wait(400); R.notBefore = !net.count(WAITS); net.on("db_features", {version:21, waiting:true}); R.thenAsks = await h.until(() => /^3 students are waiting/.test(waitNote()), 6000);
+    }
+  };
+  /* A women-only pool: how many women. Signing out, also on another page, takes the number along, and an answer that comes later is for nobody. */
+  L.waitingWomen = {
+    before(net){ waitsFor(net, "woman"); net.on(WAITS, q => q.detail.p_women ? 2 : 6); },
+    async run(T, R, h, net){
+      await ready(T, h); await onStart(T, h); trip(T, "isbt"); R.everybody = await h.until(() => /^6 students are/.test(waitNote())); $("#sWomen").click(); R.onlyWomen = await h.until(() => /^2 women are waiting for this trip/.test(waitNote()));
+      net.on(WAITS, 1); trip(T, "airport"); R.one = await h.until(() => /^1 woman is waiting for this trip/.test(waitNote())); net.off(WAITS); const was = net.count(WAITS); trip(T, "isbt"); await h.until(() => net.count(WAITS) > was); const late = asks(net, WAITS).pop(); T.go("rides"); await h.wait(50); R.staysMeanwhile = !!waitNote();
+      net.on("signOut", {}); visitors(net, [row(2, 9)]); await T.liveSignOut(); R.goesAlong = !waitNote(); give(late, 9); await h.wait(60); R.lateForNobody = !waitNote();
+      const asked = net.count(WAITS); await onStart(T, h); trip(T, "isbt"); await h.wait(400); R.notForVisitors = !T.me && net.count(WAITS) === asked && !waitNote();
+    }
+  };
+  /* Without database update 21 nothing is asked and nothing promised. Without a connection a new trip shows no number, and gets it once the line is back. */
+  L.waitingOlderDatabase = {
+    before(net){ waitsFor(net); net.on("db_features", {version:20}); net.on(WAITS, 6); },
+    async run(T, R, h, net){
+      const box = async () => { T.go("find"); $('[data-view="find"] [data-act="notify"]').click(); await h.until(() => $("#dlg").open); const words = text("#dlgBody .hint"); T.closeDialog(); return words; };
+      await ready(T, h); await onStart(T, h); trip(T, "isbt"); await h.wait(400); R.notAsked = !net.count(WAITS) && !waitNote(); R.notPromised = !/waiting/.test(await box());
+      T.LIVE.features = {version:21, waiting:true}; R.saidWhereItsSet = /Whoever starts one sees how many students are waiting, never who\.$/.test(await box());
+      noSignal(net, true); await h.until(() => !!note(), 4000); T.go("start"); trip(T, "airport"); await h.wait(400); R.notWithoutALine = !net.count(WAITS) && !waitNote(); noSignal(net, false); R.onceItsBack = await h.until(() => /^6 students are/.test(waitNote()), 6000);
+    }
+  };
+
   /* ---------- the start of the check ---------- */
   const mine = L[new URLSearchParams(location.search).get("s")];
   localStorage.clear(); sessionStorage.clear();

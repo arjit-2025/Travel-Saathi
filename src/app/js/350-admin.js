@@ -3,7 +3,7 @@
    admin list (update 15); anyone else gets "This page is for the site owner". The demo shows made-up examples.
    Never shown here: pool chats, phone numbers and emergency contacts. A student's email only on "Copy email". */
 const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
-const DB_NEWEST = 20;   // the newest database update
+const DB_NEWEST = 21;   // the newest database update
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 

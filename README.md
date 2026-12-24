@@ -8,6 +8,7 @@ Live at **https://travelsaathi.site**
 - Every pool has a private chat, a fare plan everyone agrees to, and phone-number sharing between co-riders when both say yes.
 - Women-only pools that only women see, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
 - News by email and phone notification: a pool that fits your alert, someone joining yours, a ride that's off or moved to another time, and a reminder about two hours before you leave. The phone also rings when a co-rider writes in the pool chat.
+- Whoever starts a pool sees how many students are waiting for that trip: a number, never who.
 - The host can move a pool to another time. Everyone in it is told at once, and says yes or leaves.
 - On the day of the ride, Home and the chat show who's at the pickup and who's running late, from what people tap there. One tap on "I'm here" tells the others.
 - It works without signal, too: the next ride, its chat and the co-riders' numbers stay on the phone, and what you write goes out later by itself.
