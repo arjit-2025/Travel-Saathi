@@ -1,5 +1,5 @@
 /* ---------- Live data (Supabase) ---------- */
-const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true};
+const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true, chats:true};
 
 /* Sign-in is in exactly one of: "out", "needsProfile" (email confirmed, no profile yet), "in", or "unknown" (signed
    in, but the profile didn't load: never taken as "no profile", see liveAfterAuth). */

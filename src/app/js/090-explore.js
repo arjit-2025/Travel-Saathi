@@ -17,13 +17,14 @@ function renderHomeSide(list){
   try { if (next && LIVE.on) localStorage.setItem("ts-ride", String(+next.time + (next.members.length > 1 ? RIDE_TIME : 0))); else localStorage.removeItem("ts-ride"); } catch(e){}
   let html = START_PROMO;
   if (next){
-    const e = ends(next), f = free(next), now = underway(next), near = leavesIn(next);
+    const e = ends(next), f = free(next), now = underway(next), near = leavesIn(next), asked = askedMe(next);   // asked: does the new time still work? (237)
     html = '<div class="next-ride"><div class="nr-top"><span class="nr-kick">'+(now ? "Planned for "+ago(next.time).replace("just ", "") : near ? "Leaves "+near : "Your next ride")+'</span><span class="nr-tag">'+
         (now ? "Now" : f===0 ? "Full" : f+(f===1?" seat":" seats")+" left")+'</span></div>'+
       '<b class="nr-when">'+fmtDay(next.time)+', '+fmt12(next.time)+'</b>'+
+      (asked ? '<span class="nr-moved" data-moved="'+next.id+'">'+esc(firstName(next.host))+' moved it from '+movedTime(next.okAt.me, next.time)+'. Does that still work?</span>' : '')+
       '<span class="nr-route">'+esc(e[0].name)+' → '+esc(e[1].name)+'</span>'+
       '<div class="nr-foot"><span class="stack">'+next.members.slice(0,4).map(m => avatar(m,"sm")).join("")+'</span>'+
-      '<span class="nr-btns">'+(now || near && next.members.length > 1 ? '<button class="btn btn-sm nr-ghost" type="button" data-act="contacts" data-id="'+next.id+'">Contacts</button>' : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+'<a class="btn btn-sm nr-light" href="#board" data-board="'+next.id+'">'+ic("chat",15)+'Open chat</a></span></div></div>';
+      '<span class="nr-btns">'+(now || near && next.members.length > 1 ? '<button class="btn btn-sm nr-ghost" type="button" data-act="contacts" data-id="'+next.id+'">Contacts</button>' : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+'<a class="btn btn-sm nr-light" href="#board" data-board="'+next.id+'">'+ic("chat",15)+(asked ? "Answer" : "Open chat")+'</a></span></div></div>';
   }
   // what leaves first comes first: a pool cancelled for tomorrow doesn't push down the ride that leaves in an hour
   paintList(box, gone.map(p => ({at:+p.time, key:"x"+p.id, html:cancelledCard(p)})).concat(next || !gone.length ? {at:next ? +next.time : 0, key:next ? next.id : "start", html:html} : []).sort((a, b) => a.at - b.at));

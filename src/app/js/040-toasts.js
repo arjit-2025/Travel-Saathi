@@ -2,11 +2,11 @@
 /* Two places. What the student's own tap did stands at the bottom, near the thumb. News about what others did (v57) comes in under
    the top bar: it can come at any moment, and at the bottom it lay on the very button that was about to be tapped.
    Where the first ones show: at the bottom of the page. Behind an open pop-up box nobody could read them, so then inside that box. In a
-   pool chat they stand above the quick replies and the message box, which can be used at once. */
+   pool chat they stand above the message box and its quick replies, which can be used at once. */
 function placeToasts(){
   const box = $("#toasts"), home = $("#dlg").open ? $("#dlg") : $("#dlgSignin").open ? $("#dlgSignin") : document.body;
   if (box.parentNode !== home) home.appendChild(box);
-  const chat = home === document.body && state.view === "board" ? $("#boardTabBody .quick") : null, top = chat ? chat.getBoundingClientRect().top : 0;
+  const chat = home === document.body && state.view === "board" && $("#composer") ? $("#chatFoot") : null, top = chat ? chat.getBoundingClientRect().top : 0;
   box.style.bottom = (top > 160 ? Math.max(0, window.innerHeight - top + 18 - parseFloat(getComputedStyle(box).paddingBottom)) : 0) + "px";
   return box;
 }

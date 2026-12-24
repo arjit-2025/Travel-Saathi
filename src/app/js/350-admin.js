@@ -3,7 +3,7 @@
    admin list (update 15); anyone else gets "This page is for the site owner". The demo shows made-up examples.
    Never shown here: pool chats, phone numbers and emergency contacts. A student's email only on "Copy email". */
 const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
-const DB_NEWEST = 19;   // the newest database update
+const DB_NEWEST = 20;   // the newest database update
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
@@ -170,12 +170,13 @@ function admFill(parts){
         : '<p class="adm-wait">No pools in the last 30 days yet.</p>';
       const H = O.health || {}, today = new Date(); today.setHours(0, 0, 0, 0);
       const clean = H.cleanupAt ? new Date(H.cleanupAt) : null, cleanOk = clean && Date.now() - clean.getTime() < 26*3600000;
-      const oldMail = !!LIVE.features && LIVE.features.cancelEmails === false;   // update 19 is there, the email function that goes with it isn't
+      const old = name => !!LIVE.features && LIVE.features[name] === false, oldMail = old("moveEmails"), oldPush = old("chatPush");   // update 20 is there, the function that goes with it isn't
       const bad = [], row = (ok, title, text) => { if (!ok) bad.push(title); return '<li><span class="adm-dot '+(ok ? "ok" : "warn")+'"></span><div><b>'+title+'</b><small>'+text+'</small></div></li>'; };
       $("#admHealthList").innerHTML = '<ul class="adm-health">'+
         row(!H.emailsFailed && !oldMail, "Emails", (H.emailsToday || 0)+" sent today, "+(H.emailsFailed ? H.emailsFailed+" failed. They’re tried again 3 times." : "none failed.")+
-          (oldMail ? " Riders get no email yet when a host cancels: put the newest send-emails.ts into Supabase, Edge Functions." : ""))+
-        row(!H.pushFailed, "Phone notifications", (H.pushToday || 0)+" sent today"+(H.pushFailed ? ", "+H.pushFailed+" failed" : "")+". "+(H.devices || 0)+" phones have them on.")+
+          (oldMail ? " Riders get no email yet when a host changes the time: put the newest send-emails.ts into Supabase, Edge Functions." : ""))+
+        row(!H.pushFailed && !oldPush, "Phone notifications", (H.pushToday || 0)+" sent today"+(H.pushFailed ? ", "+H.pushFailed+" failed" : "")+". "+(H.devices || 0)+" phones have them on."+
+          (oldPush ? " Messages don’t ring yet: put the newest send-push.ts into Supabase, Edge Functions." : ""))+
         row(cleanOk, "Nightly clean-up", clean ? "Last ran "+(clean >= today ? "today" : fmtDay(clean))+" at "+fmt12(clean)+"." : "No record of a run yet.")+
         row((H.unfinished || 0) < 10, "Unfinished sign-ups", (H.unfinished || 0)+" in the last 7 days. They’re deleted after "+timing("unfinishedSignupDays")+" days"+((H.unfinished || 0) >= 10 ? "; this many can mean bots." : "."))+
         row((H.version || 0) >= DB_NEWEST, "Database", "Update "+(H.version || "?")+((H.version || 0) >= DB_NEWEST ? ", every feature on." : ": run update "+DB_NEWEST+" in Supabase."))+

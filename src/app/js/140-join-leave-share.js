@@ -57,7 +57,7 @@ function doJoin(p, ticket, btn){
   const share = shareChosen("joinShare");
   if (LIVE.on){ liveJoin(p, ticket, btn, share); return; }
   closeDialog();
-  p.members.push("me"); p.shareMe = share;
+  p.members.push("me"); p.shareMe = share; p.okAt.me = p.time;
   p.messages.push({type:"sys", text:me.name+" joined the pool.", at:new Date()});
   const full = free(p)===0;
   if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); notify("Your pool to "+ends(p)[1].name+" is full. Book the cab together.", "board", p.id); }
@@ -66,13 +66,14 @@ function doJoin(p, ticket, btn){
   if (full) setTimeout(() => celebrateFull(p), 250);
   toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
   const host = p.host;
-  if (host !== "me") replyLater(p, host, "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600);
+  if (host !== "me"){ replyLater(p, host, "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600); simulateMove(p); }
 }
 function leavePool(p){
   const hosting = p.host==="me", others = p.members.length > 1, told = hosting ? cancelReason(p) : "";   // told: said already, and then the cancelling didn't go through (sayWhy, 460)
   const ticket = openDialog(hosting?"Cancel this pool?":"Leave this pool?",
     '<p>'+(!hosting ? "Your seat opens up for someone else, and you’ll leave the group chat." : others ? "Your co-riders are told at once, and see which other pools go their way." : "Nobody has joined yet, so nobody is left waiting.")+'</p>'+
     (hosting && others ? '<div class="field"><label class="flabel" for="leaveWhy">'+(told ? "Why (your riders can already read this)" : "Tell them why (optional)")+'</label><input class="inp" id="leaveWhy" maxlength="140" autocomplete="off" value="'+esc(told)+'" placeholder="e.g. my train was cancelled"></div>' : '')+
+    (canMove(p) && p.moves.length < timing("maxTimeChanges") ? '<p class="hint" style="margin:0">Only the time doesn’t work any more? <button class="link-btn" type="button" data-act="move" data-id="'+p.id+'">Change the time</button></p>' : '')+
     // once out of the pool, its chat and Safety centre are gone too (v55)
     (others ? '<p class="hint" style="margin:0">Trouble with someone? <button class="link-btn" type="button" id="leaveReport">Report or block them first</button></p>' : '')+'<p class="error" role="alert" hidden></p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
     body => { const rp = $("#leaveReport", body); if (rp) rp.addEventListener("click", () => openSafety(p));
@@ -82,7 +83,7 @@ function leavePool(p){
       closeDialog();
       if (hosting){ if (why) p.messages.push({type:"msg", from:"me", text:CANCEL_WORDS+why, at:new Date()}); p.cancelled = true; toast("Pool cancelled."); }
       else { p.members = p.members.filter(m=>m!=="me"); p.messages.push({type:"sys", text:me.name+" left the pool. A seat is open again.", at:new Date()}); toast("You left the pool."); }
-      if (state.boardPool===p.id) state.boardPool = null;
+      noticesOver(p); if (state.boardPool===p.id) state.boardPool = null;
       renderTop(); renderView();
     }); });
 }

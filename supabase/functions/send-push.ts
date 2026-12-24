@@ -1,13 +1,17 @@
-// Supabase Edge Function: send-push   (Travel Saathi, update 10)
+// Supabase Edge Function: send-push   (Travel Saathi, version 2, for database update 20)
 //
 // Sends phone notifications (Web Push) for new Travel Saathi notifications:
-// someone joined or left your pool, a pool was cancelled, a new fare plan,
-// a pool matching your alert, and "Send a test" from Profile.
+// someone joined or left your pool, a pool was cancelled or moved to another
+// time, a new fare plan, a pool matching your alert, your ride in two hours,
+// and "Send a test" from Profile. And for new messages in a student's pools:
+// one notification for each pool, with what they haven't read yet.
 //
 // The database wakes this function the moment a notice is added for someone
 // who turned notifications on (and a backup timer retries every minute).
 // The database decides what to send and marks it as sent; this function
 // reports back failures, so temporary ones are tried again (update 11).
+// A message is told four seconds after it was written, so the function waits
+// that long and asks again: a co-rider with the chat open has read it by then.
 //
 // Setup (Supabase dashboard, no command line needed):
 //   - Name the function exactly: send-push
@@ -39,8 +43,16 @@ const db = createClient(
 
 type VapidKeys = { publicKey: string; privateJwk: JsonWebKey };
 type Sub = { endpoint: string; p256dh: string; auth: string };
-type Item = { id: number; kind: string; body: string; pool: string | null; subs: Sub[] };
+type Item = { id: number; kind: string; body: string; pool: string | null; at?: string; departs?: string | null; subs: Sub[] };
+// What someone hasn't read in one pool's chat: the newest five lines first, and how many more there are.
+type Chat = { user: string; pool: string; to: string; departs: string; at: string; lines: { by: string; text: string }[]; more: number; subs: Sub[] };
+type Work = { notices: Item[]; chats: Chat[]; wait: number };
+// What goes to a phone, how long the push service keeps it for a phone that is off (seconds), and which waiting one it replaces.
+type Note = { payload: Record<string, unknown>; ttl: number; topic?: string };
 type TestKeys = { salt: Uint8Array; asPublic: Uint8Array; asPrivate: CryptoKey };
+
+// The database gives chats only to a function that says it knows them.
+const VERSION = 2;
 
 // ---------- bytes ----------
 const te = new TextEncoder();
@@ -147,35 +159,96 @@ const TITLES: Record<string, string> = {
   left: "A co-rider left",
   removed: "Removed from a pool",
   cancelled: "Pool cancelled",
+  moved: "New time for your pool",
+  agreed: "The new time works",
+  reminder: "Your ride is coming up",
   plan: "New fare plan",
   alert: "New pool for your alert",
+  thanks: "Thanks for the ride",
+  report: "New report",
+  account: "About your account",
   test: "Travel Saathi",
 };
 
-function payloadFor(n: Item) {
+// Where a notice without a pool leads.
+const PAGES: Record<string, string> = { removed: "find", thanks: "profile", report: "admin", account: "contact", test: "profile" };
+
+// Of these a phone shows only the newest for each pool.
+const ONE_EACH = ["moved", "reminder", "alert"];
+
+const HOUR = 3600;
+
+// Seconds from now until this many hours after a ride's time, but no less than half an hour and no more than twelve hours.
+function keepUntil(departs: string | null | undefined, hoursAfter: number): number {
+  const left = departs ? (Date.parse(departs) - Date.now()) / 1000 + hoursAfter * HOUR : 12 * HOUR;
+  return Math.round(Math.min(Math.max(left || 0, HOUR / 2), 12 * HOUR));
+}
+
+function noteFor(n: Item): Note {
   return {
-    title: TITLES[n.kind] ?? "Travel Saathi",
-    body: n.body,
-    url: n.pool ? `/app.html#pool=${n.pool}` : "/app.html#explore",
-    tag: "n" + n.id,
+    payload: {
+      title: TITLES[n.kind] ?? "Travel Saathi",
+      body: n.body,
+      url: "/app.html#" + (n.pool ? "pool=" + n.pool : PAGES[n.kind] ?? "explore"),
+      tag: n.pool && ONE_EACH.includes(n.kind) ? n.kind + "-" + n.pool : "n" + n.id,
+      at: Date.parse(n.at ?? "") || undefined,
+    },
+    ttl: n.kind === "reminder" ? keepUntil(n.departs, 0) : 12 * HOUR,
+  };
+}
+
+// "today at 4:30 pm", or with the day: "Fri 25 Dec, 4:30 pm". Never "tomorrow": the phone may show it after midnight.
+function whenWords(iso: string): string {
+  const d = new Date(iso);
+  const words = (o: Intl.DateTimeFormatOptions, at = d) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...o }).format(at);
+  const time = words({ hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, " ").toLowerCase().replace(/^0:/, "12:");
+  const day = (at: Date) => words({ day: "numeric", month: "numeric", year: "numeric" }, at);
+  if (day(d) === day(new Date())) return "today at " + time;
+  return words({ weekday: "short" }) + " " + words({ day: "numeric" }) + " " + words({ month: "short" }).slice(0, 3) + ", " + time;
+}
+
+function shorten(text: string, max: number): string {
+  const letters = [...text];
+  return letters.length > max ? letters.slice(0, max - 1).join("").trimEnd() + "…" : text;
+}
+
+// One notification for each pool, always with everything that is unread: a phone replaces the one it shows. The newest message
+// stands first, because a phone shows only the first line until someone opens the notification.
+function chatNote(c: Chat): Note {
+  const lines = c.lines.map((l, i) => shorten(l.by, 20) + ": " + shorten(l.text, i === 0 ? 200 : 100));
+  let more = c.more;
+  const body = () => lines.concat(more > 0 ? [`+${more} more`] : []).join("\n");
+  while (lines.length > 1 && te.encode(JSON.stringify(body())).length > 3200) { lines.pop(); more++; }  // a push holds 4 KB
+  return {
+    payload: {
+      title: `Your pool to ${c.to}, ${whenWords(c.departs)}`,
+      body: body(),
+      url: `/app.html#pool=${c.pool}`,
+      tag: "chat-" + c.pool,
+      chat: c.pool,
+      at: Date.parse(c.at) || undefined,
+    },
+    ttl: keepUntil(c.departs, 2),
+    topic: c.pool.replace(/-/g, "").slice(0, 32),
   };
 }
 
 // How long to wait for a phone's push service (Google, Apple, Mozilla) before it counts as a temporary failure.
 const PUSH_TIMEOUT_MS = 15000;
 
-async function sendPush(sub: Sub, payload: Record<string, unknown>, keys: VapidKeys): Promise<number> {
+async function sendPush(sub: Sub, note: Note, keys: VapidKeys): Promise<number> {
   const host = new URL(sub.endpoint).hostname;
   if (!sub.endpoint.startsWith("https://") || !PUSH_HOSTS.test(host)) return 400;
-  const body = await encryptPayload(sub.p256dh, sub.auth, te.encode(JSON.stringify(payload)));
+  const body = await encryptPayload(sub.p256dh, sub.auth, te.encode(JSON.stringify(note.payload)));
   const res = await fetch(sub.endpoint, {
     method: "POST",
     headers: {
       Authorization: await vapidHeader(sub.endpoint, keys),
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      TTL: "43200",
+      TTL: String(note.ttl),
       Urgency: "high",
+      ...(note.topic ? { Topic: note.topic } : {}),
     },
     body,
     signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
@@ -211,57 +284,80 @@ Deno.serve(async (req) => {
     return new Response("push keys not ready", { status: 500 });
   }
 
-  // The database checks the secret, marks the notices as sent and returns them.
-  const { data, error } = await db.rpc("push_queue_take", { p_secret: secret });
+  // In rounds: a message that was written a moment ago is due in up to four seconds, and more may come meanwhile. Whatever is
+  // still open after that, the database's timer asks for within a minute.
+  const started = Date.now();
+  let sent = 0;
+  for (let round = 1; round <= 4; round++) {
+    const got = await takeWork(secret);
+    if (got instanceof Response) return round === 1 ? got : new Response(`sent ${sent}`);
+    if (got.notices.length || got.chats.length) sent += await sendAll(got, secret, keys);
+    if (!(got.wait > 0) || Date.now() - started > 9000) break;
+    await new Promise((r) => setTimeout(r, Math.min(got.wait, 6000) + 50));
+  }
+  return new Response(sent ? `sent ${sent}` : "nothing to send");
+});
+
+// The database checks the secret, marks what it hands out as sent and says how long to wait for the next message.
+async function takeWork(secret: string): Promise<Work | Response> {
+  let { data, error } = await db.rpc("push_queue_take", { p_secret: secret, p_version: VERSION });
+  if (error && /could not find|does not exist/i.test(error.message)) {
+    ({ data, error } = await db.rpc("push_queue_take", { p_secret: secret }));  // database without update 20
+  }
   if (error) {
     const bad = /not allowed/.test(error.message);
     return new Response(bad ? "forbidden" : "database error: " + error.message, { status: bad ? 403 : 500 });
   }
-  const items: Item[] = Array.isArray(data) ? data : [];
-  if (items.length === 0) return new Response("nothing to send");
+  if (Array.isArray(data)) return { notices: data, chats: [], wait: 0 };
+  return { notices: data?.notices ?? [], chats: data?.chats ?? [], wait: Number(data?.wait) || 0 };
+}
 
-  const gone: string[] = [];         // the push service says this phone no longer exists
-  const refused: string[] = [];      // this phone failed this time
-  const delivered: string[] = [];    // this phone got it
-  const retry: number[] = [];        // notices no phone got, because of a temporary problem
-  const reached = new Set<number>(); // notices at least one phone got
-  let sent = 0;
-  try {
-    await Promise.all(items.map(async (n) => {
-      let anyOk = false;
-      let anyTemporary = false;
-      await Promise.all((n.subs ?? []).map(async (s) => {
-        try {
-          const status = await sendPush(s, payloadFor(n), keys);
-          if (status >= 200 && status < 300) { sent++; anyOk = true; delivered.push(s.endpoint); }
-          else if (status === 404 || status === 410) gone.push(s.endpoint);
-          else { refused.push(s.endpoint); if (status === 429 || status >= 500) anyTemporary = true; }
-        } catch (e) {
-          refused.push(s.endpoint);
-          anyTemporary = true;
-          console.error("push error", String(e));
-        }
-      }));
-      if (anyOk) reached.add(n.id);
-      else if (anyTemporary) retry.push(n.id);
+// Sends one round and tells the database what didn't arrive. Returns how many phones got something.
+async function sendAll(work: Work, secret: string, keys: VapidKeys): Promise<number> {
+  const gone: string[] = [];       // the push service says this phone no longer exists
+  const refused: string[] = [];    // this phone failed this time
+  const delivered: string[] = [];  // this phone got it
+  const jobs = [
+    ...work.notices.map((n) => ({ make: () => noteFor(n), subs: n.subs, notice: n.id, chat: null, reached: false, again: false })),
+    ...work.chats.map((c) => ({ make: () => chatNote(c), subs: c.subs, notice: 0, chat: { user: c.user, pool: c.pool }, reached: false, again: false })),
+  ];
+  await Promise.all(jobs.map(async (job) => {
+    let note: Note;
+    try {
+      note = job.make();
+    } catch (e) {
+      console.error("could not write a notification:", String(e));
+      return;
+    }
+    await Promise.all((job.subs ?? []).map(async (s) => {
+      try {
+        const status = await sendPush(s, note, keys);
+        if (status >= 200 && status < 300) { job.reached = true; delivered.push(s.endpoint); }
+        else if (status === 404 || status === 410) gone.push(s.endpoint);
+        else { refused.push(s.endpoint); if (status === 429 || status >= 500) job.again = true; }
+      } catch (e) {
+        refused.push(s.endpoint);
+        job.again = true;
+        console.error("push error", String(e));
+      }
     }));
-  } catch (e) {
-    // Something unexpected: every notice no phone got yet is tried again later.
-    console.error("unexpected error, trying the rest again later:", String(e));
-    for (const n of items) if (!reached.has(n.id) && !retry.includes(n.id)) retry.push(n.id);
-  }
+  }));
 
-  if (retry.length || gone.length || refused.length || delivered.length) {
-    const rep = await db.rpc("push_report", { p_secret: secret, p_retry: retry, p_gone: gone, p_failed: refused, p_ok: delivered });
+  // what no phone got, because of a temporary problem
+  const retry = jobs.filter((j) => j.notice && j.again && !j.reached).map((j) => j.notice);
+  const chats = jobs.filter((j) => j.chat && j.again && !j.reached).map((j) => j.chat);
+  if (retry.length || chats.length || gone.length || refused.length || delivered.length) {
+    const report = { p_secret: secret, p_retry: retry, p_gone: gone, p_failed: refused, p_ok: delivered };
+    const rep = await db.rpc("push_report", chats.length ? { ...report, p_chats: chats } : report);
     if (rep.error) {
       // database without update 11: at least forget the phones that no longer exist
       console.error("push_report:", rep.error.message);
       if (gone.length) await db.rpc("push_forget", { p_secret: secret, p_endpoints: gone });
     }
   }
-  console.log(`sent ${sent} push notification(s)` +
-    (retry.length ? `, ${retry.length} will be tried again` : "") +
+  console.log(`sent ${delivered.length} push notification(s), ${work.chats.length} of them about messages` +
+    (retry.length + chats.length ? `, ${retry.length + chats.length} will be tried again` : "") +
     (gone.length ? `, removed ${gone.length} old device(s)` : "") +
     (refused.length ? `, ${refused.length} refused` : ""));
-  return new Response(`sent ${sent}`);
-});
+  return delivered.length;
+}

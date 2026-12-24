@@ -72,14 +72,14 @@ async function liveLoadProfile(uid, email){
 async function liveFetchProfile(uid, email){
   const both = await Promise.all([
     LIVE.sb.from("profiles").select("name,campus").eq("id", uid).maybeSingle(),
-    LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins").eq("id", uid).maybeSingle()
+    LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins,push_messages").eq("id", uid).maybeSingle()
   ]), a = both[0], b = both[1];
   if (a.error) throw a.error;
   if (!a.data) return null;
   if (b.error) throw b.error;   // half a profile (gender "other", no number) could be saved back over the real one
   const pp = b.data || {};
   return {name:a.data.name, campus:a.data.campus, email:pp.email || email || "", gender:pp.gender || "other", phone:pp.phone || "",
-    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
+    emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false, chats:pp.push_messages !== false};
 }
 async function liveCreateProfile(name, campus, gender, phone){
   const form = $("#siProfileForm"), er = $("#siNameErr");

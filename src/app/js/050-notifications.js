@@ -43,16 +43,29 @@ function noticesRead(list){
   list.forEach(n => { n.read = true; if (n.kind === "chat") BELL.seen[n.pool] = +n.at; });
   if (ids.length && LIVE.on) LIVE.sb.from("notifications").update({read:true}).in("id", ids).then(() => {}, () => {});
 }
-/* Does the page already show what this notice says? Then it isn't said a second time, on top of it (v57). A cancelled pool: its card
-   is in sight (235). Someone joined: that pool is open. A fare plan: it's the tab in front. */
+/* Settled before anyone opened the bell (v58): the question about a new time is answered (kind: "moved"), or the pool is left, cancelled
+   or hidden (no kind: whatever is about it). It doesn't count as new any more, and the phone needn't show it either. */
+function noticesOver(p, kind){
+  noticesRead(state.notifs.filter(n => n.pool === p.id && !n.read && (!kind || n.kind === kind))); ringsOver(p, kind);
+}
+/* Does the page already show what this notice says? Then it isn't said a second time, on top of it (v57). A cancelled pool or another
+   time: its card is in sight (235, 237). A ride that comes up: so is its ticket on Home. Someone joined: that pool is open. A fare
+   plan: it's the tab in front. Anything: the bell's list is open. */
 function onScreen(n){
-  if (n.kind === "cancelled") return $$(".ride.gone").some(el => { const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < window.innerHeight - 160; });
+  if (!$("#bellMenu").hidden) return true;
+  const card = {cancelled:".ride.gone", moved:'[data-moved="'+n.pool+'"]', reminder:'.next-ride [data-board="'+n.pool+'"]'}[n.kind];
+  if (card && $$(card).some(el => { const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < window.innerHeight - 160; })) return true;
   if (state.view !== "board" || !n.pool || (currentBoardPool() || {}).id !== n.pool) return false;
-  return n.kind === "joined" || n.kind === "plan" && boardTab() === "split";
+  return n.kind === "joined" || n.kind === "reminder" || n.kind === "plan" && boardTab() === "split";
 }
 /* The same in one line, for under the top bar; the bell has the whole sentence with the way and the time. The database writes
    "Dev P. joined your pool <from> → <to> (Thu 24 Dec, 06:38 PM)." Only a pool that can't be opened any more says where it went. */
+const SHORT = [   // update 20
+  [/^(.+?) moved the pool .+ to (\d+:\d\d [ap]m) \((.+?)\)\. It was \d+:\d\d [ap]m( \()?/, m => m[1]+" moved your pool to "+m[2]+(m[4] ? ", "+m[3] : "")+"."],
+  [/^(.+?) in your pool .+ is fine with the new time\.$/, m => m[1]+(m[1] === "Everyone" ? " in your pool" : "")+" is fine with the new time."],
+  [/^(Your pool to .+ leaves at \d+:\d\d [ap]m) from /, m => m[1]+"."]];
 function shortNotice(n){
+  for (const s of SHORT){ const said = s[0].exec(n.text); if (said) return s[1](said); }
   const m = /^.*?( joined your pool| left your pool| proposed a fare plan|New pool for your alert| the pool\b)/.exec(n.text), to = / → (.+) \([^()]*\)/.exec(n.text);
   return !m ? n.text : m[0] + (m[1] === " the pool" && to ? " to "+to[1] : "") + ".";
 }
@@ -71,7 +84,7 @@ function openNotice(n){
   else if (n.kind === "report"){ ADM.rtab = "new"; ADM.goTo = "admReports"; go("admin"); }   // only the site owner gets these (update 19)
   else if (n.view) go(n.view);
 }
-const BELL_ICONS = {report:"flag", thanks:"heart", chat:"chat", joined:"users", left:"users", plan:"calc", cancelled:"alert", removed:"alert", account:"alert"};
+const BELL_ICONS = {moved:"clock", reminder:"clock", agreed:"check", report:"flag", thanks:"heart", chat:"chat", joined:"users", left:"users", plan:"calc", cancelled:"alert", removed:"alert", account:"alert"};
 function renderBell(){
   const items = bellItems(), unread = items.filter(n=>!n.read).length;
   paintTitle(unread);
@@ -86,7 +99,7 @@ function renderBell(){
 $("#bellBtn").addEventListener("click", function(e){
   e.stopPropagation();
   const menu = $("#bellMenu"); menu.hidden = !menu.hidden; this.setAttribute("aria-expanded", String(!menu.hidden));
-  if (menu.hidden) BELL.fresh.clear(); else { bellSeen(); menu.scrollTop = 0; }
+  if (menu.hidden) BELL.fresh.clear(); else { bellSeen(); menu.scrollTop = 0; $("#news").textContent = ""; }   // the list says it, so the line under the top bar goes
   renderBell();
 });
 function closeBell(){ $("#bellMenu").hidden = true; $("#bellBtn").setAttribute("aria-expanded", "false"); BELL.fresh.clear(); }

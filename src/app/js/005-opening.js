@@ -41,7 +41,7 @@ const OPENING = (function(){
   root.classList.add("booting");   // until the start-up is over (490-live-startup); the checks wait for it to go
   if (kept("ts-look") === "blush") root.setAttribute("data-look", "blush");                               // 345-look
   if (/^(light|dark)$/.test(kept("ts-theme") || "")) root.setAttribute("data-theme", kept("ts-theme"));   // 340-theme
-  if (!/^(#explore|#pool=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
+  if (!/^(#explore|#(pool|chat)=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
   const live = LIVE_FALLBACK === "error", saved = live && !kept("ts-leaving") && savedSignIn();
   // on a slow line a visitor's page goes first: the pools need neither the font nor the library, which would take half of the line
   const pageFirst = !saved && slowLine();

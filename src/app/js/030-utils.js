@@ -10,10 +10,11 @@ function isLeft(p){ return p.time.getTime() < Date.now(); }
 /* The one place that says what state a pool is in. */
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
 /* A feature from a database update the owner hasn't run yet is used only once db_features() reports its flag.
-   Once the owner has run that update, remove the check and any fallback (CLAUDE.md): nothing uses it at the moment. */
+   Once the owner has run that update, remove the check and any fallback (CLAUDE.md). hasFeature(): the same, and true in the demo. */
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
+function hasFeature(name){ return !LIVE.on || featureKnown(name); }
 /* Every time limit the app uses comes from the database (app_settings) when it can; these are the same numbers as a fallback. */
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3, maxTimeChanges:3, timeNoticeHours:2};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }
@@ -42,13 +43,12 @@ function formOk(form){ $$(".field-error", form).forEach(er => fieldOk(document.g
 function tabKeep(k, v){ try { if (v) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k); } catch(e){} }
 function tabKept(k){ try { return JSON.parse(sessionStorage.getItem(k)) || null; } catch(e){ return null; } }
 /* A number of its own for a pool or a message (update 19): the database takes each only once, whoever sent it a second time, the
-   student, the app or the browser by itself. {} while the database doesn't know them yet. */
+   student, the app or the browser by itself. */
 function newRef(){
   if (crypto.randomUUID) return crypto.randomUUID();
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => (x + 256).toString(16).slice(1)).join("");   // older phones
   return hex.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, "$1-$2-4$3-a$4-$5");
 }
-function withRef(ref){ return featureKnown("refs") ? {ref:ref} : {}; }
 /* A fault in our own code mustn't look like a lost connection, or leave a button waiting. */
 function safely(f){ try { return f(); } catch(e){ console.error(e); } }
 /* "in 25 min", for a pool that leaves within an hour and a half; "" for all others. */
@@ -71,6 +71,8 @@ function commas(n){ return String(Math.round(n)).replace(/(\d)(?=(\d\d)+\d$)/g, 
 function mapsUrl(a, b){ const pt = x => encodeURIComponent((+x.lat).toFixed(6)+","+(+x.lng).toFixed(6)); return "https://www.google.com/maps/dir/?api=1&origin="+pt(a)+"&destination="+pt(b)+"&travelmode=driving"; }
 function ago(d){ const m = Math.round((Date.now()-d.getTime())/MIN); if (m<1) return "just now"; if (m<60) return m+" min ago"; const h=Math.round(m/60); if (h<24) return h+" h ago"; if (h<48) return "yesterday"; return Math.round(h/24)+" days ago"; }
 function rupees(n){ return "₹"+commas(n); }
+/* "Riya", "Riya and Dev", "Riya, Dev and Noor" */
+function listed(names){ return names.length > 1 ? names.slice(0, -1).join(", ")+" and "+names[names.length - 1] : names[0] || ""; }
 function isoDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function findPool(id){ return pools.find(p => p.id===id) || null; }
 function isMember(p){ return !!me && p.members.indexOf("me")>=0; }

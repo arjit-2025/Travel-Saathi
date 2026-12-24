@@ -50,7 +50,7 @@ function renderBoardView(){
   if (!p){ paint(body, emptyState("No pools to coordinate yet","Join a pool or start one, and its private chat appears here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a><a class="btn btn-ghost btn-sm" href="#start">Start a pool</a>')); return; }
   paint(body, BOARD_FRAME);
   const tab = boardTab(), mine = chatPools().sort((a,b)=>a.time-b.time), name = x => esc((x.cancelled ? "Cancelled: " : "")+fmtDay(x.time)+", "+fmt12(x.time)+" to "+ends(x)[1].name);
-  if (chatOnScreen(p)){ p.unread = 0; markRead(p); }
+  if (chatOnScreen(p)){ p.unread = 0; markRead(p); ringsOver(p); }
   // when and where to come first: on a phone the end of a long line is cut off
   paint($("#sbBar"), (mine.length > 1 ? '<label class="sr" for="poolSel">Pool</label><select class="inp pool-select" id="poolSel">'+mine.map(x => '<option value="'+x.id+'">'+name(x)+'</option>').join("")+'</select>'
       : '<p class="pool-now">'+name(p)+esc(", from "+ends(p)[0].name)+'</p>')+
@@ -81,6 +81,7 @@ function tripHTML(p){
     '<div><p class="flabel">Crew members ('+(p.members.length-1)+' joined)</p><ul class="crew-list">'+crew+'</ul></div>'+
     '<div class="fare-box"><div><small>Estimated total fare</small><b>'+(p.fare?rupees(p.fare):"Not set")+'</b></div><button class="btn btn-ghost btn-sm" type="button" data-act="split" data-id="'+p.id+'">Fare plan</button></div>'+
     '<div class="eco-box">'+ic("leaf",22)+'<div><b>'+kg(co2Now(p))+' of CO₂ avoided</b><small>'+(f>0?'Rises to '+kg(co2Full(p))+' when the pool fills. ':'Compared with everyone taking their own cab. ')+'<button class="link-btn" type="button" data-act="co2info">How we estimate</button></small></div></div>'+
+    moveButton(p, ic("clock",16)+"Change the time", "btn-ghost btn-block")+
     (isDeparted(p) ? '' : '<button class="btn btn-danger btn-block" type="button" data-act="leave" data-id="'+p.id+'">'+(p.host==="me" ? "Cancel this pool" : "Leave this pool")+'</button>');
 }
 
@@ -117,6 +118,7 @@ function chatItems(p){
   const shut = chatOpen(p) ? "" : "Not sent: this "+(p.cancelled ? "pool was cancelled" : "chat is closed"), later = o => !shut && goesLater(o);
   waiting.forEach(o => add(o.key, o.at, bubble({from:"me", text:o.text}, "me out"+(o.state === "sent" ? "" : later(o) ? " later" : " "+o.state),
     o.state === "failed" ? shut || '<button class="link-btn" type="button" data-resend="'+o.key+'">'+(later(o) ? "Goes out once you’re online. Try now" : "Not sent. Tap to try again")+'</button>' : o.state === "sent" ? "You, "+fmt12(o.at) : "Sending…")));
+  const moved = movedCard(p); if (moved) items.push({key:"moved", html:moved});   // another time (237): the question stays last until it's answered
   if (p.members.length === 1 && !isDeparted(p)) items.push({key:"alone", html:'<div class="chat-alone"><b>Nobody has joined yet</b><p>Share the pool in your hostel or class group. You’ll get a notification when someone joins.</p><button class="btn btn-primary btn-sm" type="button" data-act="share" data-id="'+p.id+'">'+ic("share",15)+'Share this pool</button></div>'});
   if (state.typing && state.typing.pool === p.id) items.push({key:"typing", html:'<div class="typing">'+avatar(state.typing.from,"sm")+'<span class="dots" role="img" aria-label="'+esc(nm(state.typing.from))+' is typing"><i></i><i></i><i></i></span></div>'});
   return items;

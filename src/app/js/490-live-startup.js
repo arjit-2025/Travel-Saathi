@@ -90,7 +90,7 @@ async function askFeatures(early){
 function boardHere(){
   if (LIVE.mode === "down" || LIVE.mode === "stale") toast("Back online.");
   OPENING.saved = LIVE.blank = false; setMode("live"); checkNewlyFull();
-  renderTop(); renderView(); openSharedPool();
+  renderTop(); renderView(); openSharedPool(true);
 }
 function startDone(){
   document.documentElement.classList.remove("booting");

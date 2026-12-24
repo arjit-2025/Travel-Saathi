@@ -60,7 +60,7 @@ if (/^www\./.test(location.hostname) && !savedSignIn()) location.replace(locatio
 root.classList.add("booting");   // until the start-up is over (490-live-startup); the checks wait for it to go
 if (kept("ts-look") === "blush") root.setAttribute("data-look", "blush");                               // 345-look
 if (/^(light|dark)$/.test(kept("ts-theme") || "")) root.setAttribute("data-theme", kept("ts-theme"));   // 340-theme
-if (!/^(#explore|#pool=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
+if (!/^(#explore|#(pool|chat)=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
 const live = LIVE_FALLBACK === "error", saved = live && !kept("ts-leaving") && savedSignIn();
 const pageFirst = !saved && slowLine();
 const inTurn = ask => pageFirst ? new Promise(go => document.addEventListener("DOMContentLoaded", go)).then(ask) : ask();
@@ -665,7 +665,7 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .msg.later .link-btn{color:var(--ink-2);font-size:.86rem;padding:8px 0}
 .msg.failed .bubble{background:var(--red-tint);border-color:var(--red);color:var(--red-ink)}
 .msg.failed .link-btn{color:var(--red-ink);font-size:.86rem;padding:8px 0}
-.sys{align-self:center;text-align:center;font-size:.82rem;font-weight:500;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:999px;animation:msgIn .24s ease-out;max-width:92%}
+.sys{align-self:center;text-align:center;text-wrap:balance;font-size:.82rem;font-weight:500;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:999px;animation:msgIn .24s ease-out;max-width:92%}
 .sys small{display:block;font-weight:400;color:var(--ink-3);font-size:.76rem}
 .sys.big{background:var(--green-tint);border-color:transparent;color:var(--green-ink);font-weight:600}
 .sys.big small{color:inherit}
@@ -739,6 +739,26 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .thx-me small{display:block;color:var(--ink-2);font-size:.86rem;line-height:1.4}
 .thx-me > span{width:42px;height:42px;flex:none;border-radius:12px;background:var(--brand-tint);color:var(--brand-ink);display:grid;place-items:center;border:2px solid var(--edge)}
 .thx-host{display:flex;align-items:center;gap:6px;color:var(--green-ink);font-weight:700}
+.moved{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:2px solid var(--edge);border-radius:var(--r);padding:14px 16px}
+.moved > b{font-size:1.06rem;font-weight:700;line-height:1.3;text-wrap:balance}
+.moved p{margin:0;color:var(--ink-2);font-size:.94rem}
+.moved-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.moved-btns .btn{flex:1 1 170px}
+.chat-body .moved{flex:none;align-self:center;width:100%;max-width:440px;margin:6px 0;box-shadow:4px 4px 0 var(--hard);animation:msgIn .24s ease-out}
+@media (max-height:760px){.chat-body .moved{padding:10px 14px;margin:0}.chat-body .moved-btns{margin-top:8px}.chat-body .moved-btns .btn{flex:1 1 auto;padding-inline:10px}}
+@media (max-height:760px) and (max-width:379px){.chat-body .moved-btns .rest{display:none}}
+@media (max-height:640px){#boardTabBody:has(.moved) .quick{display:none}}
+.ride .moved{background:var(--yellow-tint);border-color:color-mix(in srgb,var(--yellow) 60%,transparent)}
+.return-line.moved-wait{flex-wrap:nowrap}
+.moved-wait span{min-width:0;text-align:left}
+.nr-moved{font-size:.92rem;font-weight:550}
+.move-now{margin:0 0 12px}
+.move-now b{color:var(--ink)}
+#moveForm .field{margin-bottom:6px}
+#moveForm .link-btn{min-height:40px;margin-bottom:6px}
+#moveForm .join-warn{margin-top:4px}
+@media (max-width:520px){#moveForm .dlg-foot .btn{flex:1 1 100%}}   /* one below the other from the start: the box doesn't grow with the button's words */
+@media (max-width:620px){.ride-actions.hosting .btn:not(.btn-primary){flex:1 1 40%}}
 .profile-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:920px){.profile-layout{grid-template-columns:1fr}}
 .pf-top{display:flex;gap:14px;align-items:center}
@@ -1538,7 +1558,7 @@ const now0 = Date.now();
 function inMin(m){ return roundUp10(now0 + m*MIN); }
 let seq = 0;
 function mk(p){
-const base = {id:"p"+(++seq), members:[p.host], bags:"one", fare:null, note:"", women:false, arrival:"", code:"", stops:[], messages:[], unread:0, shareMe:false, split:null, cancelled:false};
+const base = {id:"p"+(++seq), members:[p.host], bags:"one", fare:null, note:"", women:false, arrival:"", code:"", stops:[], messages:[], unread:0, shareMe:false, split:null, cancelled:false, moves:[], okAt:{}};
 Object.keys(p).forEach(function(k){ base[k] = p[k]; });
 if (!base.from){ const e = legacyEnds(base.dir, base.campus, base.hub); base.from = e[0]; base.to = e[1]; }
 if (!base.messages.length) base.messages.push({type:"sys", text:nm(base.host)+" started the pool.", at:new Date(base.time.getTime() - 26*3600000 > Date.now() ? Date.now()-3600000 : Math.min(Date.now()-3600000, base.time.getTime()-3600000))});
@@ -1583,7 +1603,8 @@ function free(p){ return cap(p) - p.members.length; }
 function isLeft(p){ return p.time.getTime() < Date.now(); }
 function poolStatus(p){ return p.cancelled ? "cancelled" : isLeft(p) ? "departed" : free(p) === 0 ? "full" : "open"; }
 function featureKnown(name){ return !!(LIVE.features && LIVE.features[name] === true); }
-const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3};
+function hasFeature(name){ return !LIVE.on || featureKnown(name); }
+const TIMING_DEFAULTS = {chatGraceHours:6, boardDays:7, cleanupDays:30, reportKeepDays:365, unfinishedSignupDays:7, maxAlerts:10, matchKm:3, maxTimeChanges:3, timeNoticeHours:2};
 function timing(k){ const s = LIVE.features && LIVE.features.settings; const v = s ? +s[k] : NaN; return v > 0 ? v : TIMING_DEFAULTS[k]; }
 function chatGrace(){ return timing("chatGraceHours") * 3600000; }
 function chatOpen(p){ return !p.cancelled && p.time.getTime() > Date.now() - chatGrace(); }
@@ -1609,7 +1630,6 @@ if (crypto.randomUUID) return crypto.randomUUID();
 const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => (x + 256).toString(16).slice(1)).join("");   // older phones
 return hex.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, "$1-$2-4$3-a$4-$5");
 }
-function withRef(ref){ return featureKnown("refs") ? {ref:ref} : {}; }
 function safely(f){ try { return f(); } catch(e){ console.error(e); } }
 function leavesIn(p){ const m = Math.ceil((p.time - Date.now())/MIN); return m > 0 && m <= 90 ? "in "+m+" min" : ""; }
 function ends(p){ return [p.from, p.to]; }
@@ -1626,6 +1646,7 @@ function commas(n){ return String(Math.round(n)).replace(/(\d)(?=(\d\d)+\d$)/g, 
 function mapsUrl(a, b){ const pt = x => encodeURIComponent((+x.lat).toFixed(6)+","+(+x.lng).toFixed(6)); return "https://www.google.com/maps/dir/?api=1&origin="+pt(a)+"&destination="+pt(b)+"&travelmode=driving"; }
 function ago(d){ const m = Math.round((Date.now()-d.getTime())/MIN); if (m<1) return "just now"; if (m<60) return m+" min ago"; const h=Math.round(m/60); if (h<24) return h+" h ago"; if (h<48) return "yesterday"; return Math.round(h/24)+" days ago"; }
 function rupees(n){ return "₹"+commas(n); }
+function listed(names){ return names.length > 1 ? names.slice(0, -1).join(", ")+" and "+names[names.length - 1] : names[0] || ""; }
 function isoDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function findPool(id){ return pools.find(p => p.id===id) || null; }
 function isMember(p){ return !!me && p.members.indexOf("me")>=0; }
@@ -1706,7 +1727,7 @@ requestAnimationFrame(step);
 function placeToasts(){
 const box = $("#toasts"), home = $("#dlg").open ? $("#dlg") : $("#dlgSignin").open ? $("#dlgSignin") : document.body;
 if (box.parentNode !== home) home.appendChild(box);
-const chat = home === document.body && state.view === "board" ? $("#boardTabBody .quick") : null, top = chat ? chat.getBoundingClientRect().top : 0;
+const chat = home === document.body && state.view === "board" && $("#composer") ? $("#chatFoot") : null, top = chat ? chat.getBoundingClientRect().top : 0;
 box.style.bottom = (top > 160 ? Math.max(0, window.innerHeight - top + 18 - parseFloat(getComputedStyle(box).paddingBottom)) : 0) + "px";
 return box;
 }
@@ -1777,12 +1798,22 @@ const ids = list.filter(n => n.id && n.kind !== "chat").map(n => n.id);
 list.forEach(n => { n.read = true; if (n.kind === "chat") BELL.seen[n.pool] = +n.at; });
 if (ids.length && LIVE.on) LIVE.sb.from("notifications").update({read:true}).in("id", ids).then(() => {}, () => {});
 }
-function onScreen(n){
-if (n.kind === "cancelled") return $$(".ride.gone").some(el => { const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < window.innerHeight - 160; });
-if (state.view !== "board" || !n.pool || (currentBoardPool() || {}).id !== n.pool) return false;
-return n.kind === "joined" || n.kind === "plan" && boardTab() === "split";
+function noticesOver(p, kind){
+noticesRead(state.notifs.filter(n => n.pool === p.id && !n.read && (!kind || n.kind === kind))); ringsOver(p, kind);
 }
+function onScreen(n){
+if (!$("#bellMenu").hidden) return true;
+const card = {cancelled:".ride.gone", moved:'[data-moved="'+n.pool+'"]', reminder:'.next-ride [data-board="'+n.pool+'"]'}[n.kind];
+if (card && $$(card).some(el => { const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < window.innerHeight - 160; })) return true;
+if (state.view !== "board" || !n.pool || (currentBoardPool() || {}).id !== n.pool) return false;
+return n.kind === "joined" || n.kind === "reminder" || n.kind === "plan" && boardTab() === "split";
+}
+const SHORT = [   // update 20
+[/^(.+?) moved the pool .+ to (\d+:\d\d [ap]m) \((.+?)\)\. It was \d+:\d\d [ap]m( \()?/, m => m[1]+" moved your pool to "+m[2]+(m[4] ? ", "+m[3] : "")+"."],
+[/^(.+?) in your pool .+ is fine with the new time\.$/, m => m[1]+(m[1] === "Everyone" ? " in your pool" : "")+" is fine with the new time."],
+[/^(Your pool to .+ leaves at \d+:\d\d [ap]m) from /, m => m[1]+"."]];
 function shortNotice(n){
+for (const s of SHORT){ const said = s[0].exec(n.text); if (said) return s[1](said); }
 const m = /^.*?( joined your pool| left your pool| proposed a fare plan|New pool for your alert| the pool\b)/.exec(n.text), to = / → (.+) \([^()]*\)/.exec(n.text);
 return !m ? n.text : m[0] + (m[1] === " the pool" && to ? " to "+to[1] : "") + ".";
 }
@@ -1798,7 +1829,7 @@ else if (n.kind === "removed") go("find");
 else if (n.kind === "report"){ ADM.rtab = "new"; ADM.goTo = "admReports"; go("admin"); }   // only the site owner gets these (update 19)
 else if (n.view) go(n.view);
 }
-const BELL_ICONS = {report:"flag", thanks:"heart", chat:"chat", joined:"users", left:"users", plan:"calc", cancelled:"alert", removed:"alert", account:"alert"};
+const BELL_ICONS = {moved:"clock", reminder:"clock", agreed:"check", report:"flag", thanks:"heart", chat:"chat", joined:"users", left:"users", plan:"calc", cancelled:"alert", removed:"alert", account:"alert"};
 function renderBell(){
 const items = bellItems(), unread = items.filter(n=>!n.read).length;
 paintTitle(unread);
@@ -1813,7 +1844,7 @@ paint(menu, '<h2>Notifications</h2>' + (items.length ? items.map((n,i) =>
 $("#bellBtn").addEventListener("click", function(e){
 e.stopPropagation();
 const menu = $("#bellMenu"); menu.hidden = !menu.hidden; this.setAttribute("aria-expanded", String(!menu.hidden));
-if (menu.hidden) BELL.fresh.clear(); else { bellSeen(); menu.scrollTop = 0; }
+if (menu.hidden) BELL.fresh.clear(); else { bellSeen(); menu.scrollTop = 0; $("#news").textContent = ""; }   // the list says it, so the line under the top bar goes
 renderBell();
 });
 function closeBell(){ $("#bellMenu").hidden = true; $("#bellBtn").setAttribute("aria-expanded", "false"); BELL.fresh.clear(); }
@@ -1859,8 +1890,8 @@ function route(){
 document.documentElement.classList.remove("elsewhere");   // 005-opening: a link to another page than Home
 if (arisPopPool && !(location.hash === "#board" && state.boardPool === arisPopPool)) closeArisPop();
 if (wrapState) closeWrap(true);
-const v = location.hash.slice(1), m = /^pool=([A-Za-z0-9_-]{1,64})$/.exec(v);
-if (m){ sharedPool = m[1]; show("explore"); openSharedPool(); return; }
+const v = location.hash.slice(1), m = /^(pool|chat)=([A-Za-z0-9_-]{1,64})$/.exec(v);
+if (m){ closeDialog(); sharedPool = m[2]; Object.assign(LINK, {chat:m[1] === "chat", looked:false}); show("explore"); openSharedPool(); return; }   // a box in front would hide what was tapped on the phone
 sharedPool = null;
 const f = /^find-(any|bidholi|kandholi|isbt|rail|airport)-(any|bidholi|kandholi|isbt|rail|airport)(?:-(today|tomorrow))?$/.exec(v);
 if (f){
@@ -1952,13 +1983,14 @@ document.documentElement.classList.toggle("no-ride", !next && !gone.length);
 try { if (next && LIVE.on) localStorage.setItem("ts-ride", String(+next.time + (next.members.length > 1 ? RIDE_TIME : 0))); else localStorage.removeItem("ts-ride"); } catch(e){}
 let html = START_PROMO;
 if (next){
-const e = ends(next), f = free(next), now = underway(next), near = leavesIn(next);
+const e = ends(next), f = free(next), now = underway(next), near = leavesIn(next), asked = askedMe(next);   // asked: does the new time still work? (237)
 html = '<div class="next-ride"><div class="nr-top"><span class="nr-kick">'+(now ? "Planned for "+ago(next.time).replace("just ", "") : near ? "Leaves "+near : "Your next ride")+'</span><span class="nr-tag">'+
 (now ? "Now" : f===0 ? "Full" : f+(f===1?" seat":" seats")+" left")+'</span></div>'+
 '<b class="nr-when">'+fmtDay(next.time)+', '+fmt12(next.time)+'</b>'+
+(asked ? '<span class="nr-moved" data-moved="'+next.id+'">'+esc(firstName(next.host))+' moved it from '+movedTime(next.okAt.me, next.time)+'. Does that still work?</span>' : '')+
 '<span class="nr-route">'+esc(e[0].name)+' → '+esc(e[1].name)+'</span>'+
 '<div class="nr-foot"><span class="stack">'+next.members.slice(0,4).map(m => avatar(m,"sm")).join("")+'</span>'+
-'<span class="nr-btns">'+(now || near && next.members.length > 1 ? '<button class="btn btn-sm nr-ghost" type="button" data-act="contacts" data-id="'+next.id+'">Contacts</button>' : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+'<a class="btn btn-sm nr-light" href="#board" data-board="'+next.id+'">'+ic("chat",15)+'Open chat</a></span></div></div>';
+'<span class="nr-btns">'+(now || near && next.members.length > 1 ? '<button class="btn btn-sm nr-ghost" type="button" data-act="contacts" data-id="'+next.id+'">Contacts</button>' : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+'<a class="btn btn-sm nr-light" href="#board" data-board="'+next.id+'">'+ic("chat",15)+(asked ? "Answer" : "Open chat")+'</a></span></div></div>';
 }
 paintList(box, gone.map(p => ({at:+p.time, key:"x"+p.id, html:cancelledCard(p)})).concat(next || !gone.length ? {at:next ? +next.time : 0, key:next ? next.id : "start", html:html} : []).sort((a, b) => a.at - b.at));
 paint($("#homeEnd"), next || !list.length ? "" : START_PROMO);   // no pools: the page already says to start one
@@ -2442,7 +2474,7 @@ if (isDeparted(p)){ closeDialog(); toast(p.cancelled ? "This pool was cancelled.
 const share = shareChosen("joinShare");
 if (LIVE.on){ liveJoin(p, ticket, btn, share); return; }
 closeDialog();
-p.members.push("me"); p.shareMe = share;
+p.members.push("me"); p.shareMe = share; p.okAt.me = p.time;
 p.messages.push({type:"sys", text:me.name+" joined the pool.", at:new Date()});
 const full = free(p)===0;
 if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); notify("Your pool to "+ends(p)[1].name+" is full. Book the cab together.", "board", p.id); }
@@ -2451,13 +2483,14 @@ go("board");
 if (full) setTimeout(() => celebrateFull(p), 250);
 toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
 const host = p.host;
-if (host !== "me") replyLater(p, host, "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600);
+if (host !== "me"){ replyLater(p, host, "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600); simulateMove(p); }
 }
 function leavePool(p){
 const hosting = p.host==="me", others = p.members.length > 1, told = hosting ? cancelReason(p) : "";   // told: said already, and then the cancelling didn't go through (sayWhy, 460)
 const ticket = openDialog(hosting?"Cancel this pool?":"Leave this pool?",
 '<p>'+(!hosting ? "Your seat opens up for someone else, and you’ll leave the group chat." : others ? "Your co-riders are told at once, and see which other pools go their way." : "Nobody has joined yet, so nobody is left waiting.")+'</p>'+
 (hosting && others ? '<div class="field"><label class="flabel" for="leaveWhy">'+(told ? "Why (your riders can already read this)" : "Tell them why (optional)")+'</label><input class="inp" id="leaveWhy" maxlength="140" autocomplete="off" value="'+esc(told)+'" placeholder="e.g. my train was cancelled"></div>' : '')+
+(canMove(p) && p.moves.length < timing("maxTimeChanges") ? '<p class="hint" style="margin:0">Only the time doesn’t work any more? <button class="link-btn" type="button" data-act="move" data-id="'+p.id+'">Change the time</button></p>' : '')+
 (others ? '<p class="hint" style="margin:0">Trouble with someone? <button class="link-btn" type="button" id="leaveReport">Report or block them first</button></p>' : '')+'<p class="error" role="alert" hidden></p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep it</button><button class="btn btn-danger" type="button" id="confirmLeave">'+(hosting?"Cancel pool":"Leave pool")+'</button></div>',
 body => { const rp = $("#leaveReport", body); if (rp) rp.addEventListener("click", () => openSafety(p));
 $("#confirmLeave", body).addEventListener("click", e => {
@@ -2466,7 +2499,7 @@ if (LIVE.on){ liveLeave(p, hosting, ticket, e.currentTarget, why); return; }
 closeDialog();
 if (hosting){ if (why) p.messages.push({type:"msg", from:"me", text:CANCEL_WORDS+why, at:new Date()}); p.cancelled = true; toast("Pool cancelled."); }
 else { p.members = p.members.filter(m=>m!=="me"); p.messages.push({type:"sys", text:me.name+" left the pool. A seat is open again.", at:new Date()}); toast("You left the pool."); }
-if (state.boardPool===p.id) state.boardPool = null;
+noticesOver(p); if (state.boardPool===p.id) state.boardPool = null;
 renderTop(); renderView();
 }); });
 }
@@ -2678,7 +2711,7 @@ function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode:
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
-if (!LIVE.on) return "na";
+if (!LIVE.on) return "demo";
 if (!pushSupported()) return isIOS() && !isStandalone() ? "ios-install" : "unsupported";
 if (Notification.permission === "denied") return "blocked";
 return PUSH.sub ? "on" : "off";
@@ -2704,9 +2737,20 @@ if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicati
 await pushSave(sub);
 PUSH.sub = sub;
 }
+function fromWorker(e){
+const q = e.data || {}, p = me && q.chat ? findPool(q.chat) : null, seen = !!p && chatOnScreen(p);
+if (e.ports[0]) e.ports[0].postMessage(seen);
+if (seen && !rtOk()) liveRefresh();   // the message hasn't come over the live connection
+if (q.go) location.hash = q.go;
+}
+function ringsOver(p, kind){
+const its = n => !p || (kind ? n.tag === kind+"-"+p.id : String((n.data || {}).url).endsWith("="+p.id));
+if (PUSH.reg && PUSH.reg.getNotifications) PUSH.reg.getNotifications().then(all => all.filter(its).forEach(n => n.close()), () => {});
+}
 async function pushInit(){
 if (!LIVE.on || !pushSupported()) return;
 pushFlagsMigrate();
+navigator.serviceWorker.addEventListener("message", fromWorker);   // the same function again counts once
 try {
 PUSH.reg = await navigator.serviceWorker.register("/sw.js");
 PUSH.sub = await PUSH.reg.pushManager.getSubscription();
@@ -2727,7 +2771,7 @@ if (!me || !LIVE.uid || pushState() !== "off" || Notification.permission !== "de
 if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
 pushPrefSet(pushFlag("ask"), String(Date.now()));
 openDialog(ic("bell",22)+" Turn on phone notifications?",
-'<p style="margin:0 0 8px">Know the moment someone joins your pool, leaves it, or proposes a fare plan, even when Travel Saathi is closed.</p>'+
+'<p style="margin:0 0 8px">Know the moment a co-rider writes, someone joins your pool, or its time changes, even when Travel Saathi is closed.</p>'+
 '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
 '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
 body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
@@ -2768,7 +2812,7 @@ finally { PUSH.busy = false; renderPushBits(); }
 }
 async function pushTurnOff(quiet){
 if (PUSH.busy) return;
-PUSH.busy = true; renderPushBits();
+PUSH.busy = true; renderPushBits(); if (quiet) ringsOver();
 try {
 const sub = PUSH.sub || (PUSH.reg ? await PUSH.reg.pushManager.getSubscription() : null);
 if (sub){
@@ -2781,12 +2825,12 @@ if (!quiet){ pushPrefSet(pushFlag("off"), "1"); toast("Phone notifications are o
 finally { PUSH.busy = false; renderPushBits(); }
 }
 async function pushTest(e){
+if (!LIVE.on){ toast("This is the demo. On travelsaathi.site your phone rings now."); return; }
 const done = working(e.currentTarget, "Sending…"), r = await LIVE.sb.rpc("send_test_notification");
 done(); toast(r.error ? liveErr(r.error) : "Test sent. It should pop up in a few seconds.");
 }
 function pushCardHtml(){
-const s = pushState();
-if (s === "na") return "";
+const s = pushState(), on = s === "on" || s === "demo";
 const msg = {
 "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
 "ios-install": "On iPhone: tap the Share button, then “Add to Home Screen”. Open Travel Saathi from your Home Screen and turn this on there.",
@@ -2794,8 +2838,9 @@ const msg = {
 }[s] || "";
 let btns = "";
 if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
-if (s === "on") btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button><button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>';
-return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>';
+if (on) btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button>'+(LIVE.on ? '<button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>' : '');
+return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>'+
+(on && hasFeature("chatPush") ? switchHTML(CHAT_SWITCH) : '');
 }
 function bindPushCard(root){
 const on = $("#pushOn", root), off = $("#pushOff", root), test = $("#pushTest", root);
@@ -2806,6 +2851,7 @@ if (test) test.addEventListener("click", pushTest);
 function renderPushBits(){
 const box = $("#pushBox");
 if (box && paint(box, pushCardHtml())) bindPushCard(box);
+const chats = $("#"+CHAT_SWITCH[0]); if (chats && me) chats.checked = me.chats !== false;
 const hint = $("#shPushHint");
 if (hint && pushState() !== "off") hint.remove();
 }
@@ -3005,13 +3051,15 @@ const fresh = full.filter(id => !fullSeen.has(id));
 full.forEach(id => fullSeen.add(id));
 if (fresh.length) celebrateFull(findPool(fresh[0]));
 }
-let sharedPool = null;
-function openSharedPool(){
+let sharedPool = null; const LINK = {chat:false, looked:false};
+function openSharedPool(fresh){
 if (!sharedPool || LIVE.blank || LIVE.fails) return;
 const id = sharedPool, p = findPool(id);
+if (!p && LIVE.on && !fresh && !LINK.looked){ LINK.looked = true; liveRefresh(); return; }
 sharedPool = null;
 history.replaceState(null, "", location.pathname + location.search + "#explore");
-if (!me && (!p || p.women)) sharedSignIn(id); else openPool(id, "A pool shared with you");
+if (!me && LINK.chat) requireSignIn(() => openPool(id, "Your pool", "chat"), {say:"Sign in with your UPES email to open the chat of your pool.", then:"pool "+id});
+else if (!me && (!p || p.women)) sharedSignIn(id); else openPool(id, "A pool shared with you", LINK.chat ? "chat" : "");
 }
 function openPool(id, title, tab){
 const p = findPool(id);
@@ -3038,7 +3086,7 @@ openDialog("This pool isn’t on the open board",
 '<div class="dlg-foot"><button class="btn btn-ghost" type="button" id="sharedIn">Sign in</button><a class="btn btn-primary" href="#find">See open pools</a></div>',
 body => { closeOnLeave(body); $("#sharedIn", body).addEventListener("click", () => { closeDialog(); requireSignIn(async () => {
 if (LIVE.on && !findPool(id)) await liveRefresh();
-sharedPool = id; openSharedPool();
+sharedPool = id; LINK.chat = false; openSharedPool(true);
 }, {say:"Sign in with your UPES email to see the pool you were sent.", then:"pool "+id}); }); });
 }
 function leavesCampus(p){ return !!p.from && (near(p.from, placeFromKey("bidholi")) || near(p.from, placeFromKey("kandholi"))); }
@@ -3046,6 +3094,10 @@ function hasReturn(p){ return myPools().some(x => x!==p && routeMatches(x, p.to,
 function startReturn(p){ startForm.stops = []; startFrom({from:p.to, to:p.from, ask:true}); toast("Return trip filled in. Pick when you’re coming back."); }
 function offerReturn(p){ if (leavesCampus(p) && !hasReturn(p)) CHAT.offer = {pool:p.id, at:new Date()}; }
 function returnLine(p){ return !leavesCampus(p) || isDeparted(p) || hasReturn(p) ? "" : '<p class="return-line">'+ic("swap",18)+'<span>Coming back too?</span><button class="link-btn" type="button" data-act="return" data-id="'+p.id+'">Post your return trip</button></p>'; }
+function demoNews(p, kind, text){
+const n = {kind:kind, pool:p.id, text:text, at:new Date(), read:false, view:"board"};
+state.notifs.unshift(n); redraw(); LIVE.news = [n]; tellNews();
+}
 function replyLater(p, from, text, delay){
 setTimeout(() => {
 if (!isMember(p) || p.cancelled) return;
@@ -3070,6 +3122,24 @@ else if (/thank/.test(t)) reply = "Thanks, safe travels!";
 else reply = ["Sounds good!","Okay 👍","Perfect, see you there.","Noted."][Math.floor(Math.random()*4)];
 replyLater(p, from, reply, 900);
 }
+function simulateYes(p){
+const to = p.time;
+noAnswerYet(p).forEach((m, i, all) => setTimeout(() => {
+if (p.cancelled || !sameTime(p.time, to) || p.members.indexOf(m) < 0) return;
+p.okAt[m] = to;
+if (i < all.length - 1) redraw(); else demoNews(p, "agreed", (all.length > 1 ? "Everyone" : nm(m))+" in your pool "+routeText(p)+" is fine with the new time.");
+}, 3000 + i*2500));
+}
+let demoMoved = false;
+function simulateMove(p, ms){
+if (demoMoved) return;
+demoMoved = true;
+setTimeout(() => {
+if (!isMember(p) || p.cancelled || isDeparted(p)) return;
+const was = p.time; moveHere(p, new Date(+was + 45*MIN));
+demoNews(p, "moved", nm(p.host)+" moved the pool "+routeText(p)+" to "+fmt12(p.time)+" ("+fullDay(p.time)+"). It was "+fmt12(was)+". Does that still work for you?");
+}, ms || 14000);
+}
 function simulateJoin(p){
 setTimeout(() => {
 if (p.cancelled || free(p)===0 || isDeparted(p)) return;
@@ -3080,11 +3150,9 @@ p.members.push(who);
 p.messages.push({type:"sys", text:nm(who)+" joined the pool.", at:new Date()});
 const full = free(p)===0;
 if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); }
-notify(nm(who)+" joined your pool to "+ends(p)[1].name+".", "board", p.id);
 if (!chatOnScreen(p)) p.unread++;
-redraw();
+demoNews(p, "joined", nm(who)+" joined your pool to "+ends(p)[1].name+".");
 if (full) setTimeout(() => celebrateFull(p), 300);
-toast(nm(who)+" joined your pool.", {label:"Open chat", fn:()=>{ state.boardPool = p.id; go("board"); }});
 replyLater(p, who, "Hi! Joined. Which gate are we meeting at?", 1500);
 }, 7000);
 }
@@ -3129,17 +3197,17 @@ function rideCard(p){
 const past = isDeparted(p), now = underway(p), f = free(p), st = poolStatus(p), hosting = p.host === "me", others = p.members.filter(m => m !== "me");
 const status = now ? '<span class="status open">Now</span>' : st === "departed" ? '<span class="status past">'+(others.length ? "Completed" : "Nobody joined")+'</span>' : st === "full" ? '<span class="status full">Pool full</span>' : '<span class="status open">'+f+(f === 1 ? " seat" : " seats")+' left</span>';
 const names = others.slice(0, others.length > 3 ? 2 : 3).map(m => esc(nm(m).replace(/\.$/, ""))), rest = others.length - names.length;
-const crew = !others.length ? (past ? "" : "Nobody has joined yet") : "With "+(rest ? names.join(", ")+" and "+rest+" more" : names.length > 1 ? names.slice(0, -1).join(", ")+" and "+names[names.length - 1] : names[0]);
+const crew = !others.length ? (past ? "" : "Nobody has joined yet") : "With "+(rest ? names.join(", ")+" and "+rest+" more" : listed(names));
 const banner = !past && (f === 0 || others.length && p.time - Date.now() < 12*3600000) ? '<div class="book-banner">'+ic(f ? "clock" : "check",22)+'<div><b>'+
-(f ? "You leave "+(leavesIn(p) || dayWords(p.time)+" at "+fmt12(p.time)) : "Pool complete")+': time to book the cab</b><p>'+whoBooks(p)+' You’re '+p.members.length+' riders, so a '+CABS[p.cab].name.toLowerCase()+' on Uber, Ola or from a local taxi, for pickup at '+esc(p.from.name)+'.</p><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://m.uber.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Uber</a><a class="btn btn-ghost btn-sm" href="https://www.olacabs.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Ola</a></div></div></div>' : "";
+(f ? "You leave "+(leavesIn(p) || dayWords(p.time)+" at "+fmt12(p.time)) : "Pool complete")+': time to book the cab</b><p>'+whoBooks(p)+' You’re '+p.members.length+' riders, so '+({auto:"an auto", suv:"an SUV"}[p.cab] || "a sedan")+' on Uber, Ola or from a local taxi, for pickup at '+esc(p.from.name)+'.</p><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://m.uber.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Uber</a><a class="btn btn-ghost btn-sm" href="https://www.olacabs.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Ola</a></div></div></div>' : "";
 const act = (name, icon, words) => '<button class="btn btn-soft" type="button" data-act="'+name+'" data-id="'+p.id+'">'+ic(icon,16)+words+'</button>';
 return '<article class="ride"><div class="ride-top">'+whenHTML(p)+status+'</div>'+routeHTML(p)+
 '<ul class="facts"><li class="host">'+(hosting ? "<b>You"+(past && !now ? " hosted" : "’re hosting")+"</b>" : 'Hosted by <b>'+esc(firstName(p.host))+'</b>')+'</li><li>'+CABS[p.cab].name+', '+cap(p)+' seats</li>'+
 (p.fare ? '<li>Est. '+rupees(p.fare)+' in total</li>' : '')+(p.arrival ? '<li class="arrival">'+esc(p.arrival)+'</li>' : '')+(p.women ? '<li class="women">Women only</li>' : '')+'</ul>'+
 (crew ? '<div class="riders"><span class="stack">'+others.slice(0, 4).map(m => avatar(m,"sm")).join("")+'</span><span>'+crew+'</span></div>' : '')+
-'<div class="ride-actions"><button class="btn btn-primary" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
-act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+
-(past ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
+movedCard(p)+'<div class="ride-actions'+(canMove(p) ? " hosting" : "")+'"><button class="btn '+(askedMe(p) ? "btn-soft" : "btn-primary")+'" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
+act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+moveButton(p, ic("clock",16)+"Change time", "btn-soft")+
+(past || askedMe(p) ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
 banner+thanksStrip(p)+returnLine(p)+'</article>';
 }
 function whoBooks(p){ return (p.host === "me" ? "You’re the host, so you book" : esc(firstName(p.host))+" is the host and books")+", unless your group agrees otherwise."; }
@@ -3169,7 +3237,7 @@ return gone.filter(p => hidden.indexOf(p.id) < 0 && !myPools().some(q => Math.ab
 }
 function hidePool(p){
 try { localStorage.setItem("ts-hidden", JSON.stringify(hiddenPools().concat(p.id).slice(-20))); } catch(e){}
-if (state.boardPool === p.id) state.boardPool = null;
+noticesOver(p); if (state.boardPool === p.id) state.boardPool = null;
 renderTop(); renderView();
 }
 function cancelReason(p){
@@ -3184,6 +3252,82 @@ return '<article class="ride gone'+(inChat ? " in-chat" : "")+'">'+(inChat ? "" 
 '<div class="ride-actions">'+(like ? btn("findLike", "See "+like+(like === 1 ? " pool" : " pools")+" that day", true)+btn("startLike", "Start it again") : btn("startLike", "Start it again", true)+btn("alertLike", "Get notified"))+
 (inChat ? "" : btn("board", "Read the chat"))+'<button class="link-btn gone-hide" type="button" data-act="hidePool" data-id="'+p.id+'">Hide this</button></div></article>';
 }
+function sameTime(a, b){ return Math.floor(a / MIN) === Math.floor(b / MIN); }
+function noAnswerYet(p){ return isDeparted(p) ? [] : p.members.filter(m => m !== p.host && p.okAt[m] && !sameTime(p.okAt[m], p.time)); }
+function askedMe(p){ return noAnswerYet(p).indexOf("me") >= 0; }
+function canMove(p){ return p.host === "me" && !isDeparted(p); }
+function moveButton(p, words, cls){ return canMove(p) ? '<button class="btn '+cls+'" type="button" data-act="move" data-id="'+p.id+'">'+words+'</button>' : ""; }
+function movedTime(d, other, fixed){ return (dayKey(d) === dayKey(other) ? "" : (fixed ? fullDay(d) : dayWords(d))+", ")+fmt12(d); }
+function movedCard(p){
+const open = noAnswerYet(p); if (!open.length) return "";
+if (p.host === "me") return '<p class="return-line moved-wait" data-moved="'+p.id+'">'+ic("clock",18)+'<span>New time: no answer yet from '+esc(listed(open.map(firstName)))+'.</span></p>';
+if (open.indexOf("me") < 0) return "";
+const was = p.okAt.me, btn = (act, words, cls) => '<button class="btn '+cls+'" type="button" data-act="'+act+'" data-id="'+p.id+'">'+words+'</button>';
+return '<section class="moved" data-moved="'+p.id+'" aria-label="New time"><b>'+esc(firstName(p.host))+' moved this pool to '+movedTime(p.time, was)+'</b><p>It was '+fmt12(was)+', '+dayWords(was)+'. Does that still work for you?</p>'+
+'<div class="moved-btns">'+btn("timeOk", "Yes, that works", "btn-primary")+btn("leave", '<span>Leave<span class="rest"> the pool</span></span>', "btn-ghost")+'</div></section>';
+}
+function moveLines(p){
+return p.moves.map((m, i) => { const to = i + 1 < p.moves.length ? p.moves[i + 1].was : p.time;
+return {type:"sys", moved:true, at:m.at, text:(p.host === "me" ? "You" : firstName(p.host))+" moved the pool from "+movedTime(m.was, to, true)+" to "+movedTime(to, m.was, true)+"."}; });
+}
+function withMoves(p){ p.messages = p.messages.filter(m => !m.moved).concat(moveLines(p)).sort((a, b) => a.at - b.at); }
+function moveHere(p, to){
+p.members.forEach(m => { p.okAt[m] = m === p.host ? to : p.okAt[m] || p.time; });
+p.moves = p.moves.concat({at:new Date(), was:p.time}); p.time = to; withMoves(p);
+}
+function openMove(p){
+const riders = p.members.filter(m => m !== "me").map(firstName), left = timing("maxTimeChanges") - p.moves.length, hours = timing("timeNoticeHours");
+const lateOnly = riders.length && p.time - Date.now() <= hours*3600000, e = ends(p);
+if (left < 1){
+openDialog("Change the time", '<p style="margin:0">This pool has moved '+p.moves.length+' times already, and that’s the limit. If '+fmt12(p.time)+' doesn’t work any more, cancel it and start a new one.</p>'+
+'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep '+fmt12(p.time)+'</button><button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">Cancel this pool</button></div>');
+return;
+}
+const ticket = openDialog("Change the time", '<form id="moveForm" novalidate><p class="hint move-now">'+esc(e[0].name+" to "+e[1].name)+', '+dayWords(p.time)+'. Now at <b>'+fmt12(p.time)+'</b>.'+
+(lateOnly ? ' It leaves in less than '+hours+' hours, so it can only move later.' : '')+(left === 1 ? ' It can move once more.' : '')+'</p>'+
+'<div class="field"><label class="flabel" for="mvTime">New time</label><input class="inp" id="mvTime" type="time" value="'+fmt24(p.time)+'"></div>'+
+'<div class="field" id="mvDayBox" hidden><label class="flabel" for="mvDay">Day</label><input class="inp" id="mvDay" type="date" min="'+dayIso(0)+'"></div>'+
+'<button class="link-btn" type="button" id="mvOther">Another day</button>'+
+(riders.length ? '<p class="join-warn">'+ic("bell",18)+'<span>'+esc(listed(riders))+(riders.length > 1 ? " hear" : " hears")+' about it at once: on the phone, by email and in the chat. Whoever can’t make it leaves, and the seat opens up again.</span></p>'
+: '<p class="hint">Nobody has joined yet, so nobody has to be told.</p>')+
+'<p class="error" role="alert" hidden></p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Keep '+fmt12(p.time)+'</button><button class="btn btn-primary" type="submit"></button></div></form>',
+body => {
+const form = $("#moveForm", body), go = $('button[type="submit"]', form);
+const words = () => { const to = moveTo(p); go.textContent = to && !sameTime(to, p.time) ? "Move to "+movedTime(to, p.time) : "Move the pool"; };
+$("#mvOther", form).addEventListener("click", e => { $("#mvDay").value = isoDate(moveTo(p) || p.time); $("#mvDayBox").hidden = false; e.currentTarget.hidden = true; words(); $("#mvDay").focus(); });
+form.addEventListener("input", words); form.addEventListener("change", words); words();
+form.addEventListener("submit", e => {
+e.preventDefault(); formOk(form); const to = moveTo(p), no = moveProblem(p, to);
+if (no){ fieldError(!to && $("#mvTime").value ? $("#mvDay") : $("#mvTime"), no); return; }
+if (LIVE.on){ liveMove(p, to, ticket, go); return; }
+closeDialog(); moveHere(p, to); redraw(); movedToast(p); simulateYes(p);
+});
+});
+}
+function moveTo(p){
+const t = $("#mvTime").value.split(":"), d = $("#mvDayBox").hidden ? null : $("#mvDay").value.split("-");
+if (t.length < 2 || d && d.length < 3) return null;
+if (d) return new Date(+d[0], d[1] - 1, +d[2], +t[0], +t[1]);
+const at = days => new Date(p.time.getFullYear(), p.time.getMonth(), p.time.getDate() + days, +t[0], +t[1]);
+return [at(-1), at(1)].find(x => Math.abs(x - p.time) <= 6*3600000) || at(0);
+}
+function moveProblem(p, to){
+const hours = timing("timeNoticeHours"), late = hours*3600000;
+if (!to) return $("#mvTime").value ? "Pick the day." : "Pick the new time.";
+if (sameTime(to, p.time)) return "That’s the time it has now. Pick another one.";
+if (to <= Date.now()) return "That time has passed. Pick a later one.";
+if (p.members.length < 2 || to > p.time || to - Date.now() >= late) return "";
+return p.time - Date.now() <= late ? "It leaves in less than "+hours+" hours, so it can only move later. Nobody should miss the cab." : "An earlier time needs "+hours+" hours’ notice, so that nobody misses the cab.";
+}
+function movedToast(p){
+const riders = p.members.filter(m => m !== "me").map(firstName);
+toast("Moved to "+movedTime(p.time, p.moves[p.moves.length - 1].was)+"."+(riders.length ? " "+listed(riders)+(riders.length > 1 ? " are told." : " is told.") : ""));
+}
+function timeWorks(p, btn){
+if (LIVE.on){ liveTimeWorks(p, btn); return; }
+p.okAt.me = p.time; noticesOver(p, "moved"); redraw(); yesToast(p);
+}
+function yesToast(p){ toast("Good. "+firstName(p.host)+" sees that it works for you."); }
 const CHAT = {out:[], twin:{}, no:0, busy:false, drafts:{}, plans:{}, toEnd:false, offer:null};
 function chatReset(){ Object.assign(CHAT, {out:[], twin:{}, drafts:{}, plans:{}, offer:null}); tabKeep("ts-unsent", null); }
 function keepUnsent(){
@@ -3222,7 +3366,7 @@ const p = currentBoardPool();
 if (!p){ paint(body, emptyState("No pools to coordinate yet","Join a pool or start one, and its private chat appears here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a><a class="btn btn-ghost btn-sm" href="#start">Start a pool</a>')); return; }
 paint(body, BOARD_FRAME);
 const tab = boardTab(), mine = chatPools().sort((a,b)=>a.time-b.time), name = x => esc((x.cancelled ? "Cancelled: " : "")+fmtDay(x.time)+", "+fmt12(x.time)+" to "+ends(x)[1].name);
-if (chatOnScreen(p)){ p.unread = 0; markRead(p); }
+if (chatOnScreen(p)){ p.unread = 0; markRead(p); ringsOver(p); }
 paint($("#sbBar"), (mine.length > 1 ? '<label class="sr" for="poolSel">Pool</label><select class="inp pool-select" id="poolSel">'+mine.map(x => '<option value="'+x.id+'">'+name(x)+'</option>').join("")+'</select>'
 : '<p class="pool-now">'+name(p)+esc(", from "+ends(p)[0].name)+'</p>')+
 (p.cancelled ? '' : '<button class="btn btn-soft btn-sm" type="button" data-act="contacts" data-id="'+p.id+'">'+ic("phone",16)+'Contacts</button>')+
@@ -3251,6 +3395,7 @@ return '<div class="tp-head"><b><span class="live-dot" aria-hidden="true"></span
 '<div><p class="flabel">Crew members ('+(p.members.length-1)+' joined)</p><ul class="crew-list">'+crew+'</ul></div>'+
 '<div class="fare-box"><div><small>Estimated total fare</small><b>'+(p.fare?rupees(p.fare):"Not set")+'</b></div><button class="btn btn-ghost btn-sm" type="button" data-act="split" data-id="'+p.id+'">Fare plan</button></div>'+
 '<div class="eco-box">'+ic("leaf",22)+'<div><b>'+kg(co2Now(p))+' of CO₂ avoided</b><small>'+(f>0?'Rises to '+kg(co2Full(p))+' when the pool fills. ':'Compared with everyone taking their own cab. ')+'<button class="link-btn" type="button" data-act="co2info">How we estimate</button></small></div></div>'+
+moveButton(p, ic("clock",16)+"Change the time", "btn-ghost btn-block")+
 (isDeparted(p) ? '' : '<button class="btn btn-danger btn-block" type="button" data-act="leave" data-id="'+p.id+'">'+(p.host==="me" ? "Cancel this pool" : "Leave this pool")+'</button>');
 }
 const QUICK_REPLIES = ["I’ll book the cab 🙋","I’m at the pickup point 📍","Cab’s here 🚕","Running 5 min late ⏳","Booked the cab ✅","Reached, thanks all 🙌"];
@@ -3284,6 +3429,7 @@ wayBack();
 const shut = chatOpen(p) ? "" : "Not sent: this "+(p.cancelled ? "pool was cancelled" : "chat is closed"), later = o => !shut && goesLater(o);
 waiting.forEach(o => add(o.key, o.at, bubble({from:"me", text:o.text}, "me out"+(o.state === "sent" ? "" : later(o) ? " later" : " "+o.state),
 o.state === "failed" ? shut || '<button class="link-btn" type="button" data-resend="'+o.key+'">'+(later(o) ? "Goes out once you’re online. Try now" : "Not sent. Tap to try again")+'</button>' : o.state === "sent" ? "You, "+fmt12(o.at) : "Sending…")));
+const moved = movedCard(p); if (moved) items.push({key:"moved", html:moved});   // another time (237): the question stays last until it's answered
 if (p.members.length === 1 && !isDeparted(p)) items.push({key:"alone", html:'<div class="chat-alone"><b>Nobody has joined yet</b><p>Share the pool in your hostel or class group. You’ll get a notification when someone joins.</p><button class="btn btn-primary btn-sm" type="button" data-act="share" data-id="'+p.id+'">'+ic("share",15)+'Share this pool</button></div>'});
 if (state.typing && state.typing.pool === p.id) items.push({key:"typing", html:'<div class="typing">'+avatar(state.typing.from,"sm")+'<span class="dots" role="img" aria-label="'+esc(nm(state.typing.from))+' is typing"><i></i><i></i><i></i></span></div>'});
 return items;
@@ -3585,8 +3731,10 @@ const SWITCHES = [
 ["prShare", "Share my number by default", "shareDefault", "share_default", "Saved. New pools start with your number shared.", "Saved. Your number stays hidden until you share it."],
 ["prJoins", "Email me when someone joins my pool", "joins", "email_joins", "Saved. We’ll email you when someone joins your pool.", "Saved. No join emails."],
 ["prAlerts", "Email me about matching pools", "alerts", "email_alerts", "Saved. We’ll email you about matching pools.", "Saved. No emails about matching pools."],
-["prRemind", "Email me a reminder before my trips", "reminders", "email_reminders", "Saved. We’ll email you before your trips.", "Saved. No trip reminders."]];
-const switchHTML = s => '<label class="toggle-card"><b>'+s[1]+'</b><span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
+["prRemind", "Email me a reminder before my trips, and when one is cancelled", "reminders", "email_reminders", "Saved. We’ll email you about your trips.", "Saved. No emails about your trips."]];
+const CHAT_SWITCH = ["prChats", "Messages in my pools", "chats", "push_messages", "Saved. Your phone tells you when a co-rider writes.", "Saved. Your phone stays quiet about messages.",
+"Your phone tells you when a co-rider writes, also when the app is closed."];
+const switchHTML = s => '<label class="toggle-card">'+(s[6] ? '<span><b>'+s[1]+'</b><small>'+s[6]+'</small></span>' : '<b>'+s[1]+'</b>')+'<span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
 const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
 '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
 const SETTINGS = '<div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
@@ -3635,7 +3783,7 @@ paint($("#pfTab"), SETTINGS);
 paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
 [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
 SWITCHES.forEach(s => { $("#"+s[0]).checked = !!(me[s[2]] == null ? ME_DEFAULTS[s[2]] : me[s[2]]); });
-if (featureKnown("cancelEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+", and when one is cancelled";   // update 19 with its email function
+if (hasFeature("moveEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+" or moved";
 renderPushBits();
 paint($("#pfBlocked"), state.blocked.length ? '<h2 class="box-h">'+ic("ban",17)+'Blocked students</h2>'+state.blocked.map(id => '<div class="blocked-row"><span>'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+esc(id)+'">Unblock</button></div>').join("") :
 LIVE.lost.blocks ? '<p class="hint">The list of students you’ve blocked didn’t load. They stay blocked. <button class="link-btn" type="button" data-act="retry">Try again</button></p>' : "");
@@ -3661,7 +3809,7 @@ state.blocked = state.blocked.filter(x => x !== b.dataset.unblock); renderProfil
 }
 });
 $("#profileBody").addEventListener("change", e => {
-const s = SWITCHES.find(x => x[0] === e.target.id); if (!s || !me) return;
+const s = SWITCHES.concat([CHAT_SWITCH]).find(x => x[0] === e.target.id); if (!s || !me) return;
 const who = me, on = e.target.checked, was = who[s[2]], said = on ? s[4] : s[5]; who[s[2]] = on;
 if (LIVE.on) liveSavePrefs({[s[3]]:on}, said, () => { who[s[2]] = was; }); else toast(said);
 });
@@ -3816,6 +3964,8 @@ else if (act==="split" && p){ state.boardPool = p.id; state.boardTab = "split"; 
 else if (act==="contacts" && p) openContacts(p);
 else if (act==="safety" && p) openSafety(p);
 else if (act==="leave" && p) leavePool(p);
+else if (act==="move" && p) openMove(p);
+else if (act==="timeOk" && p) timeWorks(p, a);
 else if (act==="notify") openNotify();
 else if ((act==="alertLike" || act==="findLike") && p){ const t = sameTrip(p); Object.assign(state.find, {from:t.from, to:t.to, date:p.cancelled ? t.date : "", cab:"any", women:false, code:""}); syncPickers(); if (act==="findLike") go("find"); else openNotify(); }
 else if (act==="startLike" && p){ closeDialog(); startFrom(Object.assign(sameTrip(p), {cab:p.cab, time:fmt24(p.time), ask:true}, p.cancelled ? {stops:p.stops, women:p.women} : {})); }
@@ -3837,7 +3987,7 @@ toast("Women-only pools are for women students. Set your gender to Woman in Prof
 }
 const DOC_DATE = "24 December 2026", PRIVACY_DATE = "24 December 2026";
 const NEW_IN = {
-privacy:"women-only pools now show only to women students. The policy also says where your data is kept, what phone notifications need, what stays in your browser, what visitors see of a pool, and which services the page uses. We don’t collect anything new.",
+privacy:"when you write in a pool’s chat, co-riders who turned phone notifications on now see it on their phone, also while it’s locked. When a host moves a pool to another time, the earlier time stays with the pool, and who said yes to the new one. Also new since 24 December 2026: women-only pools show only to women students.",
 terms:"the number of the women’s helpline is 181, and how to get your account deleted is clearer."};
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const inShort = text => '<div class="doc-short"><b>In short.</b> '+text+'</div>';
@@ -3855,21 +4005,22 @@ inShort('We ask only for what sharing a cab needs. Your number shows only to co-
 '<tr><td>Phone number</td><td>Asked when you sign up, so co-riders can reach you at the pickup point. Shown to co-riders on your pool only when you and they both choose to share, and only until '+timing("chatGraceHours")+' hours after the ride.</td></tr>'+
 '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees the places, day, time, cab, luggage, fare and free seats of pools that are still to come, except women-only pools. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students, and women-only pools only to women students. Once a pool has left or is cancelled, only the people in it can still see it. Still, pick a public meeting point, not your room.</td></tr>'+
 '<tr><td>Who left a pool before the ride</td><td>So the people still in it can report or block someone who joined, read the chat and left. Deleted together with the pool.</td></tr>'+
-'<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Other students can’t see it.</td></tr>'+
+'<tr><td>When a host moves a pool to another time: the earlier time, and which riders said yes to the new one</td><td>So everyone in the pool knows what changed, and who is still coming.</td></tr>'+
+'<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride. Co-riders who turned phone notifications on see a new message on their phone, also while it’s locked.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Other students can’t see it.</td></tr>'+
 '<tr><td>Thanks after a ride</td><td>When you thank a co-rider: who thanked whom, for which ride, and what went well if you picked it. The person you thank sees your name. Other signed-in students see only how many times someone has been thanked.</td></tr>'+
 '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
 '<tr><td>Emergency contact (optional)</td><td>So you can call them with one tap from the Safety centre. Other students can’t see it.</td></tr>'+
-'<tr><td>Alerts you set, which pool messages you’ve read, and your notifications</td><td>To tell you about matching pools and keep your unread count the same on every device.</td></tr>'+
-'<tr><td>For phone notifications, if you turn them on: the address your browser gives this device</td><td>To send them there. Deleted when you turn them off or sign out.</td></tr>'+
+'<tr><td>Alerts you set, which pool messages you’ve read, when your phone last rang for a chat, and your notifications</td><td>To tell you about matching pools, keep your unread count the same on every device, and not ring too often.</td></tr>'+
+'<tr><td>For phone notifications, if you turn them on: the address your browser gives this device</td><td>To send them there. Deleted when you turn them off or sign out. Messages from your pools have a switch of their own in Profile.</td></tr>'+
 '<tr><td>Suggestions you send through the form</td><td>Collected with Google Forms and kept in our Google account, so we can improve Travel Saathi.</td></tr>'+
 '</tbody></table></div>'+
 '<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
-'<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name and how many times co-riders have thanked you. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, and your phone number only if you both opt in. A co-rider you thank sees your name.</li><li><b>The site owner</b> gets a notice of every report, can write to the student who sent it, and sees each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. The admin page doesn’t show pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
+'<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name and how many times co-riders have thanked you. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, whether a new time works for you, and your phone number only if you both opt in. A co-rider you thank sees your name.</li><li><b>The site owner</b> gets a notice of every report, can write to the student who sent it, and sees each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. The admin page doesn’t show pool chats, phone numbers or emergency contacts.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
 '<h2>What stays in your browser</h2><p>Travel Saathi sets no cookies. Your browser keeps your sign-in, your choice of colours, which messages you’ve read, what the app has already asked or told you, when your next ride leaves, and which cancelled pools you’ve hidden. Signing out removes the sign-in, the ride and the hidden pools. Until you close the tab, it also keeps the email address you’re signing in with, a pool you’re still filling in or posting, messages that haven’t gone out yet, and which chat you had open, so that nothing is lost when your phone closes the page meanwhile.</p>'+
 '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history and thanks: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports, and the dates of gender changes: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted within 30 days of you asking.</li></ul>'+
 '<h2>Your rights</h2><p>You can ask us to show you a summary of your data, correct it, or delete your account and data. You can withdraw your consent at any time; we’ll stop using your data, though you won’t be able to use Travel Saathi without an account. Email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
 '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
-'<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. Your account, pools and chats are kept by our database service, Supabase, in India (Mumbai). Emails, like sign-in codes, trip reminders and cancelled rides, go out through Resend, which stores what it sends in the United States. Phone notifications travel through the maker of your browser, such as Google or Apple, locked so that they can’t read them. We also use '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, and ' : '')+'Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service. When you move the pin on the map, Photon gets that spot, to find out what the place is called. The map comes from OpenStreetMap, the lettering from Google Fonts, and parts of the program from jsDelivr, unpkg and cdnjs. Like every website, they see your internet address; we don’t send them your name or email.</p>'+
+'<h2>Security and service providers</h2><p>Your data is protected in transit and access is limited to the people who need it. Your account, pools and chats are kept by our database service, Supabase, in India (Mumbai). Emails, like sign-in codes, trip reminders and news that a ride is cancelled or moved, go out through Resend, which stores what it sends in the United States. Phone notifications, with the words of new messages, travel through the maker of your browser, such as Google or Apple, locked so that they can’t read them. We also use '+(TURNSTILE_SITE_KEY ? 'Cloudflare Turnstile to check that sign-in requests come from a person and not a bot, and ' : '')+'Google Forms to collect suggestions. We count visits with Vercel Web Analytics, which uses no cookies and doesn’t identify you. They process data only on our instructions. When you search for an address, the words you type go to Photon, a free OpenStreetMap search service. When you move the pin on the map, Photon gets that spot, to find out what the place is called. The map comes from OpenStreetMap, the lettering from Google Fonts, and parts of the program from jsDelivr, unpkg and cdnjs. Like every website, they see your internet address; we don’t send them your name or email.</p>'+
 '<h2>Changes</h2><p>If we change this policy, the app tells you the next time you open it, and the top of this page says what’s new.</p>';
 return h("termsTitle","Terms of use")+updated(DOC_DATE, NEW_IN.terms)+
 inShort('Travel Saathi helps you find co-riders; the ride itself is between all of you. Be honest, be kind, and tell us when something is wrong.')+
@@ -3887,7 +4038,7 @@ inShort('Travel Saathi helps you find co-riders; the ride itself is between all 
 '<h2>Contact us</h2>'+OFFICER;
 }
 function renderDoc(kind){ $("#"+kind+"Body").innerHTML = docHTML(kind, true); }
-const DOCS_NOW = PRIVACY_DATE+" / "+DOC_DATE;
+const DOCS_NOW = [PRIVACY_DATE, DOC_DATE, NEW_IN.privacy, NEW_IN.terms].join(" / ");
 function docsCheck(){ $("#docNote").hidden = !(LIVE.on && me) || pushPrefGet("ts-docs") === DOCS_NOW; }
 function docsSeen(){ pushPrefSet("ts-docs", DOCS_NOW); docsCheck(); }
 $("#docNote").addEventListener("click", e => { if (e.target.closest("a,button")) docsSeen(); });
@@ -3968,7 +4119,7 @@ return '<div class="toggle-card pf-theme"><div><b>Colours</b><small>Blush is onl
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-look-set]"); if (b) setLook(b.dataset.lookSet); });
 const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
-const DB_NEWEST = 19;   // the newest database update
+const DB_NEWEST = 20;   // the newest database update
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function adminAllowed(){ return !!me && (LIVE.on ? !!state.isAdmin : true); }
@@ -4125,12 +4276,13 @@ $("#admPopular").innerHTML = total ? '<div class="adm-bars">'+routes.map(r => ba
 : '<p class="adm-wait">No pools in the last 30 days yet.</p>';
 const H = O.health || {}, today = new Date(); today.setHours(0, 0, 0, 0);
 const clean = H.cleanupAt ? new Date(H.cleanupAt) : null, cleanOk = clean && Date.now() - clean.getTime() < 26*3600000;
-const oldMail = !!LIVE.features && LIVE.features.cancelEmails === false;   // update 19 is there, the email function that goes with it isn't
+const old = name => !!LIVE.features && LIVE.features[name] === false, oldMail = old("moveEmails"), oldPush = old("chatPush");   // update 20 is there, the function that goes with it isn't
 const bad = [], row = (ok, title, text) => { if (!ok) bad.push(title); return '<li><span class="adm-dot '+(ok ? "ok" : "warn")+'"></span><div><b>'+title+'</b><small>'+text+'</small></div></li>'; };
 $("#admHealthList").innerHTML = '<ul class="adm-health">'+
 row(!H.emailsFailed && !oldMail, "Emails", (H.emailsToday || 0)+" sent today, "+(H.emailsFailed ? H.emailsFailed+" failed. They’re tried again 3 times." : "none failed.")+
-(oldMail ? " Riders get no email yet when a host cancels: put the newest send-emails.ts into Supabase, Edge Functions." : ""))+
-row(!H.pushFailed, "Phone notifications", (H.pushToday || 0)+" sent today"+(H.pushFailed ? ", "+H.pushFailed+" failed" : "")+". "+(H.devices || 0)+" phones have them on.")+
+(oldMail ? " Riders get no email yet when a host changes the time: put the newest send-emails.ts into Supabase, Edge Functions." : ""))+
+row(!H.pushFailed && !oldPush, "Phone notifications", (H.pushToday || 0)+" sent today"+(H.pushFailed ? ", "+H.pushFailed+" failed" : "")+". "+(H.devices || 0)+" phones have them on."+
+(oldPush ? " Messages don’t ring yet: put the newest send-push.ts into Supabase, Edge Functions." : ""))+
 row(cleanOk, "Nightly clean-up", clean ? "Last ran "+(clean >= today ? "today" : fmtDay(clean))+" at "+fmt12(clean)+"." : "No record of a run yet.")+
 row((H.unfinished || 0) < 10, "Unfinished sign-ups", (H.unfinished || 0)+" in the last 7 days. They’re deleted after "+timing("unfinishedSignupDays")+" days"+((H.unfinished || 0) >= 10 ? "; this many can mean bots." : "."))+
 row((H.version || 0) >= DB_NEWEST, "Database", "Update "+(H.version || "?")+((H.version || 0) >= DB_NEWEST ? ", every feature on." : ": run update "+DB_NEWEST+" in Supabase."))+
@@ -4278,7 +4430,7 @@ const pool = e.target.id === "admPoolQ";
 if (pool) ADM.pq = e.target.value.trim(); else ADM.sq = e.target.value.trim();
 clearTimeout(ADM.timer); ADM.timer = setTimeout(() => admLoad([pool ? "pools" : "students"]), 300);
 });
-const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true};
+const ME_DEFAULTS = {id:"me", phone:"", emergency:null, shareDefault:false, alerts:true, reminders:true, joins:true, chats:true};
 function authState(){ return me ? "in" : !(LIVE.on && LIVE.uid) ? "out" : LIVE.profileErr ? "unknown" : "needsProfile"; }
 const SESSION = {
 shut:false, mem:{},
@@ -4454,14 +4606,14 @@ catch(e){ if (i >= 2) throw e; await waitFor(700 * (i + 1)); }
 async function liveFetchProfile(uid, email){
 const both = await Promise.all([
 LIVE.sb.from("profiles").select("name,campus").eq("id", uid).maybeSingle(),
-LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins").eq("id", uid).maybeSingle()
+LIVE.sb.from("profile_private").select("email,gender,phone,emergency_name,emergency_phone,share_default,email_alerts,email_reminders,email_joins,push_messages").eq("id", uid).maybeSingle()
 ]), a = both[0], b = both[1];
 if (a.error) throw a.error;
 if (!a.data) return null;
 if (b.error) throw b.error;   // half a profile (gender "other", no number) could be saved back over the real one
 const pp = b.data || {};
 return {name:a.data.name, campus:a.data.campus, email:pp.email || email || "", gender:pp.gender || "other", phone:pp.phone || "",
-emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false};
+emergency:pp.emergency_name ? {name:pp.emergency_name, phone:pp.emergency_phone || ""} : null, shareDefault:!!pp.share_default, alerts:pp.email_alerts !== false, reminders:pp.email_reminders !== false, joins:pp.email_joins !== false, chats:pp.push_messages !== false};
 }
 async function liveCreateProfile(name, campus, gender, phone){
 const form = $("#siProfileForm"), er = $("#siNameErr");
@@ -4583,7 +4735,7 @@ BOT.id = null; BOT.token = ""; BOT.waiters.splice(0).forEach(f => f(""));
 $("#dlgSignin").addEventListener("close", botStop);
 const CHAT_LIMIT = 500;   // the newest messages of each pool; a longer chat says that older ones aren't shown
 const POOL_AND_HOST = "*,host:profiles!pools_host_id_fkey(name)";
-const MY_POOLS = "pools!inner("+POOL_AND_HOST+",riders:pool_members(user_id,joined_at,who:profiles(name)),messages(id,user_id,body,created_at),"+
+const MY_POOLS = "pools!inner("+POOL_AND_HOST+",riders:pool_members(user_id,joined_at,time_ok,who:profiles(name)),messages(id,user_id,body,created_at),"+
 "chat_reads(last_read_at),fare_plans(total,amounts,proposed_by,accepted,version))";
 function oneOf(x){ return (Array.isArray(x) ? x[0] : x) || null; }
 function listOf(x){ return Array.isArray(x) ? x : x ? [x] : []; }
@@ -4633,11 +4785,11 @@ const mapPlan = pl => { if (!pl) return null; const am = {}; Object.keys(pl.amou
 const fresh = rows.map(r => {
 person(r.host_id);
 const riders = listOf(r.riders).slice().sort((x, y) => new Date(x.joined_at) - new Date(y.joined_at));
-const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [];
+const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [], okAt = {};
 let members = [K(r.host_id)];
 if (mine){
 members = riders.map(x => K(x.user_id));
-riders.forEach(x => { person(x.user_id);
+riders.forEach(x => { person(x.user_id); if (x.time_ok) okAt[K(x.user_id)] = new Date(x.time_ok);
 messages.push({type:"sys", text:(x.user_id === uid ? "You" : (LIVE.names[x.user_id] || "A student")) + (x.user_id === r.host_id ? " started the pool." : " joined the pool."), at:new Date(x.joined_at)}); });
 const chat = listOf(r.messages).map(x => { person(x.user_id); return {type:"msg", id:x.id, from:K(x.user_id), text:x.body, at:new Date(x.created_at)}; }).sort((x, y) => x.at - y.at || x.id - y.id);
 if (chat.length >= CHAT_LIMIT) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
@@ -4648,10 +4800,13 @@ const read = oneOf(r.chat_reads); if (read) LIVE.serverReads[r.id] = read.last_r
 const seat = "seat" + i + "-" + r.id;
 users[seat] = {name:"Co-rider", gender:"other", phone:"", share:false}; members.push(seat);
 }
-return {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
+const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
 fare:r.fare, bags:r.bags, note:r.note || "", women:r.women_only, arrival:r.trip_code ? (r.direction === "in" ? "Arriving on " : "Travelling on ") + r.trip_code : "",
 code:normCode(r.trip_code), stops:r.stops || [], messages:messages, unread:old.unread || 0, shareMe:false,
-plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at)};
+plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at),
+moves:listOf(r.moves).map(m => ({at:new Date(m.at), was:new Date(m.was)})), okAt:okAt};
+if (mine) withMoves(p);
+return p;
 });
 pools.length = 0; fresh.forEach(p => pools.push(p));
 const lastRead = readMap();
@@ -4683,7 +4838,7 @@ try { await liveLoad(); } catch(e){ lost = true; LIVE.fails += 1; if (!noAnswer(
 if (!lost){
 LIVE.fails = 0; LIVE.blank = false; if (LIVE.mode === "stale"){ setMode("live"); toast("Back online."); }
 if (!LIVE.features) askFeatures();
-safely(checkNewlyFull); safely(sendLate); safely(postHere); if (!dialogBusy()) safely(openSharedPool);   // a shared link that was waiting for the board
+safely(checkNewlyFull); safely(sendLate); safely(postHere); if (!dialogBusy()) safely(() => openSharedPool(true));   // a shared link that was waiting for the board
 }
 liveLoading = null;
 safely(redraw); safely(tellNews);
@@ -4819,8 +4974,8 @@ if (there){ done(); return postedBefore(there, d, fail); }
 const ref = postTry ? postTry.ref : newRef(), words = formWords(d), spot = x => ({name:x.name, lat:x.lat, lng:x.lng});
 const drop = old ? old.id : postTry && postTry.form === words ? postTry.drop : null;   // asked for with this very form, not with another one later
 keepPost({ref:ref, from:spot(d.from), to:spot(d.to), time:+d.time, form:words, before:myPosts().map(x => x.id), share:!!d.share, drop:drop});
-const res = await LIVE.sb.from("pools").insert(Object.assign(withRef(ref), {from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,
-fare:d.fare == null ? null : Math.min(100000, Math.round(d.fare)), bags:d.bags, note:d.note, stops:d.stops, trip_code:trip, women_only:d.women})).select("id").single();
+const res = await LIVE.sb.from("pools").insert({ref:ref, from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,
+fare:d.fare == null ? null : Math.min(100000, Math.round(d.fare)), bags:d.bags, note:d.note, stops:d.stops, trip_code:trip, women_only:d.women}).select("id").single();
 if (res.error && res.error.code === "23505"){   // the database has it: the browser sent it twice by itself, or the first try was only slow
 const own = await LIVE.sb.from("pools").select("id").eq("ref", ref).maybeSingle();
 if (!own.error && own.data) await liveRefresh();
@@ -4858,7 +5013,7 @@ setTimeout(() => sharePool(p, {fresh:true}), 450);
 }
 async function liveJoin(p, ticket, btn, share){
 const done = working(btn, "Joining…");
-const res = await LIVE.sb.from("pool_members").insert({pool_id:p.id});
+const res = await LIVE.sb.from("pool_members").insert({pool_id:p.id, time_ok:p.time.toISOString()});
 if (res.error && res.error.code !== "23505"){   // 23505: already in it
 done(); boxError(ticket, liveErr(res.error)); await liveRefresh();
 const now = findPool(p.id); if (now && !free(now) && !isMember(now) && !isDeparted(now) && dialogIs(ticket)) openPool(p.id, JUST_FULL);   // the last seat went meanwhile: what else goes that way
@@ -4874,7 +5029,7 @@ if (q) offerReturn(q);
 go("board");
 const full = !!q && free(q) === 0;
 if (full && arisPopPool !== q.id) setTimeout(() => celebrateFull(q), 250);
-toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
+toast(q && askedMe(q) ? "You’re in, but the host has just changed the time: see the chat." : full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
 }
 function liveShareNumber(id, share){
 if (!share) return null;
@@ -4890,7 +5045,7 @@ whyTry = {}; if (dialogIs(ticket)) closeDialog();
 if (state.boardPool === p.id) state.boardPool = null;
 const q = findPool(p.id);   // gone from this screen at once; the refresh brings the rest
 if (q && hosting) q.cancelled = true; else if (q) q.members = q.members.filter(m => m !== "me");
-redraw(); toast(hosting ? "Pool cancelled." : "You left the pool.");
+noticesOver(p); redraw(); toast(hosting ? "Pool cancelled." : "You left the pool.");
 liveRefresh();
 }
 let whyTry = {};
@@ -4900,7 +5055,7 @@ const again = whyTry.what === p.id+text, t = whyTry = again ? whyTry : {what:p.i
 if (!t.told) t.told = inChat();
 if (!t.told && again){ await lookAgain(); if (LIVE.fails) return false; t.told = inChat(); }
 if (t.told) return true;
-const res = await LIVE.sb.from("messages").insert(Object.assign(withRef(t.ref), {pool_id:p.id, body:text}));
+const res = await LIVE.sb.from("messages").insert({ref:t.ref, pool_id:p.id, body:text});
 if (res.error && noAnswer(res.error)) return false;
 t.told = !res.error || res.error.code === "23505"; return true;
 }
@@ -4909,7 +5064,7 @@ if (CHAT.busy) return;
 CHAT.busy = true; let sent = 0, late = false, no = null;
 for (let o; (o = CHAT.out.find(x => x.state === "sending"));){
 let res;
-try { res = await LIVE.sb.from("messages").insert(Object.assign(withRef(o.ref), {pool_id:o.pool, body:o.text})); } catch(e){ res = {error:e}; }
+try { res = await LIVE.sb.from("messages").insert({ref:o.ref, pool_id:o.pool, body:o.text}); } catch(e){ res = {error:e}; }
 if (res.error && res.error.code === "23505") res = {};   // the group has it already: the browser sent it twice by itself
 if (CHAT.out.indexOf(o) < 0) continue;   // signed out meanwhile
 if (res.error){
@@ -4982,6 +5137,20 @@ async function liveThank(p, id, kinds){
 const r = await LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:kinds});
 if (r.error) toast(liveErr(r.error));
 return !r.error;
+}
+async function liveMove(p, to, ticket, btn){
+const done = working(btn, "Moving…"), res = await LIVE.sb.rpc("change_pool_time", {p_pool:p.id, p_was:p.time.toISOString(), p_to:to.toISOString()});
+if (res.error){ done(); boxError(ticket, liveErr(res.error)); liveRefresh(); return; }
+if (dialogIs(ticket)) closeDialog();
+const q = findPool(p.id); if (q){ if (!sameTime(q.time, to)) moveHere(q, to); redraw(); movedToast(q); }
+liveRefresh();
+}
+async function liveTimeWorks(p, btn){
+const done = working(btn, "Saving…"), time = p.time, res = await LIVE.sb.rpc("agree_to_time", {p_pool:p.id, p_time:time.toISOString()});
+done();
+if (res.error) toast(liveErr(res.error));
+else { const q = findPool(p.id); if (q && isMember(q) && sameTime(q.time, time)){ q.okAt.me = time; noticesOver(q, "moved"); } redraw(); yesToast(p); }
+liveRefresh();
 }
 async function liveSavePrefs(fields, okText, undo){
 const res = await LIVE.sb.from("profile_private").update(fields).eq("id", LIVE.uid);
@@ -5086,7 +5255,7 @@ finally { askingFeatures = false; }
 function boardHere(){
 if (LIVE.mode === "down" || LIVE.mode === "stale") toast("Back online.");
 OPENING.saved = LIVE.blank = false; setMode("live"); checkNewlyFull();
-renderTop(); renderView(); openSharedPool();
+renderTop(); renderView(); openSharedPool(true);
 }
 function startDone(){
 document.documentElement.classList.remove("booting");

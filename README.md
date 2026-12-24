@@ -7,7 +7,8 @@ Live at **https://travelsaathi.site**
 - Find a pool for your route and time, or start one and share it on WhatsApp or as an Instagram story with a QR code.
 - Every pool has a private chat, a fare plan everyone agrees to, and phone-number sharing between co-riders when both say yes.
 - Women-only pools that only women see, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
-- News by email and phone notification: a pool that fits your alert, someone joining yours, a ride that's off. And a reminder email about two hours before you leave.
+- News by email and phone notification: a pool that fits your alert, someone joining yours, a ride that's off or moved to another time, and a reminder about two hours before you leave. The phone also rings when a co-rider writes in the pool chat.
+- The host can move a pool to another time. Everyone in it is told at once, and says yes or leaves.
 - The mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
 - Light and dark mode, and a softer look for women, who can switch to the classic one.
 

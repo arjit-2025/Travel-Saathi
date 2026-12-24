@@ -44,9 +44,9 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "renderExplore", "toast", "makeStory", "makeWrapImage", "redraw", "sendMsg", "poolCard", "liveLoad", "liveSendCode",
                   "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
                   "initLive", "requireSignIn", "liveAfterAuth", "paintLook", "makeClient", "openSafety", "openContacts", "leavePool", "openSharedPool", "liveRefresh",
-                  "openNotify", "sharePool", "signOut", "liveErr", "openPool"]
+                  "openNotify", "sharePool", "signOut", "liveErr", "openPool", "openMove", "moveHere", "askedMe", "simulateMove", "fromWorker"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "CHAT", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH"]
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH", "PUSH"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
@@ -57,7 +57,9 @@ RUNNER = r'''<script>
   const until = async (ready, ms) => { const end = Date.now() + (ms || 5000); for (;;){ if (ready()) return true; if (Date.now() > end) return false; await wait(20); } };
   // everything is drawn and no entrance or other one-time movement is under way: places and sizes can be measured
   const still = async () => { const drawn = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await drawn(); await until(() => !document.getAnimations().some(a => a.playState === "running" && a.effect.getComputedTiming().endTime !== Infinity)); await drawn(); };
-  const helpers = {wait: wait, until: until, still: still};
+  // the page's own font is here: it comes from outside, so on a slow line later than the page. Before measuring something to the pixel
+  const font = () => until(() => Array.from(document.fonts).some(f => /^.?Bricolage G/.test(f.family) && f.status === "loaded"), 15000);   // not its stand-ins, "Roboto as Bricolage"
+  const helpers = {wait: wait, until: until, still: still, font: font};
   const R = window.__R = {};   // read by tools/test.py when a check runs out of time
   try {
     for (let i = 0; i < 80 && !window.__ts; i++) await wait(100);
@@ -138,7 +140,8 @@ def make_test_copy(folder):
         sys.exit("test: the test hook line (window.__ts, in src/app/js/490-live-startup.js) was not found")
     t = HOOK_LINE.sub(lambda m: hook(), t, count=1)
     scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
-    t = t.replace("</body>", "<script>\n" + READABLE + "\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
+    worker = json.dumps((SITE / "sw.js").read_bytes().decode("utf-8"))   # its own code, for the check "worker"
+    t = t.replace("</body>", "<script>\nwindow.__WORKER = " + worker + ";\n" + READABLE + "\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
     (folder / "test.html").write_bytes(t.encode("utf-8"))
     for f in SITE.iterdir():
         if f.suffix in (".webp", ".png") and f.is_file():
@@ -203,7 +206,7 @@ class Page:
         import websocket
         self.http = b.http
         req = urllib.request.Request(self.http + "/json/new?about:blank", method="PUT")
-        self.tgt = json.loads(urllib.request.urlopen(req, timeout=5).read())
+        self.tgt = json.loads(urllib.request.urlopen(req, timeout=30).read())
         self.ws = websocket.create_connection(self.tgt["webSocketDebuggerUrl"], timeout=60)
         self.mid = 0
         self.errors = []
@@ -245,7 +248,7 @@ class Page:
 
     def close(self):
         self.ws.close()
-        urllib.request.urlopen(self.http + "/json/close/" + self.tgt["id"], timeout=5)
+        urllib.request.urlopen(self.http + "/json/close/" + self.tgt["id"], timeout=30)
 
 
 def tell_github(title, words):
@@ -397,7 +400,10 @@ def landing_checks(b, folder, wanted):
             for theme in ("light", "dark"):
                 p = b.page(url, w, h, reduce=True); p.wait_loaded()
                 p.ev(READABLE + '; document.documentElement.setAttribute("data-theme", "%s"); 1' % theme)
-                time.sleep(0.8)   # colours fade over when the theme changes: measure after
+                for _ in range(50):   # colours fade over when the theme changes: measure after, also on a busy computer
+                    time.sleep(0.2)
+                    if p.ev("!document.getAnimations().some(function(a){ return a instanceof CSSTransition && a.playState === 'running'; })"):
+                        break
                 found = p.ev("window.__readable(document.body)")
                 R["%s%d" % (theme, w)] = found == []
                 if found != []:

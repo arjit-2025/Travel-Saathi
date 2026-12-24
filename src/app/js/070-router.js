@@ -13,8 +13,8 @@ function route(){
   /* Pop-ups belong to the page they opened on (v34). "Pool full!" stays when the app itself opens that pool's chat. */
   if (arisPopPool && !(location.hash === "#board" && state.boardPool === arisPopPool)) closeArisPop();
   if (wrapState) closeWrap(true);
-  const v = location.hash.slice(1), m = /^pool=([A-Za-z0-9_-]{1,64})$/.exec(v);
-  if (m){ sharedPool = m[1]; show("explore"); openSharedPool(); return; }
+  const v = location.hash.slice(1), m = /^(pool|chat)=([A-Za-z0-9_-]{1,64})$/.exec(v);
+  if (m){ closeDialog(); sharedPool = m[2]; Object.assign(LINK, {chat:m[1] === "chat", looked:false}); show("explore"); openSharedPool(); return; }   // a box in front would hide what was tapped on the phone
   sharedPool = null;
   /* Links from the home page's search (v35): #find-FROM-TO, plus -today or -tomorrow when a day was picked. */
   const f = /^find-(any|bidholi|kandholi|isbt|rail|airport)-(any|bidholi|kandholi|isbt|rail|airport)(?:-(today|tomorrow))?$/.exec(v);

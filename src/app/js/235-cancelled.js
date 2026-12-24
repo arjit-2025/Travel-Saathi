@@ -12,7 +12,7 @@ function fellThrough(){
 }
 function hidePool(p){
   try { localStorage.setItem("ts-hidden", JSON.stringify(hiddenPools().concat(p.id).slice(-20))); } catch(e){}
-  if (state.boardPool === p.id) state.boardPool = null;
+  noticesOver(p); if (state.boardPool === p.id) state.boardPool = null;
   renderTop(); renderView();
 }
 /* The host's words, "" when there are none. */

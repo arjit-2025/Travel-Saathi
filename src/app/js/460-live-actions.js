@@ -46,8 +46,8 @@ async function postNow(d, fail, old){
   const ref = postTry ? postTry.ref : newRef(), words = formWords(d), spot = x => ({name:x.name, lat:x.lat, lng:x.lng});
   const drop = old ? old.id : postTry && postTry.form === words ? postTry.drop : null;   // asked for with this very form, not with another one later
   keepPost({ref:ref, from:spot(d.from), to:spot(d.to), time:+d.time, form:words, before:myPosts().map(x => x.id), share:!!d.share, drop:drop});
-  const res = await LIVE.sb.from("pools").insert(Object.assign(withRef(ref), {from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,
-    fare:d.fare == null ? null : Math.min(100000, Math.round(d.fare)), bags:d.bags, note:d.note, stops:d.stops, trip_code:trip, women_only:d.women})).select("id").single();
+  const res = await LIVE.sb.from("pools").insert({ref:ref, from_name:d.from.name, from_address:(d.from.addr || "").slice(0, 300), from_lat:d.from.lat, from_lng:d.from.lng, to_name:d.to.name, to_address:(d.to.addr || "").slice(0, 300), to_lat:d.to.lat, to_lng:d.to.lng, departs_at:d.time.toISOString(), cab:d.cab, seats:CABS[d.cab].seats,
+    fare:d.fare == null ? null : Math.min(100000, Math.round(d.fare)), bags:d.bags, note:d.note, stops:d.stops, trip_code:trip, women_only:d.women}).select("id").single();
   if (res.error && res.error.code === "23505"){   // the database has it: the browser sent it twice by itself, or the first try was only slow
     const own = await LIVE.sb.from("pools").select("id").eq("ref", ref).maybeSingle();
     if (!own.error && own.data) await liveRefresh();
@@ -88,7 +88,8 @@ function published(id){
 }
 async function liveJoin(p, ticket, btn, share){
   const done = working(btn, "Joining…");
-  const res = await LIVE.sb.from("pool_members").insert({pool_id:p.id});
+  // the time this page showed at the tap goes along: when the host is changing it in this very moment, the rider is asked about the new one
+  const res = await LIVE.sb.from("pool_members").insert({pool_id:p.id, time_ok:p.time.toISOString()});
   if (res.error && res.error.code !== "23505"){   // 23505: already in it
     done(); boxError(ticket, liveErr(res.error)); await liveRefresh();
     const now = findPool(p.id); if (now && !free(now) && !isMember(now) && !isDeparted(now) && dialogIs(ticket)) openPool(p.id, JUST_FULL);   // the last seat went meanwhile: what else goes that way
@@ -104,7 +105,7 @@ async function liveJoin(p, ticket, btn, share){
   go("board");
   const full = !!q && free(q) === 0;
   if (full && arisPopPool !== q.id) setTimeout(() => celebrateFull(q), 250);
-  toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
+  toast(q && askedMe(q) ? "You’re in, but the host has just changed the time: see the chat." : full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
 }
 /* The switch in the box to join and on Start (shareSwitch, 250). */
 function liveShareNumber(id, share){
@@ -121,7 +122,7 @@ async function liveLeave(p, hosting, ticket, btn, why){
   if (state.boardPool === p.id) state.boardPool = null;
   const q = findPool(p.id);   // gone from this screen at once; the refresh brings the rest
   if (q && hosting) q.cancelled = true; else if (q) q.members = q.members.filter(m => m !== "me");
-  redraw(); toast(hosting ? "Pool cancelled." : "You left the pool.");
+  noticesOver(p); redraw(); toast(hosting ? "Pool cancelled." : "You left the pool.");
   liveRefresh();
 }
 /* The host's reason goes into the chat first, because after cancelling nobody can write there any more. Once it's there (told) it isn't
@@ -135,7 +136,7 @@ async function sayWhy(p, text){
   if (!t.told) t.told = inChat();
   if (!t.told && again){ await lookAgain(); if (LIVE.fails) return false; t.told = inChat(); }
   if (t.told) return true;
-  const res = await LIVE.sb.from("messages").insert(Object.assign(withRef(t.ref), {pool_id:p.id, body:text}));
+  const res = await LIVE.sb.from("messages").insert({ref:t.ref, pool_id:p.id, body:text});
   if (res.error && noAnswer(res.error)) return false;
   t.told = !res.error || res.error.code === "23505"; return true;
 }
@@ -146,7 +147,7 @@ async function liveSendAll(){
   CHAT.busy = true; let sent = 0, late = false, no = null;
   for (let o; (o = CHAT.out.find(x => x.state === "sending"));){
     let res;
-    try { res = await LIVE.sb.from("messages").insert(Object.assign(withRef(o.ref), {pool_id:o.pool, body:o.text})); } catch(e){ res = {error:e}; }
+    try { res = await LIVE.sb.from("messages").insert({ref:o.ref, pool_id:o.pool, body:o.text}); } catch(e){ res = {error:e}; }
     if (res.error && res.error.code === "23505") res = {};   // the group has it already: the browser sent it twice by itself
     if (CHAT.out.indexOf(o) < 0) continue;   // signed out meanwhile
     if (res.error){

@@ -1,12 +1,12 @@
 /* ---------- Phone notifications (Web Push, database update 10) ---------- */
-/* pushState(): "na" (demo, preview or database not updated), "unsupported", "ios-install",
-   "blocked", "off" or "on" for this device. PUSH.busy is true while turning on or off. */
+/* pushState(): "demo" (Profile shows it as if it were on), "unsupported", "ios-install", "blocked", "off" or "on" for this
+   device. PUSH.busy is true while turning on or off. */
 const PUSH = {reg:null, sub:null, busy:false};
 function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
-  if (!LIVE.on) return "na";
+  if (!LIVE.on) return "demo";
   if (!pushSupported()) return isIOS() && !isStandalone() ? "ios-install" : "unsupported";
   if (Notification.permission === "denied") return "blocked";
   return PUSH.sub ? "on" : "off";
@@ -35,12 +35,27 @@ async function pushSubscribeNow(){
   await pushSave(sub);
   PUSH.sub = sub;
 }
+/* The service worker (sw.js) asks whether a chat is on the screen before it shows a message from it, and has the page go where a
+   tapped notification leads when it can't do that itself. */
+function fromWorker(e){
+  const q = e.data || {}, p = me && q.chat ? findPool(q.chat) : null, seen = !!p && chatOnScreen(p);
+  if (e.ports[0]) e.ports[0].postMessage(seen);
+  if (seen && !rtOk()) liveRefresh();   // the message hasn't come over the live connection
+  if (q.go) location.hash = q.go;
+}
+/* What the phone still shows about this pool goes once its chat is on the screen (kind: only the newest of that kind, noticesOver, 050);
+   on signing out, everything goes (v58). */
+function ringsOver(p, kind){
+  const its = n => !p || (kind ? n.tag === kind+"-"+p.id : String((n.data || {}).url).endsWith("="+p.id));
+  if (PUSH.reg && PUSH.reg.getNotifications) PUSH.reg.getNotifications().then(all => all.filter(its).forEach(n => n.close()), () => {});
+}
 /* On start-up, sign-in and sign-up. Notifications are on by default as far as browsers allow:
    if this browser already allows them, they switch on by themselves (unless the student turned
    them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
   if (!LIVE.on || !pushSupported()) return;
   pushFlagsMigrate();
+  navigator.serviceWorker.addEventListener("message", fromWorker);   // the same function again counts once
   try {
     PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
@@ -63,7 +78,7 @@ function pushMaybeAsk(){
     if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
     pushPrefSet(pushFlag("ask"), String(Date.now()));
     openDialog(ic("bell",22)+" Turn on phone notifications?",
-      '<p style="margin:0 0 8px">Know the moment someone joins your pool, leaves it, or proposes a fare plan, even when Travel Saathi is closed.</p>'+
+      '<p style="margin:0 0 8px">Know the moment a co-rider writes, someone joins your pool, or its time changes, even when Travel Saathi is closed.</p>'+
       '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
       body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
@@ -105,7 +120,7 @@ async function pushTurnOn(){
 /* quiet = sign-out (not the student's choice); otherwise the student turned it off, so it stays off on this device. */
 async function pushTurnOff(quiet){
   if (PUSH.busy) return;
-  PUSH.busy = true; renderPushBits();
+  PUSH.busy = true; renderPushBits(); if (quiet) ringsOver();
   try {
     const sub = PUSH.sub || (PUSH.reg ? await PUSH.reg.pushManager.getSubscription() : null);
     if (sub){
@@ -119,12 +134,12 @@ async function pushTurnOff(quiet){
   finally { PUSH.busy = false; renderPushBits(); }
 }
 async function pushTest(e){
+  if (!LIVE.on){ toast("This is the demo. On travelsaathi.site your phone rings now."); return; }
   const done = working(e.currentTarget, "Sending…"), r = await LIVE.sb.rpc("send_test_notification");
   done(); toast(r.error ? liveErr(r.error) : "Test sent. It should pop up in a few seconds.");
 }
 function pushCardHtml(){
-  const s = pushState();
-  if (s === "na") return "";
+  const s = pushState(), on = s === "on" || s === "demo";
   // Only a problem gets a line of explanation (v41): otherwise the title and its buttons say it all.
   const msg = {
     "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
@@ -133,8 +148,9 @@ function pushCardHtml(){
   }[s] || "";
   let btns = "";
   if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
-  if (s === "on") btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button><button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>';
-  return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>';
+  if (on) btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button>'+(LIVE.on ? '<button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>' : '');
+  return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>'+
+    (on && hasFeature("chatPush") ? switchHTML(CHAT_SWITCH) : '');
 }
 function bindPushCard(root){
   const on = $("#pushOn", root), off = $("#pushOff", root), test = $("#pushTest", root);
@@ -145,6 +161,7 @@ function bindPushCard(root){
 function renderPushBits(){
   const box = $("#pushBox");
   if (box && paint(box, pushCardHtml())) bindPushCard(box);
+  const chats = $("#"+CHAT_SWITCH[0]); if (chats && me) chats.checked = me.chats !== false;
   const hint = $("#shPushHint");
   if (hint && pushState() !== "off") hint.remove();
 }

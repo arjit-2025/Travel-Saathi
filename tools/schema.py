@@ -25,14 +25,17 @@ Don't edit them by hand: after adding an update, run the tool again.
   they blocked (`can_see_name`). Visitors only get `visitor_pools()`. A new table or function that shows a student's
   pool, name or number must keep to the same rules (`is_student`, `is_suspended`, `blocked_either_way`).
 - **Feature check.** On start the app calls `db_features()` to see which updates are installed (`version` plus one flag
-  per feature, read in the app with `featureKnown()`). Each update raises `version` and adds its flag.
+  per feature, read in the app with `featureKnown()` or `hasFeature()`). Each update raises `version` and adds its flag.
 - **Settings.** Timings such as `cleanupDays`, `reminderHours` and `chatGraceHours` come from `app_settings()` /
   `setting_int(name)`, so they're changed in one place.
 - **Emails and phone notifications.** Things to tell students become rows in `notifications` (and trip reminders come
   from `pool_members`). Timers run every minute and, only when something is waiting, call the Edge Functions
   `send-emails` (Resend) and `send-push` (Web Push) with a secret kept in `private.email_worker`. The functions take
   work with `email_queue_take` / `push_queue_take`, and put failures back with `email_queue_release` / `push_report`
-  (tried up to 3 times; if a function stops halfway, unsent ones go back too).
+  (tried up to 3 times; if a function stops halfway, unsent ones go back too). Chat messages ring on phones without a
+  row in `notifications`: `private.chat_rings` says when each student's phone is due (update 20).
+- **A pool's time** changes only through `change_pool_time()` (update 20). `pools.moves` keeps the times before,
+  `pool_members.time_ok` the time each rider agreed to.
 - **Nightly clean-up** (`cleanup_old_data`, 21:30 UTC = 3:00 am in India): saves ride history for Wrapped
   (`archive_departed_rides`, refreshed every night until the pool is deleted), then deletes pools, chats and
   notifications older than `cleanupDays`, old reports and dates of gender changes, expired alerts, ride history and

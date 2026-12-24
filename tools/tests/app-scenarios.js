@@ -330,7 +330,7 @@
       admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
         weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
         routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
-        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:19}},
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:20}},
       admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
         about_name:"Kabir <N>", about_suspended:false, reporter:"s-2", reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
         departs_at:iso(-3600000), nth:2}],
@@ -340,7 +340,7 @@
       admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, gender_changes:2, gender_changed_at:"2026-12-12T08:00:00Z", suspended_since:null}],
       admin_email:"someone@stu.upes.ac.in"
     };
-    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:19, admin:true, safety:true};
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:20, admin:true, safety:true, moveEmails:true, chatPush:true};
     T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); },
                  from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
                          then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
@@ -369,9 +369,11 @@
     document.getElementById("admSuspendGo").click(); await h.wait(300);
     R.suspendCalls = calls.some(c => c[0] === "admin_suspend" && c[1].p_user === "s-1" && c[1].p_on === true);
     R.noChatOrPhone = !calls.some(c => /message|phone|contact/i.test(c[0])) && !/\+91/.test(body.textContent);
-    const F = T.LIVE.features, remind = () => document.getElementById("prRemind").closest("label").textContent; T.LIVE.features = Object.assign({cancelEmails:false}, F); T.go("profile"); await h.wait(60); R.reminderOnly = remind() === "Email me a reminder before my trips";
-    T.go("admin"); R.oldEmailFunction = await h.until(() => /Needs a look: Emails/.test(document.getElementById("admOk").textContent)) && /newest send-emails\.ts/.test(document.getElementById("admHealthList").textContent);
-    T.LIVE.features = Object.assign({cancelEmails:true}, F); T.go("profile"); await h.wait(60); R.cancelledToo = remind() === "Email me a reminder before my trips, and when one is cancelled";
+    // update 20 is there, but not yet the function that goes with it
+    const F = T.LIVE.features, remind = () => document.getElementById("prRemind").closest("label").textContent, without = async flag => { T.LIVE.features = Object.assign({}, F, {[flag]:false}); T.go("profile"); await h.wait(60); T.go("admin"); }, says = (top, row) => h.until(() => top.test(document.getElementById("admOk").textContent) && row.test(document.getElementById("admHealthList").textContent));
+    T.go("profile"); await h.wait(60); R.movedToo = remind() === "Email me a reminder before my trips, and when one is cancelled or moved";
+    await without("moveEmails"); R.oldEmailFunction = await says(/Needs a look: Emails$/, /newest send-emails\.ts/); T.go("profile"); T.redraw(); await h.wait(60);
+    await without("chatPush"); R.oldPushFunction = await says(/Needs a look: Phone notifications$/, /newest send-push\.ts/);
   };
   /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
   S.findDays = async (T, R, h) => {
@@ -533,7 +535,7 @@
     R.buttonPerCoRider = !!card && card.querySelectorAll("[data-thank]").length === others.length && !!card.querySelector('[data-thank="' + past.host + '"]');
     if (!card) return;
     for (const theme of ["light", "dark"]){
-      document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
+      document.documentElement.setAttribute("data-theme", theme); await h.wait(100); await h.still();   // colours fade over: measure after
       const faint = window.__readable(card);
       R[theme + "Readable"] = faint.length === 0;
       if (faint.length) R[theme + "Faint"] = faint.slice(0, 4).join(" | ");
@@ -702,10 +704,10 @@
      phone doesn't: Home's Search button had white words on orange there from v46 to v53. */
   const everyScreen = async (T, R, h, look) => {
     for (const theme of ["light", "dark"]){
-      document.documentElement.setAttribute("data-theme", theme); await h.wait(700);   // colours fade over: measure after
+      document.documentElement.setAttribute("data-theme", theme); await h.wait(100); await h.still();   // colours fade over: measure after
       const found = [];
       for (const v of ["explore", "find", "start", "rides", "board", "profile", "admin"]){
-        T.go(v); await h.wait(v === "admin" ? 500 : 250);
+        T.go(v); await h.wait(v === "admin" ? 500 : 250); await h.still();
         window.__readable(document.body).forEach(x => found.push(v + ": " + x));
       }
       R[look + theme] = found.length === 0;
@@ -770,9 +772,9 @@
     const note = (point, good) => { R[point] = good; if (!good) R[point + "Saw"] = [root.getAttribute("data-look"), saved(), page(), bars(), $("#toasts").textContent].join(" | "); };   // what it saw instead
     const forget = () => { localStorage.removeItem("ts-look"); localStorage.removeItem("ts-look-told"); T.lookPick = ""; T.lookTold = false; };
     const prefs = async () => { T.state.profileTab = "prefs"; T.go("profile"); await h.wait(300); };
-    const change = async g => { $("#pfEdit").click(); $("#pfGender").value = g; $("#pfForm").requestSubmit(); await h.wait(700); };   // colours fade over
+    const change = async g => { $("#pfEdit").click(); $("#pfGender").value = g; $("#pfForm").requestSubmit(); await h.wait(100); await h.still(); };   // colours fade over
     const SAND = "rgb(242, 230, 214)", USUAL_BARS = "#F2E6D6 #070B24";
-    forget(); root.setAttribute("data-theme", "light"); await h.wait(700);
+    forget(); root.setAttribute("data-theme", "light"); await h.wait(100); await h.still();
     note("visitorsUsual", !T.me && !on() && page() === SAND && bars() === USUAL_BARS);
     for (const g of ["man", "other"]){
       signIn(T, g); await prefs();
@@ -784,7 +786,7 @@
     const offer = () => [...document.querySelectorAll("#toasts button")].find(b => b.textContent === "Use classic"); await h.until(offer, 9000);   // after "Signed in" and "Profile saved" have gone
     const classic = offer(); note("oneMessageAtATime", $("#toasts").children.length === 1);
     note("toldOnce", !!classic && /blush look/.test($("#toasts").textContent) && localStorage.getItem("ts-look-told") === "1");
-    if (classic) classic.click(); await h.wait(700);
+    if (classic) classic.click(); await h.wait(100); await h.still();
     note("classicFromMessage", !on() && saved() === "classic" && page() === SAND && bars() === USUAL_BARS && pressed("classic"));
     // Classic stays after signing out and in again; the switch brings the look back; no second message
     $("#pfSignOut").click(); await h.wait(300);
@@ -793,7 +795,7 @@
     $('[data-look-set="blush"]').click(); await h.wait(2200);
     note("switchBack", on() && saved() === "blush" && pressed("blush") && !/Prefer the classic/.test($("#toasts").textContent));
     // dark mode: a plum page, and the cards keep their light colours and navy words
-    T.go("find"); root.setAttribute("data-theme", "dark"); await h.wait(700);
+    T.go("find"); root.setAttribute("data-theme", "dark"); await h.wait(100); await h.still();
     const card = $("#findGrid .pcard");
     note("plumPage", page() === "rgb(31, 10, 23)");
     note("cardsStayLight", css(card, "backgroundColor") === "rgb(255, 251, 252)" && css(card, "color") === "rgb(10, 16, 51)");
@@ -807,7 +809,7 @@
     T.me = her; T.OPENING.saved = false; root.classList.remove("booting"); T.paintLook();
     await prefs(); await change("man");
     note("endsWithProfile", !on() && saved() === null && !$("[data-look-set]"));
-    await change("woman"); $("#pfSignOut").click(); await h.wait(700);
+    await change("woman"); $("#pfSignOut").click(); await h.wait(100); await h.still();
     note("endsWithSignOut", !T.me && !on() && saved() === null && page() === SAND && bars() === USUAL_BARS);
     // the demo has an account for each look
     $("#signInTop").click(); await h.wait(150); $('[data-demo-as="woman"]').click(); await h.wait(300);
@@ -1046,7 +1048,7 @@
   S.tapTargets = async (T, R, h) => {
     const small = {}; let seen = 0;
     const look = async place => {
-      one("#docNote").hidden = false; await h.wait(150);
+      one("#docNote").hidden = false; await h.wait(100); await h.still();
       const box = all("dialog[open]").pop() || document.body;
       box.querySelectorAll("a[href], button, input, select, textarea, summary").forEach(e => {
         if (!onScreen(e) || e.disabled || getComputedStyle(e).display === "inline") return;
@@ -1061,6 +1063,8 @@
     T.go("find"); T.state.find.date = "2030-01-01"; T.renderView(); await look("search with a date"); T.state.find.date = "";
     T.go("start"); one("#sStop").value = "Prem Nagar"; one("#sStopAdd").click(); await look("start with a stop"); R.stopAdded = !!one("#sStops [data-stop]");
     T.go("board"); for (const tab of ["split", "trip"]){ one('[data-btab="' + tab + '"]').click(); await look("chat, " + tab); }
+    const host = p.host, was = p.time; T.moveHere(p, new Date(+was + 45 * 60000)); p.okAt.me = was; T.state.boardTab = "chat"; T.redraw(); await look("chat, another time"); R.asked = T.askedMe(p); T.go("rides"); await look("rides, another time"); p.okAt.me = p.time;
+    p.host = "me"; T.openMove(p); await look("time box"); one("#mvOther").click(); await look("time box, another day"); R.timebox = one("#dlg").open; T.closeDialog(); T.go("rides"); await look("rides, as the host"); p.host = host;
     T.go("rides"); one('[data-rtab="history"]').click(); await look("rides, history");
     T.go("profile"); one("#pfEdit").click(); await look("profile, form"); one('[data-ptab="history"]').click(); await look("profile, history");
     for (const [name, open] of [["join box", () => T.joinPool(T.pools.find(x => !T.isDeparted(x) && T.free(x) && !T.isMember(x)))], ["share box", () => T.sharePool(p)], ["alerts box", () => T.openNotify()],
@@ -1312,9 +1316,10 @@
   };
   /* The last step fits a common phone without scrolling: "Finish" used to be cut off. */
   S.signUpNarrow = async (T, R, h) => {
+    const font = await h.font();   // with the phone's own font, which stands in until ours is here, the box is a little taller
     T.requireSignIn(null); type("#siEmail", "a.very.long.name.112233@stu.upes.ac.in"); one("#siEmailForm").requestSubmit(); type("#siCode", "123456"); await h.until(() => !one("#siProfileForm").hidden);
     one("#siWho").textContent = "Signing up as a.very.long.name.112233@stu.upes.ac.in."; await h.still(); const box = one("#dlgSignin .dlg-body"), end = one("#siProfileForm button[type=submit]").getBoundingClientRect();
-    if (screenWide() >= 360) R.fits = box.scrollHeight <= box.clientHeight + 1 && end.bottom <= innerHeight; R.noWider = box.scrollWidth <= box.clientWidth + 1;
+    if (!font) R.font = "didn't come"; else if (screenWide() >= 360) R.fits = box.scrollHeight <= box.clientHeight + 1 && end.bottom <= innerHeight; R.noWider = box.scrollWidth <= box.clientWidth + 1;
     const g = one("#siGender"), c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(g); c.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; const room = g.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), need = c.measureText("Prefer not to say").width;
     R.choiceReadable = need <= room + 1; if (!R.choiceReadable || R.fits === false) R.sizes = [box.scrollHeight, box.clientHeight, Math.round(need), Math.round(room)].join(" ");
   };
@@ -1392,7 +1397,7 @@
     T.go("rides"); await h.wait(80); await tap("board"); R.chatToRead = T.state.view === "board" && /my <b>train<\/b> isn’t running/.test(one("#chatLog").textContent) && !one("#chatInput");
     p.time = new Date(Date.now() + 50 * 60000); p.stops = ["Prem Nagar"]; T.go("rides"); await h.wait(80); await tap("startLike");   // the same time today, not the two hours from now that an empty form starts with
     R.startsAgain = T.state.view === "start" && one("#sDate").value === isoOf(p.time) && one("#sTime").value === String(p.time.getHours()).padStart(2, "0") + ":" + String(p.time.getMinutes()).padStart(2, "0") && T.startForm.stops.join() === "Prem Nagar";
-    T.go("rides"); await h.wait(80); await tap("hidePool"); T.redraw(); R.hides = !card() && localStorage.getItem("ts-hidden").includes(p.id); T.go("explore"); await h.wait(80); R.staysHidden = !card();
+    T.go("rides"); await h.wait(80); const note = {kind:"cancelled", pool:p.id, text:"This pool was cancelled.", at:new Date(), read:false}; T.state.notifs.push(note); await tap("hidePool"); T.redraw(); R.noticeToo = note.read; R.hides = !card() && localStorage.getItem("ts-hidden").includes(p.id); T.go("explore"); await h.wait(80); R.staysHidden = !card();
   };
   /* Fare plan and Trip are part of the page: nothing scrolls inside them. */
   S.joinBoxNarrow = async (T, R, h) => {   // on a small phone the box is longer than the screen: its button stays in reach
@@ -1443,5 +1448,106 @@
     signIn(T); const p = joined(T); p.shareMe = true; p.members.forEach(m => { if (m !== "me") T.users[m] = Object.assign({}, T.users[m], {share:true}); }); T.openContacts(p); R.notWhenAllShare = !one("#askNumber"); T.closeDialog();
     T.users[p.host].share = false; p.shareMe = false; T.openContacts(p); R.notBeforeYou = !one("#askNumber"); T.closeDialog(); p.shareMe = true; T.openContacts(p); R.offers = /Waiting for them/.test(dlgText()) && !!one("#askNumber");
     one("#askNumber").click(); await h.wait(80); const last = p.messages.filter(m => m.type === "msg" && m.from === "me").pop(); R.asksInTheChat = T.state.view === "board" && T.state.boardPool === p.id && !one("#dlg").open && !!last && /share your number/.test(last.text) && one("#chatLog").textContent.includes(last.text);
+  };
+
+  /* ---------- another time for a pool, and messages that ring (v58) ---------- */
+  const on = (days, hh, mm) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hh, mm, 0, 0); return d; }, toasts = () => one("#toasts").textContent;
+  /* Dev's pool with Rohan: the student's own (then Riya is in it too), or one that they ride along in. */
+  const devs = (T, host, time) => { const p = T.pools.find(x => x.devs || x.host === "u3" && !x.cancelled), who = host === "me" ? ["me", "u13", "u2"] : ["u3", "u13", "me"];
+    Object.assign(p, {devs:true, host:host, members:who, time:time, messages:[], moves:[], okAt:{}}); who.forEach(m => { p.okAt[m] = time; }); T.state.boardPool = p.id; T.state.boardTab = "chat"; return p; };
+  /* The host's box: puts a time in it (and a day), taps the button, and gives back what stands at the field. */
+  const moveBox = {go:() => one('#moveForm button[type="submit"]'), at:d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"),
+    set(v, day){ if (day != null){ if (one("#mvDayBox").hidden) one("#mvOther").click(); type("#mvDay", day); } type("#mvTime", v); },
+    no(v, day){ this.set(v, day); this.go().click(); const e = one("#moveForm .field-error"); return e ? e.textContent : ""; }};
+  const lastInChat = () => one("#chatLog").lastElementChild;
+  /* The host moves the pool: the box says who hears of it and what the tap does, and afterwards who hasn't answered yet. */
+  S.moveHost = async (T, R, h) => {
+    const held = [], real = window.setTimeout; window.setTimeout = (f, t, ...a) => t === 3000 || t === 5500 ? held.push(f) : real(f, t, ...a);   // the riders' answers, one after another when the check says so
+    signIn(T); const p = devs(T, "me", on(1, 16, 30)), ride = () => all("#ridesList .ride").find(r => r.querySelector('[data-act="move"]')), open = async () => { ride().querySelector('[data-act="move"]').click(); await h.wait(40); };
+    T.go("rides"); await h.wait(60); await open(); R.saysNow = one("#dlgTitle").textContent === "Change the time" && /Kandoli campus to Dehradun railway station, tomorrow\. Now at 4:30 pm\./.test(dlgText()); R.whoHears = /Rohan and Riya hear about it at once: on the phone, by email and in the chat\./.test(dlgText());
+    R.sameTime = /That’s the time it has now/.test(moveBox.no("16:30")); R.noTime = moveBox.no("") === "Pick the new time.";
+    moveBox.set("17:15"); R.buttonSaysIt = moveBox.go().textContent === "Move to 5:15 pm" && !one("#moveForm .field-error"); one("#moveForm [data-close]").click(); await h.wait(40); R.keeps = +p.time === +on(1, 16, 30) && !p.moves.length;
+    await open(); moveBox.set("17:15"); moveBox.go().click(); await h.wait(60); R.moved = +p.time === +on(1, 17, 15) && !one("#dlg").open && /Moved to 5:15 pm\. Rohan and Riya are told\./.test(toasts());
+    R.whoIsMissing = /New time: no answer yet from Rohan and Riya\./.test(ride().textContent); held.shift()(); R.oneLeft = /New time: no answer yet from Riya\./.test(ride().textContent);
+    T.go("board"); await h.wait(60); R.inTheChat = /You moved the pool from 4:30 pm to 5:15 pm\./.test(one("#chatLog").textContent) && /no answer yet from Riya/.test(lastInChat().textContent);
+    held.shift()(); await h.wait(30); R.allSaidYes = !all("[data-moved]").some(onScreen) && T.state.notifs.some(n => /^Everyone in your pool .+ is fine with the new time\.$/.test(n.text));
+    await h.until(() => !one("#toasts .toast"), 100); T.state.boardTab = "trip"; T.redraw(); await h.wait(40); one('#boardBody [data-act="move"], [data-view="board"] [data-act="move"]').click(); await h.wait(40); R.alsoInTheChat = one("#dlg").open && /Now at 5:15 pm/.test(dlgText());
+  };
+  /* What the box refuses, in the words of the database: nobody may miss the cab. */
+  S.moveRules = async (T, R, h) => {
+    signIn(T); const now = Date.now(), min = n => new Date(now + n * 60000), p = devs(T, "me", min(90)); T.openMove(p); R.laterOnly = /It leaves in less than 2 hours, so it can only move later\./.test(dlgText());
+    R.notEarlier = /it can only move later\. Nobody should miss the cab/.test(moveBox.no(moveBox.at(min(60)))); R.laterIsFine = moveBox.no(moveBox.at(min(100))) === "" && !one("#dlg").open && moveBox.at(p.time) === moveBox.at(min(100));
+    devs(T, "me", min(300)); T.openMove(p); R.noticeNeeded = moveBox.no(moveBox.at(min(60))) === "An earlier time needs 2 hours’ notice, so that nobody misses the cab.";
+    p.members = ["me"]; T.openMove(p); R.nobodyToTell = /Nobody has joined yet, so nobody has to be told\./.test(dlgText()) && !one("#moveForm .join-warn"); R.passed = moveBox.no(moveBox.at(min(-30))) === "That time has passed. Pick a later one."; R.aloneAnyTime = moveBox.no(moveBox.at(min(60))) === "" && !one("#dlg").open;
+    /* just over midnight the day follows by itself, and any other day is one tap away */
+    devs(T, "me", on(1, 23, 50)); T.openMove(p); moveBox.set("00:35"); R.nextDay = /^Move to \w{3}, \d+ \w+, 12:35 am$/.test(moveBox.go().textContent); moveBox.go().click(); R.overMidnight = +p.time === +on(2, 0, 35); T.go("board"); await h.wait(50); R.bothDays = /You moved the pool from \w{3}, \d+ \w+, 11:50 pm to \w{3}, \d+ \w+, 12:35 am\./.test(one("#chatLog").textContent);
+    devs(T, "me", on(1, 16, 30)); T.openMove(p); one("#mvOther").click(); R.dayIsThere = one("#mvDay").value === isoOf(on(1, 16, 30)) && document.activeElement === one("#mvDay") && !onScreen(one("#mvOther")); R.noDay = moveBox.no("16:30", "") === "Pick the day.";
+    moveBox.set("16:30", isoOf(on(5, 0, 0))); R.anotherDay = /^Move to \w{3}, \d+ \w+, 4:30 pm$/.test(moveBox.go().textContent); moveBox.go().click(); R.movedDays = +p.time === +on(5, 16, 30);
+    /* three times, then it's over */
+    p.moves = [1, 2].map(i => ({at:min(-i), was:on(1, 16, 30)})); T.leavePool(p); one('#dlgBody [data-act="move"]').click(); await h.wait(40); R.onceMore = one("#dlgTitle").textContent === "Change the time" && /It can move once more\./.test(dlgText());
+    p.moves.push({at:min(-3), was:on(1, 16, 30)}); T.openMove(p); R.thatsTheLimit = /has moved 3 times already, and that’s the limit/.test(dlgText()) && !one("#mvTime"); one('#dlgBody [data-act="leave"]').click(); await h.wait(40); R.cancelInstead = one("#dlgTitle").textContent === "Cancel this pool?" && !one('#dlgBody [data-act="move"]');
+  };
+  /* A rider is asked below the last message, on the ride and on Home, and the question goes with the answer. */
+  S.movedRider = async (T, R, h) => {
+    signIn(T); const p = devs(T, "u3", on(1, 16, 30)); T.moveHere(p, on(1, 17, 15)); T.go("explore"); await h.wait(60); const ticket = () => one("#homeSide .next-ride"), asked = () => [ticket, () => one("#ridesList .ride .moved"), () => one("#chatLog .moved")].map(f => f());
+    R.onHome = /Tomorrow, 5:15 pm\s*Dev moved it from 4:30 pm\. Does that still work\?/.test(ticket().textContent) && ticket().querySelector("[data-board]").textContent === "Answer"; ticket().querySelector("[data-board]").click(); await h.wait(60); await h.still();
+    const card = lastInChat().getBoundingClientRect(), log = one("#chatLog").getBoundingClientRect(); R.lastInTheChat = T.state.view === "board" && lastInChat().matches(".moved") && card.bottom <= log.bottom && card.top >= log.top; R.asks = /^Dev moved this pool to 5:15 pmIt was 4:30 pm, tomorrow\. Does that still work for you\?/.test(lastInChat().textContent);
+    T.go("rides"); await h.wait(60); const ride = one("#ridesList .ride .moved").closest(".ride"), leave = () => ride.querySelectorAll('[data-act="leave"]').length; R.oneWayOut = leave() === 1 && ride.querySelectorAll(".btn-primary").length === 1; ride.querySelector('.moved [data-act="leave"]').click(); await h.wait(40); R.leaves = one("#dlgTitle").textContent === "Leave this pool?"; T.closeDialog();
+    ride.querySelector('.moved [data-act="timeOk"]').click(); await h.wait(60); R.saysThanks = /Good\. Dev sees that it works for you\./.test(toasts()); R.goesOnTheRide = !one("#ridesList .moved") && leave() === 1; T.go("board"); await h.wait(60); R.goesInTheChat = !one("#chatLog .moved") && /Dev moved the pool from 4:30 pm to 5:15 pm\./.test(one("#chatLog").textContent);
+    T.go("explore"); await h.wait(60); R.goesOnHome = !/moved it/.test(ticket().textContent) && ticket().querySelector("[data-board]").textContent === "Open chat";
+    T.moveHere(p, on(1, 18, 0)); R.asksAgain = T.askedMe(p); T.moveHere(p, on(1, 17, 15)); R.notWhenBack = !T.askedMe(p); T.moveHere(p, on(1, 18, 0)); p.time = new Date(Date.now() - 60000); R.notOnceItLeft = !T.askedMe(p);
+  };
+  /* Where the phone is small or the browser's bars leave little height, the whole question still stands in the chat, and so does what the
+     rider writes about it. */
+  S.movedNarrow = async (T, R, h) => {
+    signIn(T); all(".demo-note").forEach(n => { n.style.display = "none"; }); const p = devs(T, "u3", on(1, 16, 30)); T.moveHere(p, on(1, 17, 15)); T.go("board"); await h.wait(60); await h.still();
+    const box = e => e.getBoundingClientRect(), inside = e => box(e).top >= box(one("#chatLog")).top - 1 && box(e).bottom <= box(one("#chatLog")).bottom + 1, btns = () => [...lastInChat().querySelectorAll(".btn")];
+    R.wholeQuestion = lastInChat().matches(".moved") && inside(lastInChat()); R.sideBySide = btns().length === 2 && box(btns()[0]).top === box(btns()[1]).top && btns().every(b => box(b).height >= 40 && b.scrollWidth <= b.clientWidth);
+    type("#chatInput", "5:15 is too late for me"); one("#composer").requestSubmit(); await h.wait(60); await h.still(); const mine = all("#chatLog .msg.me .bubble").pop(); R.ownWords = mine.textContent === "5:15 is too late for me" && inside(mine) && inside(lastInChat());
+    T.toast("That didn’t work. Try again."); await h.still(); R.wordsAboveTheBox = box(all("#toasts .toast").pop()).bottom <= box(one("#chatFoot")).top;
+    lastInChat().querySelector('[data-act="timeOk"]').click(); await h.wait(60); await h.still(); R.repliesAreBack = !one("#chatLog .moved") && onScreen(one(".quick"));
+  };
+  /* The question, the host's line and the host's box can be read in both looks, by day and in the dark. */
+  S.readableMoved = async (T, R, h) => {
+    for (const who of ["man", "woman"]) for (const theme of ["light", "dark"]){
+      signIn(T, who); document.documentElement.setAttribute("data-theme", theme); T.go("explore"); await h.wait(100); await h.still();   // colours fade over: measure after
+      const found = [], see = async where => { await h.wait(60); await h.still(); window.__readable(document.body).forEach(x => found.push(where + ": " + x)); };
+      const p = devs(T, "u3", on(1, 16, 30)); T.moveHere(p, on(1, 17, 15)); for (const v of ["board", "rides", "explore"]){ T.go(v); await see(v + ", rider"); }
+      devs(T, "me", on(1, 16, 30)); T.moveHere(p, on(1, 17, 15)); for (const v of ["board", "rides"]){ T.go(v); await see(v + ", host"); }
+      T.openMove(p); one("#mvOther").click(); await see("the box"); moveBox.no("17:15"); await see("the box with a mistake"); T.closeDialog();
+      R[who + theme] = !found.length; if (found.length) R[who + theme + "Faint"] = found.slice(0, 6).join(" | ");
+    }
+    document.documentElement.removeAttribute("data-theme");
+  };
+  /* In the demo the host of the first pool someone joins moves it once, so that the question can be seen and answered. */
+  S.demoMoves = async (T, R, h) => {
+    signIn(T); const p = devs(T, "u3", on(1, 16, 30)); T.go("find"); await h.wait(60); T.simulateMove(p, 30); R.saysSo = await h.until(() => /Dev P\.? moved your pool to 5:15 pm\./.test(one("#news").textContent)); R.inTheBell = T.state.notifs.some(n => /^Dev P\.? moved the pool Kandoli campus → Dehradun railway station to 5:15 pm \(\w{3}, \d+ \w+\)\. It was 4:30 pm\. Does that still work for you\?$/.test(n.text));
+    one("#news button").click(); await h.wait(60); R.leadsThere = T.state.view === "board" && T.state.boardPool === p.id && !!one("#chatLog .moved"); T.simulateMove(p, 10); await h.wait(80); R.onlyOnce = p.moves.length === 1;
+    /* what is settled isn't new any more: opened from the line, answered, and after leaving everything about that pool */
+    const list = T.state.notifs, news = kind => { const n = {kind:kind, pool:p.id, text:"Dev did something.", at:new Date(), read:false}; list.push(n); return n; }; R.openedIsRead = list.length > 0 && list.every(n => n.read);
+    const asked = news("moved"), plan = news("plan"), other = Object.assign(news("moved"), {pool:"another"}); one('#chatLog [data-act="timeOk"]').click(); R.answeredIsRead = asked.read && !plan.read && !other.read && /, 2 unread/.test(one("#bellBtn").getAttribute("aria-label"));
+    T.leavePool(p); one("#confirmLeave").click(); R.leftIsRead = plan.read && !other.read && /, 1 unread/.test(one("#bellBtn").getAttribute("aria-label"));
+  };
+  /* Messages on the phone have one switch, right under the phone notifications, and it's on from the start. */
+  S.chatSwitch = async (T, R, h) => {
+    signIn(T); T.go("profile"); await h.wait(80); const names = all("#pfTab .toggle-card").filter(onScreen).map(c => c.querySelector("b").textContent), i = names.indexOf("Messages in my pools"), box = () => one("#prChats");
+    R.itsPlace = names[i - 1] === "Phone notifications" && names[i + 1] === "Email me when someone joins my pool"; R.onAtFirst = box().checked && T.me.chats === true; box().click(); R.off = T.me.chats === false && /Your phone stays quiet about messages/.test(toasts()); T.redraw(); R.staysOff = !box().checked;
+    box().click(); R.onAgain = T.me.chats === true && /Your phone tells you when a co-rider writes/.test(toasts()); R.asTheEmailsCallIt = names.includes("Email me a reminder before my trips, and when one is cancelled or moved"); one("#pushTest").click(); R.testInTheDemo = /This is the demo/.test(toasts());
+  };
+  /* The service worker (site/sw.js) on a pretend phone: what rings, what doesn't, and where a tap leads. */
+  S.worker = async (T, R, h) => {
+    const does = {}, shown = [], went = [], site = "https://travelsaathi.site"; let windows = [], endpoint = "https://fcm.googleapis.com/x";
+    const page = (url, seen, more) => Object.assign({url:site + url, visibilityState:"visible", asked:[], postMessage(m, ports){ this.asked.push(m); if (ports && seen != null) ports[0].postMessage(seen); }, focus(){ went.push("focus"); return Promise.resolve(this); }, navigate(to){ went.push(to); return Promise.resolve(this); }}, more);
+    new Function("self", window.__WORKER)({addEventListener(e, f){ does[e] = f; }, skipWaiting(){}, location:{origin:site}, clients:{claim(){}, matchAll:() => Promise.resolve(windows), openWindow(to){ went.push("new " + to); return Promise.resolve(); }},
+      registration:{showNotification(title, o){ shown.push(Object.assign({title:title}, o)); return Promise.resolve(); }, pushManager:{getSubscription:() => Promise.resolve({endpoint:endpoint})}}});
+    const comes = async words => { let done; shown.length = 0; does.push({data:{json:() => JSON.parse(words), text:() => words}, waitUntil(p){ done = p; }}); await done; return shown[0]; }, tap = async data => { let done; went.length = 0; does.notificationclick({notification:{close(){ went.push("closed"); }, data:data}, waitUntil(p){ done = p; }}); await done; return went.join(); };
+    const CHAT = JSON.stringify({title:"Your pool to ISBT, today at 4:30 pm", body:"Riya: Booked the cab ✅", tag:"chat-7", chat:"7", url:"/app.html#pool=7", at:1766570000000}); let n = await comes(CHAT);
+    R.rings = n.title === "Your pool to ISBT, today at 4:30 pm" && n.body === "Riya: Booked the cab ✅" && n.tag === "chat-7" && n.renotify === true && !n.silent && n.timestamp === 1766570000000;
+    windows = [page("/app.html", true)]; R.notWhileItIsRead = !(await comes(CHAT)) && windows[0].asked[0].chat === "7"; windows = [page("/app.html", false)]; R.onAnotherPage = !!(await comes(CHAT)); windows = [page("/app.html", true, {visibilityState:"hidden"})]; R.inTheBackground = !!(await comes(CHAT)) && !windows[0].asked.length;
+    windows = [page("/index.html"), page("/app.html", true)]; R.anyPageCanSay = !(await comes(CHAT)); windows = [page("/index.html")]; R.noAnswerMeansNo = !!(await comes(CHAT));
+    endpoint = "https://web.push.apple.com/x"; windows = [page("/app.html", true)]; n = await comes(CHAT); R.quietlyOnApple = !!n && n.silent === true && n.renotify === false; endpoint = "https://fcm.googleapis.com/x";
+    n = await comes('{"title":"Travel Saathi","body":"Riya joined your pool.","url":"/app.html#pool=7"}'); R.otherNews = n.body === "Riya joined your pool." && !("tag" in n) && !("renotify" in n) && !windows[0].asked[1]; n = await comes("plain words"); R.plainWords = n.title === "Travel Saathi" && n.body === "plain words";
+    windows = []; R.opensTheChat = await tap({chat:"7", url:"/app.html#pool=7"}) === "closed,new " + site + "/app.html#chat=7"; R.opensThePool = await tap({url:"/app.html#pool=7"}) === "closed,new " + site + "/app.html#pool=7"; R.neverElsewhere = await tap({url:"https://example.com/app.html"}) === "closed";
+    windows = [page("/index.html"), page("/app.html#explore")]; R.inTheOpenPage = await tap({chat:"7"}) === "closed,focus," + site + "/app.html#chat=7"; windows = [page("/app.html?utm_source=x#rides")]; R.withoutLoadingAgain = await tap({chat:"7"}) === "closed,focus," + site + "/app.html?utm_source=x#chat=7"; windows = [page("/app.html", null, {navigate:() => Promise.reject(new TypeError("not mine"))})]; await tap({chat:"7"}); R.orItGoesItself = windows[0].asked.length === 1 && windows[0].asked[0].go === "#chat=7";
   };
 })();

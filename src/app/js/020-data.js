@@ -90,7 +90,7 @@ const now0 = Date.now();
 function inMin(m){ return roundUp10(now0 + m*MIN); }
 let seq = 0;
 function mk(p){
-  const base = {id:"p"+(++seq), members:[p.host], bags:"one", fare:null, note:"", women:false, arrival:"", code:"", stops:[], messages:[], unread:0, shareMe:false, split:null, cancelled:false};
+  const base = {id:"p"+(++seq), members:[p.host], bags:"one", fare:null, note:"", women:false, arrival:"", code:"", stops:[], messages:[], unread:0, shareMe:false, split:null, cancelled:false, moves:[], okAt:{}};
   Object.keys(p).forEach(function(k){ base[k] = p[k]; });
   if (!base.from){ const e = legacyEnds(base.dir, base.campus, base.hub); base.from = e[0]; base.to = e[1]; }
   if (!base.messages.length) base.messages.push({type:"sys", text:nm(base.host)+" started the pool.", at:new Date(base.time.getTime() - 26*3600000 > Date.now() ? Date.now()-3600000 : Math.min(Date.now()-3600000, base.time.getTime()-3600000))});

@@ -17,8 +17,9 @@ Where things are:
 - **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
 - **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
 - **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
-- **An email when a ride is off** (needs database update 19 and the newest `send-emails.ts`; see below).
-- **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below).
+- **An email when a ride is off** (needs database update 19 and the newest `send-emails.ts`; see below), or moved to another time (update 20).
+- **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below). With update 20 also for messages in the pool chat, and two hours before a ride.
+- **The host can change a pool's time** (needs database update 20; see below).
 - **"How it works" on the home page is a scroll story:** as visitors scroll, a cab drives from UPES to the city, each stop lights up a step, and ARIS waves at the end. On phones the cab follows the scroll down a road beside the steps. People who turn off animations see the finished picture. Nothing to set up.
 - **The example pool on the home page** is still an example.
 
@@ -38,7 +39,7 @@ It adds:
 
 Then run `supabase-update-3.sql` the same way. It adds:
 - hosts cancel their pool instead of leaving it
-- the departure time can't be changed after posting
+- the departure time can't be changed after posting (since update 20 the host can move it, with rules)
 - pool chat stays open until 6 hours after departure, and closes straight away for a cancelled pool
 - report statuses and an `all_reports` list for you
 - phone sharing between co-riders when both opt in
@@ -120,7 +121,7 @@ Join emails start from when you run update 9, so nobody gets emails about old jo
 
 ## Update 10: phone notifications
 
-Students can get a pop-up on their phone (or laptop) for everything that appears under the bell: someone joined or left their pool, a pool was cancelled, a new fare plan, a pool matching their alert. They turn it on in **Profile**, **Preferences and safety**, **Phone notifications**, and hosts are offered it right after posting a pool.
+Students can get a pop-up on their phone (or laptop) for everything that appears under the bell: someone joined or left their pool, a pool was cancelled, a new fare plan, a pool matching their alert. Since update 20 it also rings for messages in the pool chat, and two hours before a ride. They turn it on in **Profile**, **Preferences and safety**, **Phone notifications**, and hosts are offered it right after posting a pool.
 
 - **Android:** works in Chrome straight away.
 - **iPhone:** works after **Share**, **Add to Home Screen**, then opening Travel Saathi from the Home Screen (iOS 16.4 or newer).
@@ -252,6 +253,31 @@ Set it up (about 5 minutes), **before the new website (app v57) goes live**:
 3. **Test it** once the new website is live. Join one of your pools with a second test account, then cancel the pool. Don't open the app on the second account until the email is there: whoever has already read the notice in the app gets no email. Within about a minute the second account should get "Cancelled: your cab pool on ...".
 
 Once the new website is live, the line near the top of **Admin** should say that everything works. If it says "Needs a look: Emails" ten minutes after step 2, step 2 didn't arrive: do it again.
+
+## Update 20: messages that ring on the phone, and a pool's new time
+
+What changes:
+
+- **Messages ring.** When a co-rider writes in the pool chat, the phone shows it, also when the app is closed. There is one notification for each pool, with the newest message on top. It rings once in five minutes at most; from an hour before the ride on, at every message. Nobody hears about their own messages, or about a chat they have open. Only students who turned phone notifications on get them, and **Profile** has a switch: "Messages in my pools". The words show on the locked screen, as in WhatsApp.
+- **The phone rings two hours before a ride**, when the reminder email goes out.
+- **The host can move a pool** to another time or day, in **My rides**, or in the pool's chat under **Trip**. Everyone in it hears of it at once in the app, on the phone and by email, with the old and the new time. They answer "Yes, that works" or leave, and the host sees who hasn't answered yet. A pool can move three times at most, and in the last two hours only to a later time. The way and the fare can't be changed. Students whose alert fits the new time hear about the pool, too.
+
+Set it up (about 8 minutes), **before the new website (app v58) goes live**, in this order:
+
+1. Open `supabase/updates/supabase-update-20.sql` with a text editor (Notepad is fine) and copy everything. In Supabase: **SQL Editor**, **New query**, paste, **Run**. Supabase may ask you to confirm "destructive operations": the file replaces some old functions with new ones. It deletes no pools, chats or accounts, so confirm. It then shows "Success. No rows returned".
+2. Open `supabase/functions/send-push.ts` the same way and copy everything. In Supabase: **Edge Functions**, open `send-push`, **Code**, delete everything, paste, **Deploy**. Keep **Verify JWT** off.
+3. Do the same with `supabase/functions/send-emails.ts` and the function `send-emails`.
+4. Wait ten minutes. The database asks both functions for work and sees that they are the new ones. Messages start to ring only then.
+
+**Test it** once the new website is live, with a second test account on another phone or browser:
+
+- On your phone, **Profile**, **Phone notifications**, **Send a test**: it should pop up within a few seconds.
+- Post a pool, join it with the second account, close the app on your phone, and write a message from the second account. Your phone should ring within about ten seconds.
+- In **My rides**, tap **Change time** on that pool and move it by half an hour. The second account should see the question in the app at once, and get an email within about a minute. Don't open the app there until the email has arrived: whoever has already read the notice gets no email.
+
+Once the new website is live, the line near the top of **Admin** should say that everything works. If it says "Needs a look: Phone notifications" or "Needs a look: Emails" ten minutes after steps 2 and 3, that step didn't arrive: do it again.
+
+To change one of the numbers (five minutes, an hour, three times, two hours), edit `messageRingMinutes`, `messageBusyMinutes`, `maxTimeChanges` or `timeNoticeHours` in `app_settings()` at the top of update 20 and run the file again.
 
 ## Address search and maps (free, nothing to set up)
 

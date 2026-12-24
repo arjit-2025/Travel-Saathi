@@ -1,0 +1,28 @@
+/* ---------- Another time for a pool (237-change-time) ---------- */
+/* the question to a rider: a card of its own below the last message, a part of the ride in My rides */
+.moved{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:2px solid var(--edge);border-radius:var(--r);padding:14px 16px}
+.moved > b{font-size:1.06rem;font-weight:700;line-height:1.3;text-wrap:balance}
+.moved p{margin:0;color:var(--ink-2);font-size:.94rem}
+.moved-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.moved-btns .btn{flex:1 1 170px}
+.chat-body .moved{flex:none;align-self:center;width:100%;max-width:440px;margin:6px 0;box-shadow:4px 4px 0 var(--hard);animation:msgIn .24s ease-out}
+/* where the browser's bars leave little height, the two answers stand side by side, so that the whole question and the last message
+   stay in sight; on the lowest windows the quick replies make room until it's answered */
+@media (max-height:760px){.chat-body .moved{padding:10px 14px;margin:0}.chat-body .moved-btns{margin-top:8px}.chat-body .moved-btns .btn{flex:1 1 auto;padding-inline:10px}}
+@media (max-height:760px) and (max-width:379px){.chat-body .moved-btns .rest{display:none}}
+@media (max-height:640px){#boardTabBody:has(.moved) .quick{display:none}}
+.ride .moved{background:var(--yellow-tint);border-color:color-mix(in srgb,var(--yellow) 60%,transparent)}
+/* what the host sees until everybody has answered */
+.return-line.moved-wait{flex-wrap:nowrap}
+.moved-wait span{min-width:0;text-align:left}
+/* on Home's ticket, under the new time */
+.nr-moved{font-size:.92rem;font-weight:550}
+/* the host's box */
+.move-now{margin:0 0 12px}
+.move-now b{color:var(--ink)}
+#moveForm .field{margin-bottom:6px}
+#moveForm .link-btn{min-height:40px;margin-bottom:6px}
+#moveForm .join-warn{margin-top:4px}
+@media (max-width:520px){#moveForm .dlg-foot .btn{flex:1 1 100%}}   /* one below the other from the start: the box doesn't grow with the button's words */
+/* a host's ride has one button more: on phones two and two */
+@media (max-width:620px){.ride-actions.hosting .btn:not(.btn-primary){flex:1 1 40%}}

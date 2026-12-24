@@ -1,12 +1,15 @@
 /* ---------- Profile ----------
    Drawn in parts (v56): neither a refresh nor a tapped switch rewrites a form someone is typing in. */
-/* The switches in Settings: [id, words, field in me, column in profile_private, what a toast says when it goes on, and off] */
+/* The switches in Settings: [id, words, field in me, column in profile_private, what a toast says when it goes on, and off, small words] */
 const SWITCHES = [
   ["prShare", "Share my number by default", "shareDefault", "share_default", "Saved. New pools start with your number shared.", "Saved. Your number stays hidden until you share it."],
   ["prJoins", "Email me when someone joins my pool", "joins", "email_joins", "Saved. We’ll email you when someone joins your pool.", "Saved. No join emails."],
   ["prAlerts", "Email me about matching pools", "alerts", "email_alerts", "Saved. We’ll email you about matching pools.", "Saved. No emails about matching pools."],
-  ["prRemind", "Email me a reminder before my trips", "reminders", "email_reminders", "Saved. We’ll email you before your trips.", "Saved. No trip reminders."]];
-const switchHTML = s => '<label class="toggle-card"><b>'+s[1]+'</b><span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
+  ["prRemind", "Email me a reminder before my trips, and when one is cancelled", "reminders", "email_reminders", "Saved. We’ll email you about your trips.", "Saved. No emails about your trips."]];
+/* It stands with the phone notifications (pushCardHtml, 160), and only while they're on. */
+const CHAT_SWITCH = ["prChats", "Messages in my pools", "chats", "push_messages", "Saved. Your phone tells you when a co-rider writes.", "Saved. Your phone stays quiet about messages.",
+  "Your phone tells you when a co-rider writes, also when the app is closed."];
+const switchHTML = s => '<label class="toggle-card">'+(s[6] ? '<span><b>'+s[1]+'</b><small>'+s[6]+'</small></span>' : '<b>'+s[1]+'</b>')+'<span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
 const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
   '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
 const SETTINGS = '<div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
@@ -61,7 +64,7 @@ function drawSettings(){
   paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
     [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
   SWITCHES.forEach(s => { $("#"+s[0]).checked = !!(me[s[2]] == null ? ME_DEFAULTS[s[2]] : me[s[2]]); });
-  if (featureKnown("cancelEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+", and when one is cancelled";   // update 19 with its email function
+  if (hasFeature("moveEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+" or moved";
   renderPushBits();
   paint($("#pfBlocked"), state.blocked.length ? '<h2 class="box-h">'+ic("ban",17)+'Blocked students</h2>'+state.blocked.map(id => '<div class="blocked-row"><span>'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+esc(id)+'">Unblock</button></div>').join("") :
     LIVE.lost.blocks ? '<p class="hint">The list of students you’ve blocked didn’t load. They stay blocked. <button class="link-btn" type="button" data-act="retry">Try again</button></p>' : "");
@@ -90,7 +93,7 @@ $("#profileBody").addEventListener("click", e => {
   }
 });
 $("#profileBody").addEventListener("change", e => {
-  const s = SWITCHES.find(x => x[0] === e.target.id); if (!s || !me) return;
+  const s = SWITCHES.concat([CHAT_SWITCH]).find(x => x[0] === e.target.id); if (!s || !me) return;
   const who = me, on = e.target.checked, was = who[s[2]], said = on ? s[4] : s[5]; who[s[2]] = on;
   if (LIVE.on) liveSavePrefs({[s[3]]:on}, said, () => { who[s[2]] = was; }); else toast(said);
 });

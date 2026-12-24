@@ -1,12 +1,18 @@
 /* ---------- Opening one pool: from a shared link (app.html#pool=ID), a phone notification or the bell ---------- */
-let sharedPool = null;
-/* Opens the linked pool. Until the board is here it only waits: the start-up and every refresh call this again. */
-function openSharedPool(){
+/* The pool of a link that waits to be opened. chat: a message rang (app.html#chat=ID), so it's the chat itself, also while a fare
+   plan waits. looked: the board was asked for once more, just for this link. */
+let sharedPool = null; const LINK = {chat:false, looked:false};
+/* Opens the linked pool. Until the board is here it only waits: the start-up and every refresh call this again. fresh: the board has
+   just come. A pool that isn't on an older one may simply be too new for it, when the phone had the app in the background: then the
+   app looks once more before it says that the pool is gone (v58). */
+function openSharedPool(fresh){
   if (!sharedPool || LIVE.blank || LIVE.fails) return;
   const id = sharedPool, p = findPool(id);
+  if (!p && LIVE.on && !fresh && !LINK.looked){ LINK.looked = true; liveRefresh(); return; }
   sharedPool = null;
   history.replaceState(null, "", location.pathname + location.search + "#explore");
-  if (!me && (!p || p.women)) sharedSignIn(id); else openPool(id, "A pool shared with you");
+  if (!me && LINK.chat) requireSignIn(() => openPool(id, "Your pool", "chat"), {say:"Sign in with your UPES email to open the chat of your pool.", then:"pool "+id});
+  else if (!me && (!p || p.women)) sharedSignIn(id); else openPool(id, "A pool shared with you", LINK.chat ? "chat" : "");
 }
 /* A pool you're in opens at its chat, also after it has left (v57), or at its fare plan while that waits for your yes: phone
    notifications are links like this one, and a plan often comes after the ride. Any other pool shows as a card you can join, and
@@ -41,6 +47,6 @@ function sharedSignIn(id){
     '<div class="dlg-foot"><button class="btn btn-ghost" type="button" id="sharedIn">Sign in</button><a class="btn btn-primary" href="#find">See open pools</a></div>',
     body => { closeOnLeave(body); $("#sharedIn", body).addEventListener("click", () => { closeDialog(); requireSignIn(async () => {
       if (LIVE.on && !findPool(id)) await liveRefresh();
-      sharedPool = id; openSharedPool();
+      sharedPool = id; LINK.chat = false; openSharedPool(true);
     }, {say:"Sign in with your UPES email to see the pool you were sent.", then:"pool "+id}); }); });
 }

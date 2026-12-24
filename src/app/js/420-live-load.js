@@ -2,7 +2,7 @@
    and fare plan along. A slow connection then costs one wait, not eight. */
 const CHAT_LIMIT = 500;   // the newest messages of each pool; a longer chat says that older ones aren't shown
 const POOL_AND_HOST = "*,host:profiles!pools_host_id_fkey(name)";
-const MY_POOLS = "pools!inner("+POOL_AND_HOST+",riders:pool_members(user_id,joined_at,who:profiles(name)),messages(id,user_id,body,created_at),"+
+const MY_POOLS = "pools!inner("+POOL_AND_HOST+",riders:pool_members(user_id,joined_at,time_ok,who:profiles(name)),messages(id,user_id,body,created_at),"+
   "chat_reads(last_read_at),fare_plans(total,amounts,proposed_by,accepted,version))";
 /* What is linked to a row comes as itself or as a list, depending on the link: these two take either. */
 function oneOf(x){ return (Array.isArray(x) ? x[0] : x) || null; }
@@ -67,11 +67,11 @@ function takeBoard(got, uid){
   const fresh = rows.map(r => {
     person(r.host_id);
     const riders = listOf(r.riders).slice().sort((x, y) => new Date(x.joined_at) - new Date(y.joined_at));
-    const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [];
+    const mine = uid ? riders.find(x => x.user_id === uid) : null, old = before.get(r.id) || {}, messages = [], okAt = {};
     let members = [K(r.host_id)];
     if (mine){
       members = riders.map(x => K(x.user_id));
-      riders.forEach(x => { person(x.user_id);
+      riders.forEach(x => { person(x.user_id); if (x.time_ok) okAt[K(x.user_id)] = new Date(x.time_ok);
         messages.push({type:"sys", text:(x.user_id === uid ? "You" : (LIVE.names[x.user_id] || "A student")) + (x.user_id === r.host_id ? " started the pool." : " joined the pool."), at:new Date(x.joined_at)}); });
       const chat = listOf(r.messages).map(x => { person(x.user_id); return {type:"msg", id:x.id, from:K(x.user_id), text:x.body, at:new Date(x.created_at)}; }).sort((x, y) => x.at - y.at || x.id - y.id);
       if (chat.length >= CHAT_LIMIT) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
@@ -82,10 +82,13 @@ function takeBoard(got, uid){
       const seat = "seat" + i + "-" + r.id;
       users[seat] = {name:"Co-rider", gender:"other", phone:"", share:false}; members.push(seat);
     }
-    return {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
+    const p = {id:r.id, from:rowEnd(r, "from"), to:rowEnd(r, "to"), time:new Date(r.departs_at), cab:r.cab, host:K(r.host_id), members:members,
       fare:r.fare, bags:r.bags, note:r.note || "", women:r.women_only, arrival:r.trip_code ? (r.direction === "in" ? "Arriving on " : "Travelling on ") + r.trip_code : "",
       code:normCode(r.trip_code), stops:r.stops || [], messages:messages, unread:old.unread || 0, shareMe:false,
-      plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at)};
+      plan:mapPlan(oneOf(r.fare_plans)), joinedAt:mine ? new Date(mine.joined_at) : null, cancelled:!!r.cancelled, created:new Date(r.created_at),
+      moves:listOf(r.moves).map(m => ({at:new Date(m.at), was:new Date(m.was)})), okAt:okAt};
+    if (mine) withMoves(p);
+    return p;
   });
   pools.length = 0; fresh.forEach(p => pools.push(p));
 
@@ -121,7 +124,7 @@ function liveRefresh(){
     if (!lost){
       LIVE.fails = 0; LIVE.blank = false; if (LIVE.mode === "stale"){ setMode("live"); toast("Back online."); }
       if (!LIVE.features) askFeatures();
-      safely(checkNewlyFull); safely(sendLate); safely(postHere); if (!dialogBusy()) safely(openSharedPool);   // a shared link that was waiting for the board
+      safely(checkNewlyFull); safely(sendLate); safely(postHere); if (!dialogBusy()) safely(() => openSharedPool(true));   // a shared link that was waiting for the board
     }
     liveLoading = null;
     safely(redraw); safely(tellNews);

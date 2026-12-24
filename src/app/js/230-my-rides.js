@@ -46,18 +46,18 @@ function rideCard(p){
   const past = isDeparted(p), now = underway(p), f = free(p), st = poolStatus(p), hosting = p.host === "me", others = p.members.filter(m => m !== "me");
   const status = now ? '<span class="status open">Now</span>' : st === "departed" ? '<span class="status past">'+(others.length ? "Completed" : "Nobody joined")+'</span>' : st === "full" ? '<span class="status full">Pool full</span>' : '<span class="status open">'+f+(f === 1 ? " seat" : " seats")+' left</span>';
   const names = others.slice(0, others.length > 3 ? 2 : 3).map(m => esc(nm(m).replace(/\.$/, ""))), rest = others.length - names.length;
-  const crew = !others.length ? (past ? "" : "Nobody has joined yet") : "With "+(rest ? names.join(", ")+" and "+rest+" more" : names.length > 1 ? names.slice(0, -1).join(", ")+" and "+names[names.length - 1] : names[0]);
+  const crew = !others.length ? (past ? "" : "Nobody has joined yet") : "With "+(rest ? names.join(", ")+" and "+rest+" more" : listed(names));
   // full, or in the last 12 hours with the riders it has (v57): most pools never fill, and everybody waited for somebody else to book
   const banner = !past && (f === 0 || others.length && p.time - Date.now() < 12*3600000) ? '<div class="book-banner">'+ic(f ? "clock" : "check",22)+'<div><b>'+
-    (f ? "You leave "+(leavesIn(p) || dayWords(p.time)+" at "+fmt12(p.time)) : "Pool complete")+': time to book the cab</b><p>'+whoBooks(p)+' You’re '+p.members.length+' riders, so a '+CABS[p.cab].name.toLowerCase()+' on Uber, Ola or from a local taxi, for pickup at '+esc(p.from.name)+'.</p><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://m.uber.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Uber</a><a class="btn btn-ghost btn-sm" href="https://www.olacabs.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Ola</a></div></div></div>' : "";
+    (f ? "You leave "+(leavesIn(p) || dayWords(p.time)+" at "+fmt12(p.time)) : "Pool complete")+': time to book the cab</b><p>'+whoBooks(p)+' You’re '+p.members.length+' riders, so '+({auto:"an auto", suv:"an SUV"}[p.cab] || "a sedan")+' on Uber, Ola or from a local taxi, for pickup at '+esc(p.from.name)+'.</p><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://m.uber.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Uber</a><a class="btn btn-ghost btn-sm" href="https://www.olacabs.com/" target="_blank" rel="noopener">'+ic("external",15)+'Open Ola</a></div></div></div>' : "";
   const act = (name, icon, words) => '<button class="btn btn-soft" type="button" data-act="'+name+'" data-id="'+p.id+'">'+ic(icon,16)+words+'</button>';
   return '<article class="ride"><div class="ride-top">'+whenHTML(p)+status+'</div>'+routeHTML(p)+
     '<ul class="facts"><li class="host">'+(hosting ? "<b>You"+(past && !now ? " hosted" : "’re hosting")+"</b>" : 'Hosted by <b>'+esc(firstName(p.host))+'</b>')+'</li><li>'+CABS[p.cab].name+', '+cap(p)+' seats</li>'+
       (p.fare ? '<li>Est. '+rupees(p.fare)+' in total</li>' : '')+(p.arrival ? '<li class="arrival">'+esc(p.arrival)+'</li>' : '')+(p.women ? '<li class="women">Women only</li>' : '')+'</ul>'+
     (crew ? '<div class="riders"><span class="stack">'+others.slice(0, 4).map(m => avatar(m,"sm")).join("")+'</span><span>'+crew+'</span></div>' : '')+
-    '<div class="ride-actions"><button class="btn btn-primary" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
-      act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+
-      (past ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
+    movedCard(p)+'<div class="ride-actions'+(canMove(p) ? " hosting" : "")+'"><button class="btn '+(askedMe(p) ? "btn-soft" : "btn-primary")+'" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
+      act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+moveButton(p, ic("clock",16)+"Change time", "btn-soft")+
+      (past || askedMe(p) ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
     banner+thanksStrip(p)+returnLine(p)+'</article>';
 }
 /* One rule, so that nobody waits for somebody else (v57): the host, unless the group agrees otherwise. */

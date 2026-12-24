@@ -11,52 +11,54 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/008-state.js | 7 | ; vars: LIVE, reduce, MIN |
 | js/010-icons.js | 53 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 130 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, now0, seq, pools, state, startForm |
-| js/030-utils.js | 87 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, withRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
+| js/030-utils.js | 89 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, hasFeature, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, listed, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
 | js/035-paint.js | 85 | paint, cover, keyboardIn, paintList, oneByOne, paintPools, paintTabs, countUpIn; vars: wasAt |
 | js/040-toasts.js | 42 | placeToasts, placeNews, toast, burst, burstCenter |
-| js/050-notifications.js | 102 | notify, readKey, readMap, markRead, bellItems, bellSeen, noticesRead, onScreen, shortNotice, tellNews, noticeLeads, openNotice, renderBell, closeBell; vars: BELL, BELL_ICONS |
+| js/050-notifications.js | 115 | notify, readKey, readMap, markRead, bellItems, bellSeen, noticesRead, noticesOver, onScreen, shortNotice, tellNews, noticeLeads, openNotice, renderBell, closeBell; vars: BELL, SHORT, BELL_ICONS |
 | js/060-topbar-nav.js | 28 | renderTop |
 | js/070-router.js | 47 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
 | js/080-pool-card.js | 48 | whenHTML, routeHTML, poolCard, emptyState |
 | js/085-placeholders.js | 22 | notYet, waitingForMe, ghostLines, ghostCards, ghostRows, ghostPanels, noConnection, waitForBoard, waitForMine, waitForMe |
-| js/090-explore.js | 56 | greeting, renderHomeSide, renderExplore, womenNote, noWomenPools; vars: START_PROMO |
+| js/090-explore.js | 57 | greeting, renderHomeSide, renderExplore, womenNote, noWomenPools; vars: START_PROMO |
 | js/110-places-maps.js | 271 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, mapTools, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, ownPlaces, AROUND_HERE, SMAP, TOUCH |
 | js/120-find.js | 57 | dayIso, renderFind; vars: CAB_CHIPS |
 | js/130-start.js | 123 | startTime, startFrom, keepStart, startKept, renderStart, readStart, renderPreview, addStop, clearStartForm, startFail, startReady, publishPool; vars: START_FIELDS, placesOk |
-| js/140-join-leave-share.js | 101 | openDialog, working, boxError, closeDialog, dialogIs, dialogBusy, joinPool, joinFacts, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, JUST_FULL, WA_ICON, IG_ICON |
+| js/140-join-leave-share.js | 102 | openDialog, working, boxError, closeDialog, dialogIs, dialogBusy, joinPool, joinFacts, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, JUST_FULL, WA_ICON, IG_ICON |
 | js/150-story-image.js | 206 | loadQr, soon, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
-| js/160-push.js | 151 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
+| js/160-push.js | 168 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, fromWorker, ringsOver, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
 | js/180-wrapped.js | 173 | wrapYear, demoRides, loadMyRides, ridesNow, rideKm, rideCo2, myWrap, wrapStats, wrapEntryHTML, openWrap, closeWrap, wrapGo, renderWrap, wrapShare, makeWrapImage; vars: wrapState, ridesCache |
 | js/190-aris.js | 43 | celebrateFull, closeArisPop, flushAris, checkNewlyFull; vars: arisPopPool, fullSeen, fullSeenUid, arisWaiting |
-| js/200-shared-links.js | 46 | openSharedPool, openPool, closeOnLeave, sameTrip, sharedSignIn; vars: sharedPool |
+| js/200-shared-links.js | 52 | openSharedPool, openPool, closeOnLeave, sameTrip, sharedSignIn; vars: sharedPool |
 | js/210-return-trip.js | 10 | leavesCampus, hasReturn, startReturn, offerReturn, returnLine |
-| js/220-demo-coriders.js | 44 | replyLater, autoReply, simulateJoin |
+| js/220-demo-coriders.js | 67 | demoNews, replyLater, autoReply, simulateYes, simulateMove, simulateJoin; vars: demoMoved |
 | js/230-my-rides.js | 83 | renderRides, withHistory, boardRides, earlierRides, finishedRides, withCount, drawRides, rideCard, whoBooks, rideRows, paintSums; vars: RIDES_FRAME, FIND_LINK, NO_RIDES |
 | js/235-cancelled.js | 32 | hiddenPools, fellThrough, hidePool, cancelReason, sameWay, cancelledCard; vars: CANCEL_WORDS |
-| js/240-pool-chat.js | 278 | chatReset, keepUnsent, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, renderChat, chatItems, stillOut, sendMsg, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, QUICK_REPLIES, MESSAGE_BOX |
+| js/237-change-time.js | 95 | sameTime, noAnswerYet, askedMe, canMove, moveButton, movedTime, movedCard, moveLines, withMoves, moveHere, openMove, moveTo, moveProblem, movedToast, timeWorks, yesToast |
+| js/240-pool-chat.js | 280 | chatReset, keepUnsent, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, renderChat, chatItems, stillOut, sendMsg, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, QUICK_REPLIES, MESSAGE_BOX |
 | js/245-thanks.js | 92 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksFold, thanksList, thanksCardHTML, thanksLine, openThank, demoThank; vars: THANKS_KINDS, THANKS_WORDS, DEMO_THANKS |
 | js/250-contacts-safety.js | 85 | contactsOver, shareSwitch, wireAsk, openContacts, ridersWhoLeft, callsHTML, openSafety; vars: shareChosen, ASK_NUMBER, askNumber |
-| js/260-profile.js | 124 | renderProfile, profileCard, profileForm, sosCard, dialable, anyPhone, drawSettings, drawMyHistory, saveProfile, addEmergency, removeEmergency; vars: SWITCHES, switchHTML, PROFILE_FRAME, SETTINGS, PHONE_HELP, pfTop |
+| js/260-profile.js | 127 | renderProfile, profileCard, profileForm, sosCard, dialable, anyPhone, drawSettings, drawMyHistory, saveProfile, addEmergency, removeEmergency; vars: SWITCHES, CHAT_SWITCH, switchHTML, PROFILE_FRAME, SETTINGS, PHONE_HELP, pfTop |
 | js/270-notify-alerts.js | 27 | alertBox, openNotify |
 | js/280-co2.js | 13 | openCo2Info |
 | js/290-sign-in.js | 89 | siStep, requireSignIn, finishSignIn, goOn, siEnding, signOut, forgetStudent; vars: pending, SIGN, SIGN_HELLO, UPES_MAIL |
-| js/300-global-actions.js | 25 | - |
+| js/300-global-actions.js | 27 | - |
 | js/310-women-check.js | 9 | canWomen, openWomenCheck; vars: SAY_WOMEN |
-| js/320-policies.js | 68 | docHTML, renderDoc, docsCheck, docsSeen; vars: DOC_DATE, PRIVACY_DATE, NEW_IN, OFFICER, inShort, DOCS_NOW |
+| js/320-policies.js | 69 | docHTML, renderDoc, docsCheck, docsSeen; vars: DOC_DATE, PRIVACY_DATE, NEW_IN, OFFICER, inShort, DOCS_NOW |
 | js/330-contact.js | 14 | - |
 | js/340-theme.js | 30 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/345-look.js | 41 | keepLook, keepLookTold, blushOn, paintLook, tellLook, setLook, lookCardHTML; vars: LOOK_BARS, lookPick, lookTold |
-| js/350-admin.js | 329 | adminAllowed, admWaiting, admCount, admTo, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, DB_NEWEST, ADM_PARTS, ADM_DOW |
+| js/350-admin.js | 330 | adminAllowed, admWaiting, admCount, admTo, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, DB_NEWEST, ADM_PARTS, ADM_DOW |
 | js/400-live-state.js | 151 | authState, makeClient, fetchInTime, noAnswer, endSession, waitFor, inTime, serverPatience, thenDo, reopenCode, codeStep, paintResend, setMode, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, SESSION, resendTimer, MODE_NOTES, departTimer |
 | js/410-live-signin.js | 161 | liveSendCode, liveVerify, liveAfterAuth, liveProfileAgain, liveLoadProfile, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile; vars: PROFILE_LOST |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
-| js/420-live-load.js | 130 | oneOf, listOf, askBoard, takeBoard, takeNotices, liveLoad, liveRefresh; vars: CHAT_LIMIT, POOL_AND_HOST, MY_POOLS, liveLoading, liveNext |
+| js/420-live-load.js | 133 | oneOf, listOf, askBoard, takeBoard, takeNotices, liveLoad, liveRefresh; vars: CHAT_LIMIT, POOL_AND_HOST, MY_POOLS, liveLoading, liveNext |
 | js/430-live-realtime.js | 34 | rtOk, liveListen, liveWatch |
 | js/440-live-contacts.js | 38 | liveContacts |
 | js/450-live-alerts.js | 36 | alertText, liveAlerts; vars: SLOT_NAMES |
-| js/460-live-actions.js | 186 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
+| js/460-live-actions.js | 187 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
 | js/475-live-thanks.js | 22 | liveThanksLoad, liveThank |
+| js/477-live-change-time.js | 16 | liveMove, liveTimeWorks |
 | js/480-live-settings.js | 14 | liveSavePrefs, liveReport |
 | js/485-live-admin.js | 16 | liveAdminCheck, liveAdminCall |
 | js/490-live-startup.js | 125 | initLive, startLive, connect, savedStudent, askFeatures, boardHere, startDone, pause, retry, whenStarted, connected; vars: TRY_AGAIN, tryNow, afterStart, askingFeatures |
@@ -79,6 +81,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/090-rides.css | 49 | My rides; two cards side by side on a laptop; a pool that was cancelled under me (235): what happened, and what to do now; the way back: one line on a ride, and once in its chat; the three tabs stay on one row, also at 360px; narrow cards: the chat on its own row, the other buttons below it, without |
 | css/100-pool-chat.css | 122 | only the messages scroll in a box of their own; the fare plan and the trip are as long as they are (v57); the chat stays in sight while longer trip details scroll by; the trip; the messages; on its way to the server, and one that didn't get there; the fare plan |
 | css/105-thanks.css | 33 | Thanks after a ride (v52); folded into one line at the top of the pool chat |
+| css/107-change-time.css | 28 | Another time for a pool (237-change-time); the question to a rider: a card of its own below the last message, a part of the ride in My rides; what the host sees until everybody has answered; on Home's ticket, under the new time; the host's box; a host's ride has one button more: on phones two and tw |
 | css/110-profile.css | 31 | Profile; the settings are rows with a thin line in between, not boxes inside a box (v56); Appearance (v40): follow the phone, light or dark |
 | css/120-dialogs.css | 75 | Dialogs; in a long box the words scroll behind the buttons (v57); joining: all the host wrote, and what's worth a second thought; The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure; CO2 method |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
