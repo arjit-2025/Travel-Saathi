@@ -1,9 +1,54 @@
-/* Travel Saathi service worker.
-   It only shows phone notifications and opens the right page when one is tapped.
-   It does not cache anything, so the site always loads fresh. */
+/* Travel Saathi service worker. It has two jobs:
+   1. It shows phone notifications and opens the right page when one is tapped.
+   2. It keeps one copy of the app's page (v59), so the app also opens without signal. With a connection the page always comes fresh
+      from the server. The copy shows only when the server can't be reached, has a fault of its own or hasn't answered after four
+      seconds, and it's replaced as soon as there's a newer page. Nothing about a student is in it: their ride is kept by the page
+      itself (src/app/js/425-saved-ride.js). */
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+const APP = "/app.html", PATIENCE = 4000;
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  // in newer Chromes everything that isn't a page goes straight to the network, without waking this worker
+  if (event.addRoutes) event.waitUntil(event.addRoutes(["cors", "no-cors", "same-origin"].map((requestMode) => ({ condition: { requestMode }, source: "network" }))).catch(() => {}));
+  event.waitUntil(self.fetch(APP).then(keep).catch(() => {}));
+});
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
+  // the browser asks for a page while this worker is still waking up, so a page opens as fast as without it
+  if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => {});
+  await self.clients.claim();
+})()));
+
+/* ---------- the app's page ---------- */
+async function keep(page) {
+  if (page.status === 200 && !page.redirected) await (await self.caches.open("app")).put(APP, page); // cut off half way: the old copy stays
+}
+async function kept() {
+  try { return await (await self.caches.open("app")).match(APP); } catch (e) { return undefined; }
+}
+const version = (page) => page.headers.get("etag");
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate") event.respondWith(pageFor(event));
+});
+async function pageFor(event) {
+  const path = new URL(event.request.url).pathname, copy = kept();
+  const fresh = (async () => (await event.preloadResponse) || self.fetch(event.request))();
+  if (path !== APP) {
+    // without a connection the home page and the short address lead to the app
+    try { return await fresh; } catch (e) { if (/^\/(app|index\.html)?$/.test(path) && (await copy)) return Response.redirect(APP); throw e; }
+  }
+  const page = fresh.then(async (p) => {
+    const old = await copy;
+    if (p.status === 200 && !(old && version(old) && version(old) === version(p))) event.waitUntil(keep(p.clone()).catch(() => {}));
+    return p;
+  });
+  event.waitUntil(page.catch(() => {})); // it goes on when the copy has been shown meanwhile, and renews it
+  const first = await Promise.race([page.catch(() => null), new Promise((go) => setTimeout(go, PATIENCE))]);
+  return first && first.status < 500 ? first : (await copy) || page;
+}
+
+/* ---------- phone notifications ---------- */
 
 const words = (x, other) => (typeof x === "string" ? x : other);
 

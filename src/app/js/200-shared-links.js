@@ -6,8 +6,9 @@ let sharedPool = null; const LINK = {chat:false, looked:false};
    just come. A pool that isn't on an older one may simply be too new for it, when the phone had the app in the background: then the
    app looks once more before it says that the pool is gone (v58). */
 function openSharedPool(fresh){
-  if (!sharedPool || LIVE.blank || LIVE.fails) return;
+  if (!sharedPool || LIVE.blank) return;
   const id = sharedPool, p = findPool(id);
+  if ((LIVE.fails || LIVE.saved) && !(p && isMember(p))) return;   // without a connection only a pool I'm in can open (v59); the others wait
   if (!p && LIVE.on && !fresh && !LINK.looked){ LINK.looked = true; liveRefresh(); return; }
   sharedPool = null;
   history.replaceState(null, "", location.pathname + location.search + "#explore");

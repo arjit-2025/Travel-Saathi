@@ -75,7 +75,7 @@ function signOut(){
 /* Signing out, in this tab or another one: nothing of the student stays in this page (v55). Hidden screens, the pop-up box,
    the forms and the last search keep their words, and the next person at this computer could open them. */
 function forgetStudent(){
-  me = null; LIVE.uid = null; LIVE.email = ""; LIVE.profileErr = false; LIVE.notifsLoaded = false; LIVE.serverReads = {}; LIVE.names = {}; LIVE.news = []; LIVE.waitMine = false; LIVE.lost = {blocks:false, notices:false}; BELL.seen = {}; tabKeep("ts-code", null); tabKeep("ts-chat", null); keepPost(null); whyTry = {}; try { localStorage.removeItem("ts-hidden"); } catch(e){}
+  me = null; LIVE.uid = null; LIVE.email = ""; LIVE.profileErr = false; LIVE.notifsLoaded = false; LIVE.serverReads = {}; LIVE.names = {}; LIVE.news = []; LIVE.waitMine = false; LIVE.lost = {blocks:false, notices:false}; BELL.seen = {}; tabKeep("ts-code", null); tabKeep("ts-chat", null); keepPost(null); whyTry = {}; dropSaved(); LIVE.saved = OPENING.saved = false; try { localStorage.removeItem("ts-hidden"); } catch(e){}
   if (LIVE.on){ pools.length = 0; Object.keys(users).forEach(k => { delete users[k]; }); LIVE.blank = true; }   // the visitors' board comes next
   Object.assign(state, {womenMode:false, boardPool:null, boardTab:"chat", typing:null, notifs:[], blocked:[], editingProfile:false, isAdmin:false});
   Object.assign(state.find, {from:null, to:null, date:"", cab:"any", women:false, code:""}); $("#fCode").value = "";

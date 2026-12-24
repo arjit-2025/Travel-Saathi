@@ -7,7 +7,7 @@ flowchart LR
   subgraph Browser["Student's browser or phone"]
     home["index.html<br/>home page"]
     app["app.html<br/>the app"]
-    sw["sw.js<br/>shows notifications"]
+    sw["sw.js<br/>shows notifications,<br/>keeps a copy of the app's page"]
   end
   subgraph Supabase
     auth["Auth<br/>UPES email codes"]
@@ -61,6 +61,14 @@ Beside them in `site/`: `404.html`, which Vercel shows for an address that doesn
 
 **A ride under way** (v57). For two hours after the planned time, a ride with co-riders stays "your ride" on Home, in My rides and in Chats, with the chat and the numbers one tap away: cabs come late, and that is when someone at the pickup point needs them. The app knows only the planned time, so it says "Planned for 4 min ago", never that the cab left. `underway()`, `isOver()` and `ridesNearest()` (`030-utils`) decide this in one place; `isDeparted()` still says when nobody can join or leave any more.
 
+**Ride day** (v59, `238-ride-day`, `095-next-ride`). From an hour before a ride, Home's ticket and a strip on top of the chat show who's at the pickup, who's running late and whether the cab is there. `rideDay()` reads all of it from the chat: the quick messages, or the same words typed by hand, and the newest one of each person counts. It is what people said, never where they are. "I'm here" sends the ordinary quick message, so it rings on the co-riders' phones and needs nothing new in the database. It's over twenty minutes after everyone is there or the cab is, or an hour after the planned time. On phones the ticket then stands above the search. `ts-ride` holds when the ride is over and when it leaves, so the page is in that order from the first moment (`ticketFirst`, `005-opening`).
+
+**Without signal** (v59). There are dead spots on the road and at the station, and that's where a student needs the ride. Three parts work together:
+
+- *The page.* `site/sw.js` keeps one copy of `app.html`. With a connection the page always comes fresh from the server; the copy shows when the server can't be reached, answers with a fault of its own or says nothing for four seconds, and it's renewed when the server's `ETag` is a new one. Everything that isn't a page goes past the worker.
+- *The ride.* After every board that loaded, `425-saved-ride` keeps the student's rides that aren't over in the browser (`ts-saved`): the server's own answer, only shorter, with the newest 100 messages, the numbers that co-riders share with them, their profile and the pools that leave next. `showSaved()` puts it on the page like any other board: at once when the phone knows that it has no connection, after the first try that failed, or when nothing has come for five seconds. The tries go on, and the real board takes its place. The copy goes when the ride is over, when the sign-in it belongs to is gone, and on signing out.
+- *What the page says.* While `offline()` (`087-no-signal`), a band under the top bar says from when everything is, "Join" is grey, and the ticket has the pickup, a call button for each number, and the chat. Messages wait in the browser (`ts-waiting`), also when the app is closed meanwhile: they go out by themselves for up to an hour, and after that with a tap, for a day at most.
+
 **What's wrong in a form** (v57). `fieldError()` writes it between the label and its field, which gets the cursor; it goes as soon as the field changes. Only what the server says stands by the button. `liveErr()` turns errors into sentences: the database's own words reach students only when a function wrote them for students (`raise exception`), everything else becomes one plain sentence with a short code.
 
 **Opening the app** (v56). Connections in the hills are slow, so nothing waits for anything it doesn't need:
@@ -92,7 +100,7 @@ One rule holds for everything whose answer is missing, a pool (`postTry`), a hos
 
 **Pool chat** (`240-pool-chat`). A message shows at once as "Sending…" and goes to the server in the order it was written, one at a time (`liveSendAll`, `460-live-actions`). One without an answer goes out by itself once the connection is back, for up to an hour (`sendLate`, v57); one that the server refused says "Not sent. Tap to try again"; and in a pool that was cancelled meanwhile it says so. Because an answer can get lost after the message has arrived, the app first looks at the chat again before it sends anything twice.
 
-**When the privacy policy or the terms change.** `320-policies` holds their dates and what's new. A signed-in student who hasn't seen the newest texts on this device gets one line under the top bar with links to both, until it's tapped (`docsCheck`, `ts-docs`).
+**When the privacy policy or the terms change.** `320-policies` holds their dates and what's new. A signed-in student who hasn't seen the newest texts on this device gets one line under the top bar with a link to what changed, until it's tapped (`docsCheck`, `ts-docs`).
 
 **Staying up to date.** For a signed-in student, the app listens to Supabase Realtime for changes to pools, messages, fare plans and notifications, and reloads the board shortly after. Visitors don't listen (v56): the database shows them pools only through `visitor_pools()`, so nothing would arrive, and every open page would use one of the live connections that Supabase allows at the same time (200 on the free plan). Pool members aren't watched: Supabase sends every deleted row's key to everyone listening, and a pool's member count changes anyway. Every open page also refreshes every 45 seconds (a student's every 15 if the live connection drops) and whenever the tab comes back into view. That matters for a pool that is cancelled: Supabase tells only the people who may still see it (update 18), so it leaves other students’ open screens at the next refresh, and tapping Join before that says “This pool was cancelled”.
 

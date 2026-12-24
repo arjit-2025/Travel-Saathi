@@ -33,6 +33,9 @@ function askOpen(name){
 }
 /* Is a sign-in saved in this browser? (supabase-js keeps it under a name like this; SESSION in 400-live-state) */
 function savedSignIn(){ try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch(e){ return false; } }
+/* From an hour before a ride until it's over its ticket is what Home is for: on phones it comes first then, so that "I'm here" is in
+   sight on the smallest one (v59). A matter of the time only, so that nothing moves when the ride itself arrives. */
+function ticketFirst(leaves){ return Date.now() >= leaves - 3600000; }
 /* saved: a sign-in is there, but the app hasn't looked yet whose it is. The rest are promises, or null in the demo. */
 const OPENING = (function(){
   const root = document.documentElement, kept = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
@@ -49,7 +52,8 @@ const OPENING = (function(){
   // a stylesheet added by a script doesn't hold up the page: with a <link>, a stuck font server kept it blank for 20 seconds
   inTurn(() => { document.head.appendChild(Object.assign(document.createElement("link"), {rel:"stylesheet", href:"https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap"})); });
   if (!saved) root.classList.add("visitor");   // no bell for them (010-topbar); renderTop keeps it right from then on
-  if (!(saved && +kept("ts-ride") > Date.now())) root.classList.add("no-ride");   // 090-explore
+  // your next ride (090-explore): when it's over, and when it leaves
+  const ride = String(kept("ts-ride") || "").split(" "); if (!(saved && +ride[0] > Date.now())) root.classList.add("no-ride"); else if (ticketFirst(+ride[1])) root.classList.add("ride-day");
   const out = {saved:saved, library:live ? inTurn(loadLibrary) : null, features:live ? askOpen("db_features") : null, board:live && !saved ? askOpen("visitor_pools") : null};
   [out.library, out.features, out.board].forEach(p => { if (p) p.catch(() => {}); });   // looked at later, where it matters
   return out;

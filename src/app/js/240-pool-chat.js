@@ -7,19 +7,31 @@
    and goes out by itself later (sendLate, 460). offer: the pool just joined or posted, for the line about the way back. twin: which message in the chat
    used to be which of those, so it keeps its place on the screen. drafts: what's typed in each pool's message box. plans: what's
    typed into each pool's fare plan. All kept by pool id, because every refresh brings new pool objects. */
-const CHAT = {out:[], twin:{}, no:0, busy:false, drafts:{}, plans:{}, toEnd:false, offer:null};
+const CHAT = {out:[], refs:new Set(), twin:{}, no:0, busy:false, drafts:{}, plans:{}, toEnd:false, atEnd:true, offer:null};
 /* On sign-out: nothing of this student's messages stays in the page. */
-function chatReset(){ Object.assign(CHAT, {out:[], twin:{}, drafts:{}, plans:{}, offer:null}); tabKeep("ts-unsent", null); }
-/* What hasn't gone out yet, and what's typed in the message boxes, for a page that the phone closes meanwhile (v57). */
+function chatReset(){ Object.assign(CHAT, {out:[], twin:{}, drafts:{}, plans:{}, offer:null, refs:new Set()}); tabKeep("ts-unsent", null); pushPrefSet("ts-waiting", null); }
+/* What hasn't gone out yet, and what's typed in the message boxes, for a page that the phone closes meanwhile (v57). What waits for a
+   connection is kept in the browser too (v59): it goes out by itself, also when the app was closed in between and is opened again.
+   refs: the messages this page has sent or taken over, so that it leaves alone what waits in another tab. */
 function keepUnsent(){
   const out = CHAT.out.filter(o => o.state !== "sent").map(o => ({pool:o.pool, text:o.text, at:+o.at, after:o.after, ref:o.ref, no:o.state === "failed" && !o.lost})), drafts = {};   // no: the server refused it
   Object.keys(CHAT.drafts).forEach(id => { if (CHAT.drafts[id].trim()) drafts[id] = CHAT.drafts[id]; });
-  tabKeep("ts-unsent", LIVE.on && LIVE.uid && (out.length || Object.keys(drafts).length) ? {uid:LIVE.uid, out:out, drafts:drafts} : null);
+  if (!LIVE.on || !LIVE.uid) return;
+  tabKeep("ts-unsent", out.length || Object.keys(drafts).length ? {uid:LIVE.uid, out:out, drafts:drafts} : null);
+  const waits = keptOut(LIVE.uid).filter(o => !CHAT.refs.has(o.ref)).concat(out.filter(o => !o.no));
+  pushPrefSet("ts-waiting", waits.length ? JSON.stringify({uid:LIVE.uid, out:waits}) : null);
+}
+/* This student's messages that wait in the browser, for a day at most. */
+function keptOut(uid){
+  let k = null; try { k = JSON.parse(localStorage.getItem("ts-waiting")); } catch(e){}
+  return k && uid && k.uid === uid ? listOf(k.out).filter(o => Date.now() - o.at < 86400000) : [];
 }
 function unsentBack(){
-  const k = tabKept("ts-unsent"); if (!k || k.uid !== LIVE.uid || !Array.isArray(k.out)) return;
-  CHAT.drafts = Object.assign({}, k.drafts);
-  CHAT.out = k.out.map(o => ({key:"out"+(++CHAT.no), pool:o.pool, text:String(o.text), at:new Date(o.at), after:o.after, ref:o.ref, state:"failed", lost:!o.no}));
+  const k = tabKept("ts-unsent"), mine = k && k.uid === LIVE.uid && Array.isArray(k.out) ? k : {out:[]};
+  CHAT.drafts = Object.assign({}, mine.drafts);
+  CHAT.out = mine.out.concat(keptOut(LIVE.uid).filter(o => !mine.out.some(x => x.ref === o.ref)))
+    .map(o => ({key:"out"+(++CHAT.no), pool:o.pool, text:String(o.text), at:new Date(o.at), after:o.after, ref:o.ref, state:"failed", lost:!o.no}));
+  CHAT.out.forEach(o => CHAT.refs.add(o.ref));
 }
 
 const ONE_COLUMN = window.matchMedia("(max-width:920px)");   // where the trip's details have no place beside the chat (100-pool-chat.css)
@@ -86,22 +98,34 @@ function tripHTML(p){
 }
 
 /* ---------- the messages ---------- */
-const QUICK_REPLIES = ["I’ll book the cab 🙋","I’m at the pickup point 📍","Cab’s here 🚕","Running 5 min late ⏳","Booked the cab ✅","Reached, thanks all 🙌"];
-const MESSAGE_BOX = '<div class="quick" role="group" aria-label="Quick replies">'+QUICK_REPLIES.map(q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div>'+
+const DAY_REPLIES = [SAYS.here, SAYS.cab, SAYS.late(5)], QUICK_REPLIES = ["I’ll book the cab 🙋", ...DAY_REPLIES, "Booked the cab ✅", "Reached, thanks all 🙌"];
+/* On ride day (238) the ones about the pickup come first. */
+function quickReplies(p){
+  const list = rideDay(p) ? DAY_REPLIES.concat(QUICK_REPLIES.filter(q => DAY_REPLIES.indexOf(q) < 0)) : QUICK_REPLIES;
+  return list.map(q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>').join("");
+}
+const MESSAGE_BOX = '<div class="quick" id="quickRow" role="group" aria-label="Quick replies"></div>'+
   '<form class="composer" id="composer"><label class="sr" for="chatInput">Message your pool</label><input class="inp" id="chatInput" autocomplete="off" maxlength="300" enterkeyhint="send" placeholder="Message your pool…"><button class="send-btn" type="submit" aria-label="Send">'+ic("send",19)+'</button></form>';
 function renderChat(){
   const p = currentBoardPool(), host = $("#boardTabBody"); if (!me || !p || !host || boardTab() !== "chat") return;
-  const opened = paint(host, '<div class="chat-wrap"><div class="chat-body" id="chatLog" role="log" aria-label="Messages" tabindex="0" data-pool="'+p.id+'"></div>'+
+  const opened = paint(host, '<div id="crewBar"></div><div class="chat-wrap"><div class="chat-body" id="chatLog" role="log" aria-label="Messages" tabindex="0" data-pool="'+p.id+'"></div>'+
     '<button class="new-pill" type="button" id="chatNew" hidden>New messages ↓</button></div><div id="chatFoot"></div>');
   const log = $("#chatLog"), atEnd = opened || CHAT.toEnd || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  paint($("#crewBar"), crewBar(p));
   if (paint($("#chatFoot"), chatOpen(p) ? MESSAGE_BOX : '<p class="hint chat-over">'+(p.cancelled ? "This pool was cancelled" : "This ride left more than "+timing("chatGraceHours")+" hours ago")+', so its chat is closed. You can still read it.</p>') && chatOpen(p)) $("#chatInput").value = CHAT.drafts[p.id] || "";
+  if ($("#quickRow")) paint($("#quickRow"), quickReplies(p));   // by itself: what's being typed below it stays as it is
   const added = paintList(log, chatItems(p)), mine = added.some(n => n.classList.contains("out"));
-  if (opened) added.forEach(n => n.classList.add("still"));   // a chat that was just opened is simply there
+  if (opened){ added.forEach(n => n.classList.add("still")); if (roomWatch){ roomWatch.disconnect(); roomWatch.observe(log); } }   // a chat that was just opened is simply there
   // at the end of the chat new messages come into view; while you read older ones your place stays, and a button says there are new ones
   if (atEnd || mine){ log.scrollTop = log.scrollHeight; $("#chatNew").hidden = true; }
   else if (added.some(n => n.matches(".them"))) $("#chatNew").hidden = false;
-  CHAT.toEnd = false;
+  CHAT.toEnd = false; CHAT.atEnd = atEnd || mine;
 }
+/* The room for the messages changes without any new one: the strip above them opens (238), a line comes up under the top bar, or the font
+   arrives late. Whoever was reading the newest message goes on seeing it (v59). */
+function keepEnd(){ const log = $("#chatLog"); if (log && CHAT.atEnd) log.scrollTop = log.scrollHeight; }
+const roomWatch = window.ResizeObserver ? new ResizeObserver(keepEnd) : null;
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", keepEnd);
 function chatItems(p){
   const items = []; let day = "";
   const add = (key, at, html) => { const d = dayKey(at); if (d !== day){ day = d; items.push({key:"day"+d, html:'<div class="chat-day"><span>'+fmtDay(at)+'</span></div>'}); } items.push({key:key, html:html}); };
@@ -120,7 +144,7 @@ function chatItems(p){
     o.state === "failed" ? shut || '<button class="link-btn" type="button" data-resend="'+o.key+'">'+(later(o) ? "Goes out once you’re online. Try now" : "Not sent. Tap to try again")+'</button>' : o.state === "sent" ? "You, "+fmt12(o.at) : "Sending…")));
   const moved = movedCard(p); if (moved) items.push({key:"moved", html:moved});   // another time (237): the question stays last until it's answered
   if (p.members.length === 1 && !isDeparted(p)) items.push({key:"alone", html:'<div class="chat-alone"><b>Nobody has joined yet</b><p>Share the pool in your hostel or class group. You’ll get a notification when someone joins.</p><button class="btn btn-primary btn-sm" type="button" data-act="share" data-id="'+p.id+'">'+ic("share",15)+'Share this pool</button></div>'});
-  if (state.typing && state.typing.pool === p.id) items.push({key:"typing", html:'<div class="typing">'+avatar(state.typing.from,"sm")+'<span class="dots" role="img" aria-label="'+esc(nm(state.typing.from))+' is typing"><i></i><i></i><i></i></span></div>'});
+  if (state.typing && state.typing.pool === p.id && !offline()) items.push({key:"typing", html:'<div class="typing">'+avatar(state.typing.from,"sm")+'<span class="dots" role="img" aria-label="'+esc(nm(state.typing.from))+' is typing"><i></i><i></i><i></i></span></div>'});
   return items;
 }
 /* My messages to this pool that aren't in its chat yet. One is there once the chat has the same words from me, newer than
@@ -134,16 +158,18 @@ function stillOut(p){
   });
   return CHAT.out.filter(o => o.pool === p.id);
 }
-/* A message shows at once, as "Sending…"; liveSendAll (460-live-actions) takes them to the server one by one. */
-function sendMsg(p, text){
+/* A message shows at once, as "Sending…"; liveSendAll (460-live-actions) takes them to the server one by one. say: what the student
+   reads once it's there, for a message that was sent from another page than the chat (238). */
+function sendMsg(p, text, say){
   text = String(text).trim().slice(0, 300); if (!text) return;
-  if (!LIVE.on){
-    p.messages.push({type:"msg", from:"me", text:text, at:new Date()});
-    CHAT.toEnd = true; renderChat(); autoReply(p, text); return;
-  }
-  CHAT.out.push({key:"out"+(++CHAT.no), ref:newRef(), pool:p.id, text:text, at:new Date(), after:p.messages.reduce((n, m) => Math.max(n, m.id || 0), 0), state:"sending"});
-  keepUnsent(); renderChat(); liveSendAll();
+  if (!LIVE.on){ demoSends(p, text, say); return; }
+  const ref = newRef(); CHAT.refs.add(ref);
+  CHAT.out.push({key:"out"+(++CHAT.no), ref:ref, pool:p.id, text:text, at:new Date(), after:p.messages.reduce((n, m) => Math.max(n, m.id || 0), 0), state:"sending", say:say});
+  keepUnsent(); showOut(); liveSendAll();
 }
+/* How far my messages are shows in the chat, and on Home's ticket on ride day. Only what's on the screen is drawn: a hidden chat can't
+   go to its end, and opening it later would leave the newest messages out of sight. */
+function showOut(){ if (state.view === "board") renderChat(); else if (state.view === "explore") renderExplore(); }
 
 /* ---------- what's tapped and typed on this page ---------- */
 document.addEventListener("click", e => {
@@ -154,7 +180,7 @@ $("#boardBody").addEventListener("click", e => {
   const p = me && currentBoardPool(), b = e.target.closest("button"); if (!p || !b) return;
   // a second tap on the same quick reply while the first is still on its way is a slip, not a second message
   if (b.dataset.quick){ if (!CHAT.out.some(o => o.pool === p.id && o.text === b.dataset.quick && o.state !== "failed")) sendMsg(p, b.dataset.quick); }
-  else if (b.dataset.resend) liveSendAgain(p);
+  else if (b.dataset.resend) LIVE.on ? liveSendAgain(p) : toast("Still no signal. It goes out by itself.");
   else if (b.id === "chatNew"){ const log = $("#chatLog"); log.scrollTop = log.scrollHeight; b.hidden = true; }
   else planClick(p, b);
 });
@@ -169,7 +195,7 @@ $("#boardBody").addEventListener("input", e => {
 $("#boardBody").addEventListener("change", e => { if (e.target.id === "poolSel"){ state.boardPool = e.target.value; renderBoardView(); } });
 // on phones the keyboard stays open when Send is tapped: the message box keeps the focus
 $("#boardBody").addEventListener("mousedown", e => { if (e.target.closest(".send-btn") && document.activeElement === $("#chatInput")) e.preventDefault(); });
-$("#boardBody").addEventListener("scroll", e => { const l = e.target; if (l.id === "chatLog" && l.scrollHeight - l.scrollTop - l.clientHeight < 40) $("#chatNew").hidden = true; }, true);
+$("#boardBody").addEventListener("scroll", e => { const l = e.target; if (l.id !== "chatLog") return; CHAT.atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 40; if (CHAT.atEnd) $("#chatNew").hidden = true; }, true);
 
 /* ---------- the fare plan ---------- */
 /* A fare plan is in exactly one of these states. */

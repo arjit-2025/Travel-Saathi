@@ -31,8 +31,9 @@
 [data-look="blush"] .facts .women{background:var(--cobalt);color:#FFFFFF;border-radius:999px;padding:1px 9px}
 [data-look="blush"] .women-pill,[data-look="blush"] .chip.rose{background:#FFFFFF;color:var(--cobalt);border-color:var(--edge)}
 [data-look="blush"] .women-pill[aria-pressed="true"],[data-look="blush"] .chip.rose[aria-pressed="true"]{background:var(--cobalt);color:#FFFFFF;border-color:var(--edge)}
-/* plum where the usual look is navy: Saathi Wrapped's cards and the toasts */
+/* plum where the usual look is navy: Saathi Wrapped's cards, the toasts and the band without a connection */
 [data-look="blush"] :is(.wrap-card.w1,.wrap-card.w2){background:#2B0C20}
 [data-look="blush"] .wrap-card.w3{background:#3A1029}
 [data-look="blush"] :is(.wrap-grid div,.wrap-badges div,.wrap-shot){background:#4A1531}
+:root[data-look="blush"] .net-note.off,:root[data-look="blush"][data-theme="dark"] .net-note.off{background:#4A1531;color:#FCEEF2;border-bottom-color:rgba(252,238,242,.25)}
 :root[data-look="blush"] .toast,:root[data-look="blush"][data-theme="dark"] .toast{background:#4A1531;border-color:#4A1531;color:#FCEEF2}

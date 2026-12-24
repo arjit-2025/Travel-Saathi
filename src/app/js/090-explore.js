@@ -7,27 +7,16 @@ const START_PROMO = '<div class="start-promo"><span class="sp-ic">'+ic("plus",20
 /* Beside the search: your next ride if you're in one, otherwise an invitation to start a pool (v35). On phones and tablets
    everything is in one column: there the invitation stands below the pools (v56), which are what a student comes to see. The
    class no-ride on <html> decides (050-home). This device remembers how long your next ride stays here (ts-ride), so 005-opening
-   can leave room for it, or not, before the app knows; signing out forgets it. From an hour and a half before it leaves until it's
-   over, the co-riders' numbers are one tap away (v57). The app knows the planned time, never whether the cab came: it says only that. */
+   can leave room for it, or not, before the app knows; signing out forgets it. The ticket itself is in 095. */
 function renderHomeSide(list){
   const box = $("#homeSide");
   if (waitingForMe()){ paint(box, '<div class="start-promo ghost" aria-hidden="true">'+ghostLines(4)+'</div>'); return; }
   const next = ridesNearest()[0], gone = fellThrough();   // cancelled under me (235)
   document.documentElement.classList.toggle("no-ride", !next && !gone.length);
-  try { if (next && LIVE.on) localStorage.setItem("ts-ride", String(+next.time + (next.members.length > 1 ? RIDE_TIME : 0))); else localStorage.removeItem("ts-ride"); } catch(e){}
-  let html = START_PROMO;
-  if (next){
-    const e = ends(next), f = free(next), now = underway(next), near = leavesIn(next), asked = askedMe(next);   // asked: does the new time still work? (237)
-    html = '<div class="next-ride"><div class="nr-top"><span class="nr-kick">'+(now ? "Planned for "+ago(next.time).replace("just ", "") : near ? "Leaves "+near : "Your next ride")+'</span><span class="nr-tag">'+
-        (now ? "Now" : f===0 ? "Full" : f+(f===1?" seat":" seats")+" left")+'</span></div>'+
-      '<b class="nr-when">'+fmtDay(next.time)+', '+fmt12(next.time)+'</b>'+
-      (asked ? '<span class="nr-moved" data-moved="'+next.id+'">'+esc(firstName(next.host))+' moved it from '+movedTime(next.okAt.me, next.time)+'. Does that still work?</span>' : '')+
-      '<span class="nr-route">'+esc(e[0].name)+' → '+esc(e[1].name)+'</span>'+
-      '<div class="nr-foot"><span class="stack">'+next.members.slice(0,4).map(m => avatar(m,"sm")).join("")+'</span>'+
-      '<span class="nr-btns">'+(now || near && next.members.length > 1 ? '<button class="btn btn-sm nr-ghost" type="button" data-act="contacts" data-id="'+next.id+'">Contacts</button>' : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+'<a class="btn btn-sm nr-light" href="#board" data-board="'+next.id+'">'+ic("chat",15)+(asked ? "Answer" : "Open chat")+'</a></span></div></div>';
-  }
+  document.documentElement.classList.toggle("ride-day", !!next && ticketFirst(+next.time));   // on phones the ticket stands above the search then (108)
+  try { if (next && LIVE.on) localStorage.setItem("ts-ride", (+next.time + (next.members.length > 1 ? RIDE_TIME : 0))+" "+(+next.time)); else localStorage.removeItem("ts-ride"); } catch(e){}
   // what leaves first comes first: a pool cancelled for tomorrow doesn't push down the ride that leaves in an hour
-  paintList(box, gone.map(p => ({at:+p.time, key:"x"+p.id, html:cancelledCard(p)})).concat(next || !gone.length ? {at:next ? +next.time : 0, key:next ? next.id : "start", html:html} : []).sort((a, b) => a.at - b.at));
+  paintList(box, gone.map(p => ({at:+p.time, key:"x"+p.id, html:cancelledCard(p)})).concat(next || !gone.length ? {at:next ? +next.time : 0, key:next ? next.id : "start", html:next ? ticketHTML(next) : START_PROMO} : []).sort((a, b) => a.at - b.at));
   paint($("#homeEnd"), next || !list.length ? "" : START_PROMO);   // no pools: the page already says to start one
 }
 function renderExplore(){
@@ -37,6 +26,7 @@ function renderExplore(){
   // One that leaves within a quarter of an hour can hardly be reached: it comes last (v57).
   const late = p => p.time - Date.now() < 15*MIN, list = openPools().filter(p => !isMember(p) && free(p) > 0).sort((a, b) => late(a) - late(b)).slice(0, 6);
   renderHomeSide(list); womenNote($("#homeMode"));
+  const asOf = boardAsOf(); $("#homeAsOf").textContent = asOf; $("#homeAsOf").hidden = !asOf;
   $(".see-all").hidden = !notYet() && !openPools(true).length;
   paintPools($("#exploreGrid"), list, state.womenMode ? noWomenPools() : emptyState("No pools leaving soon","Start one in under a minute, and students going the same way can join you.",
     '<a class="btn btn-primary btn-sm" href="#start">Start a pool</a><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>'));

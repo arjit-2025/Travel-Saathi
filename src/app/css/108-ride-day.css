@@ -1,0 +1,76 @@
+/* ---------- Ride day (238-ride-day), and Home's ticket (095-next-ride) ---------- */
+/* who's at the pickup: a face each, with a dot and the words below it */
+.crew-now{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:space-around;gap:12px 6px;text-align:center}
+.crew-now li{flex:1 1 60px;min-width:0;max-width:120px}
+.crew-now:is([data-n="5"],[data-n="6"]) li{flex-basis:29%}   /* three and three, not five and one */
+.crew-now b{display:block;font-size:.88rem;font-weight:650;line-height:1.3;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+.crew-now small{display:block;font-size:.78rem;font-weight:500;line-height:1.25;text-wrap:balance}
+.cn-face{position:relative;display:inline-block;flex:none}
+.cn-face .avatar{width:42px;height:42px;font-size:.86rem;box-shadow:0 0 0 2px var(--navy)}
+.cn-face i{position:absolute;right:-7px;bottom:-3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--navy);background:var(--cream)}
+.cn-face.here i{background:#17A35B}
+.cn-face.late i{background:#FFC83D}
+.cn-face.none .avatar{opacity:.55}
+/* the ticket's buttons, two and two */
+.nr-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
+.nr-acts .btn{padding:0 8px}
+.nr-acts .wide{grid-column:1/-1}
+.nr-wait{margin:8px 0 0;font-size:.88rem;font-weight:550}
+.nr-tag.calm{animation:none}
+/* without a connection: what this phone has saved */
+.nr-saved{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding-top:14px;border-top:1.5px dashed rgba(10,16,51,.55)}
+.nr-meet{display:flex;gap:9px;margin:0;font-size:.95rem;line-height:1.35}
+.nr-meet .ic{margin-top:2px}
+.nr-meet span{min-width:0}
+.nr-call{display:flex;align-items:center;gap:10px}
+.nr-call > span:not(.avatar){flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.nr-none{margin:0;font-size:.88rem}
+.nr-saved + .nr-acts{margin-top:14px}
+/* On phones the ticket comes first from an hour before (ticketFirst, 005), and the search is a panel below it. Never by the height of the
+   window: that changes with the browser's bars while somebody scrolls. */
+@media (max-width:900px){
+  .ride-day #homeSide{order:-1}
+  .ride-day .home-main{margin:0;padding:20px;border-width:2px;border-radius:var(--r-lg);box-shadow:5px 5px 0 var(--hard)}
+}
+
+/* ---------- the same on top of the chat ---------- */
+.crew-bar{flex:none;border-bottom:1px solid var(--line);padding:0 12px}
+.crew-bar summary{box-sizing:border-box;list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0}
+.crew-bar summary::-webkit-details-marker{display:none}
+.crew-bar summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.crew-bar[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.cb-faces{display:flex;isolation:isolate;padding-right:5px}
+.cb-faces .cn-face{z-index:var(--z)}
+.cb-faces .cn-face + .cn-face{margin-left:-6px}
+.cb-faces .avatar{width:28px;height:28px;font-size:.62rem;box-shadow:0 0 0 1.5px var(--navy)}
+.cb-faces .cn-face.none .avatar{opacity:1;color:rgba(10,16,51,.5)}   /* see-through faces would show the next one behind them */
+.cb-faces .cn-face i{right:-4px;bottom:-2px;width:12px;height:12px;border-width:1.5px}
+.cb-words{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.cb-words b{font-size:.94rem;font-weight:650}
+.cb-words small{font-size:.84rem;color:var(--ink-3)}
+.cb-words small.cab{color:var(--green-ink);font-weight:650}
+.crew-bar[open]{padding-bottom:10px}
+.crew-bar[open] summary{min-height:44px;padding:6px 0 0}
+.crew-bar[open] .cb-faces{display:none}
+.crew-bar[open] .cb-words{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.crew-bar[open] .crew-now{margin-top:6px}
+.crew-bar .crew-now small{color:var(--ink-2)}
+@media (max-width:380px){.crew-bar{padding:0 10px}.crew-bar summary{gap:10px}}
+/* where the faces leave no room for the words, the words are enough: a tap shows the faces */
+@media (max-width:420px){.cb-faces:is([data-n="5"],[data-n="6"]){display:none}}
+@media (max-width:350px){.cb-faces{display:none}}
+@media (min-width:921px){.crew-bar .crew-now li{flex-basis:60px}}
+
+/* how late */
+.late-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.late-picks .btn{height:52px;font-size:1.05rem}
+.late-more{margin:14px 0 0}
+
+/* ---------- the band and the line that say from when it is (087) ---------- */
+.net-note.off{background:var(--navy);color:var(--cream);border-bottom-color:rgba(242,230,214,.25)}
+:root[data-theme="dark"] .net-note.off{background:#1A2452}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .net-note.off{background:#1A2452}}
+.net-note.off p{display:flex;align-items:flex-start;gap:10px;padding:10px 0;font-size:.92rem;line-height:1.4}
+.net-note.off .ic{margin-top:2px}
+.net-note.off b{font-weight:700}
+.as-of{margin:-8px 0 14px;font-size:.92rem;color:var(--ink-2)}

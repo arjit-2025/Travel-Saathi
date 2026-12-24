@@ -96,18 +96,18 @@ p{margin:0}
 .icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
 @media (max-width:860px){.toplinks{display:none}}
 @media (max-width:480px){.bar{gap:12px}}
-@media (max-width:359px){.bar-end .icon-btn{display:none}}   /* no room: it follows the phone */
+@media (max-width:359px){.bar-end .icon-btn{display:none}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;font-size:.95rem;font-weight:550;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
 .btn:active{transform:translateY(1px)}
 .btn-sm{height:38px;padding:0 14px;font-size:.9rem;border-radius:10px}
 .btn-lg{height:52px;padding:0 22px;font-size:1rem}
-.btn-primary{background:var(--brand);color:var(--on-brand)}  /* navy writing on orange, 7.4 to 1 */
+.btn-primary{background:var(--brand);color:var(--on-brand)}
 .btn-primary:hover{background:var(--brand-hover)}
 .btn-dark{background:var(--cobalt);color:var(--on-cobalt)}
 .btn-dark:hover{background:var(--cobalt-hover)}
 .btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-1)}
 .btn-ghost:hover{border-color:var(--line-2)}
-.btn-light{background:var(--cobalt);color:var(--on-cobalt)}  /* on the orange closing band */
+.btn-light{background:var(--cobalt);color:var(--on-cobalt)}
 .btn-light:hover{background:var(--cobalt-hover)}
 .btn-outline-light{background:transparent;color:var(--navy);border-color:var(--navy)}
 .btn-outline-light:hover{background:rgba(10,16,51,.08)}
@@ -116,7 +116,7 @@ p{margin:0}
 .eyebrow{font-size:.92rem;font-weight:550;color:var(--brand-ink)}
 .hero{padding:clamp(28px,5vw,56px) 0 clamp(56px,7vw,96px);overflow:hidden}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(32px,5vw,72px);align-items:center;background:var(--hero);color:var(--on-hero);border:2px solid var(--edge);border-radius:28px;box-shadow:8px 8px 0 var(--hard);padding:clamp(28px,5vw,64px);position:relative;overflow:hidden;
-width:calc(100% - 2 * max(20px,env(safe-area-inset-left,0px)));max-width:1136px;margin:0 auto}  /* in line with the page's other content */
+width:calc(100% - 2 * max(20px,env(safe-area-inset-left,0px)));max-width:1136px;margin:0 auto}
 @media (min-width:720px){.hero-grid{width:calc(100% - 2 * max(32px,env(safe-area-inset-left,0px)))}}
 .badge{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:3px 12px 3px 5px;line-height:1.25;border-radius:999px;background:var(--brand);color:var(--on-brand);border:2px solid var(--edge);font-size:.86rem;font-weight:650}
 .badge-dot{width:20px;height:20px;flex:none;border-radius:50%;background:var(--navy);display:grid;place-items:center}
@@ -146,11 +146,11 @@ width:calc(100% - 2 * max(20px,env(safe-area-inset-left,0px)));max-width:1136px;
 }
 @media (max-width:359px){.hero-grid{padding:28px 18px}.badge{font-size:.8rem}}
 .hero-art{display:flex;justify-content:center}
-.ph-wrap{position:relative;width:300px;max-width:100%;color:var(--navy)}  /* its own navy words, not the hero's white */
+.ph-wrap{position:relative;width:300px;max-width:100%;color:var(--navy)}
 .phone{position:relative;height:620px;border-radius:44px;background:var(--sand);border:2px solid var(--navy);box-shadow:0 0 0 8px var(--bg-2),0 0 0 10px var(--navy),var(--shadow-pop);overflow:hidden;font-size:16px;line-height:1.4}
 .phone::before{content:"";position:absolute;left:0;right:0;top:0;height:192px;background:var(--hero);border-bottom:2px solid var(--navy);border-radius:0 0 22px 22px;pointer-events:none}
 .ph-status,.ph-body{position:relative}
-.ph-body > .ph-next{margin-top:6px}  /* room below the band, as in the app */
+.ph-body > .ph-next{margin-top:6px}
 .ph-status{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 24px 0 30px;font-size:.78rem;font-weight:600;color:var(--cream)}
 .ph-island{width:86px;height:24px;border-radius:999px;background:var(--navy)}
 .ph-sig{display:flex;align-items:flex-end;gap:2px;height:11px}
@@ -239,7 +239,7 @@ width:calc(100% - 2 * max(20px,env(safe-area-inset-left,0px)));max-width:1136px;
 .safety{margin-top:clamp(72px,10vw,120px);background:var(--dark);color:var(--on-dark);padding:clamp(72px,10vw,112px) 0}
 .safety .eyebrow{color:var(--on-dark-accent)}
 .safety .sec-head > p:last-child{color:var(--on-dark-2)}
-.safety-grid{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;--hard:var(--navy)}  /* navy shadows on the cobalt band, also in dark mode */
+.safety-grid{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;--hard:var(--navy)}
 .sf{background:var(--surface);color:var(--ink);border:2px solid var(--edge);border-radius:20px;box-shadow:4px 4px 0 var(--hard);padding:24px}
 .sf > svg{color:var(--cobalt)}
 .sf h3{margin-top:18px;font-size:1.06rem;letter-spacing:-.01em}

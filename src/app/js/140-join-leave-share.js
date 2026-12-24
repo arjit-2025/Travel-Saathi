@@ -66,7 +66,7 @@ function doJoin(p, ticket, btn){
   if (full) setTimeout(() => celebrateFull(p), 250);
   toast(full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
   const host = p.host;
-  if (host !== "me"){ replyLater(p, host, "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600); simulateMove(p); }
+  if (host !== "me"){ replyLater(p, host, rideDay(p) ? "Welcome! We’re waiting at the main gate." : "Welcome! Let’s meet at the pickup point 10 minutes before we leave.", 1600); simulateMove(p); }
 }
 function leavePool(p){
   const hosting = p.host==="me", others = p.members.length > 1, told = hosting ? cancelReason(p) : "";   // told: said already, and then the cancelling didn't go through (sayWhy, 460)

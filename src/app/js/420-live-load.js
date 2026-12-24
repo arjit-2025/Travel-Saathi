@@ -47,6 +47,7 @@ async function askBoard(uid){
 
 /* Puts an answer of askBoard on the page. */
 function takeBoard(got, uid){
+  LIVE.boardAt = Date.now(); LIVE.saved = false;   // showSaved (425) sets both right for the one that this phone had saved
   const K = id => (uid && id === uid) ? "me" : id, byId = new Map(), before = new Map(pools.map(p => [p.id, p]));
   if (uid) LIVE.waitMine = false;
   Object.assign(LIVE.names, got.names);
@@ -74,7 +75,7 @@ function takeBoard(got, uid){
       riders.forEach(x => { person(x.user_id); if (x.time_ok) okAt[K(x.user_id)] = new Date(x.time_ok);
         messages.push({type:"sys", text:(x.user_id === uid ? "You" : (LIVE.names[x.user_id] || "A student")) + (x.user_id === r.host_id ? " started the pool." : " joined the pool."), at:new Date(x.joined_at)}); });
       const chat = listOf(r.messages).map(x => { person(x.user_id); return {type:"msg", id:x.id, from:K(x.user_id), text:x.body, at:new Date(x.created_at)}; }).sort((x, y) => x.at - y.at || x.id - y.id);
-      if (chat.length >= CHAT_LIMIT) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
+      if (chat.length >= CHAT_LIMIT || r.cut) messages.push({type:"sys", text:"Older messages aren’t shown.", at:new Date(+chat[0].at - 1)});
       chat.forEach(x => messages.push(x));
       messages.sort((x, y) => x.at - y.at);
       const read = oneOf(r.chat_reads); if (read) LIVE.serverReads[r.id] = read.last_read_at;
@@ -112,7 +113,7 @@ function takeNotices(rows){
 async function liveLoad(){
   const uid = me ? LIVE.uid : null, got = await askBoard(uid);
   if (uid !== (me ? LIVE.uid : null)) return liveLoad();   // signed in or out meanwhile: that answer was for someone else
-  takeBoard(got, uid);
+  takeBoard(got, uid); keepSoon(got, uid);
 }
 /* One load at a time. Whoever calls while one is running waits for a new one after it, so what they just did is in it. */
 let liveLoading = null, liveNext = null;
@@ -120,7 +121,7 @@ function liveRefresh(){
   if (liveLoading) return liveNext || (liveNext = liveLoading.then(() => { liveNext = null; return liveRefresh(); }));
   liveLoading = (async () => {
     let lost = false;
-    try { await liveLoad(); } catch(e){ lost = true; LIVE.fails += 1; if (!noAnswer(e)) console.error(e); if (LIVE.fails >= 2 && LIVE.mode === "live") setMode("stale"); }
+    try { await liveLoad(); } catch(e){ lost = true; LIVE.fails += 1; LIVE.sick = !noAnswer(e); if (LIVE.sick) console.error(e); if ((LIVE.fails >= 2 || navigator.onLine === false) && LIVE.mode === "live") setMode("stale"); }
     if (!lost){
       LIVE.fails = 0; LIVE.blank = false; if (LIVE.mode === "stale"){ setMode("live"); toast("Back online."); }
       if (!LIVE.features) askFeatures();

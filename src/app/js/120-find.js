@@ -34,7 +34,7 @@ function renderFind(){
   const waiting = !!notYet(), bare = !waiting && !openPools(true).length && !F.code && F.cab === "any" && !F.women;
   womenNote($("#findMode")); $(".filter-bar").hidden = bare;   // an empty board needs no filters
   $("#findCount").textContent = "Available pools" + (waiting ? "" : " ("+list.length+")");
-  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : womenSignIn ? "Women-only pools show after you sign in." : "";
+  const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : womenSignIn ? "Women-only pools show after you sign in." : boardAsOf();
   $("#findSub").textContent = sub; $("#findSub").hidden = waiting || !sub;
   const signInBtn = '<button class="btn btn-primary btn-sm" type="button" data-act="signin" data-say="'+(womenSignIn ? SAY_WOMEN.say : "Sign in with your UPES email to search by train or flight number.")+'">Sign in</button>';
   paintPools($("#findGrid"), list,

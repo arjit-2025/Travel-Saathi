@@ -14,7 +14,7 @@ const SESSION = {
   setItem(k, v){ if (this.shut) return; try { localStorage.setItem(k, v); } catch(e){ this.removeItem(k); this.mem[k] = v; } },
   removeItem(k){ delete this.mem[k]; try { localStorage.removeItem(k); } catch(e){} },
   leaving(){ pushPrefSet("ts-leaving", "1"); },
-  finish(){ this.shut = true; this.mem = {}; pushPrefSet("ts-leaving", null);
+  finish(){ this.shut = true; this.mem = {}; ["ts-leaving", "ts-saved", "ts-waiting"].forEach(k => pushPrefSet(k, null));   // with the ride this phone kept (425) and what waits to go out (240)
     try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
   open(){ this.shut = false; }
 };
@@ -91,13 +91,10 @@ $("#siRestart").addEventListener("click", async () => {
 /* The app is in exactly one of: "demo" (sample data); on the live site "starting", "slow" (still starting after 8 seconds),
    "live", "stale" (a board is showing, but the last tries to refresh it failed) or "down" (nothing loaded, the server can't
    be reached). */
-const MODE_NOTES = {slow:"Still connecting. Your internet seems slow.", stale:"Connection lost. This is the last board we loaded; we’ll keep trying.",
-  down:"Can’t reach the Travel Saathi server right now. We’ll keep trying."};
 function setMode(mode){
   LIVE.mode = mode; LIVE.on = mode !== "demo"; LIVE.down = mode === "down";
   $$("[data-demo]").forEach(el => { el.hidden = LIVE.on; });
-  const kept = mode === "down" && tabKept("ts-unsent"), waits = !!kept && (kept.out || []).some(o => !o.no && Date.now() - o.at < 3600000);   // written before the page was closed (240)
-  $("#netNote").hidden = !MODE_NOTES[mode]; $("#netNote p").textContent = (MODE_NOTES[mode] || "")+(waits ? " Your message to the pool is kept and goes out by itself." : "");
+  paintNet();   // the band under the top bar (087)
 }
 
 /* Re-draw the moment the next pool departs, instead of waiting for the minute timer. */

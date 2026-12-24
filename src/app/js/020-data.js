@@ -116,7 +116,10 @@ const pools = [
   mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(-1500), cab:"auto", host:"u10", members:["u10","u3","u6"], fare:400}),
   mk({dir:"out", campus:"kandholi", hub:"isbt", time:inMin(-2900), cab:"suv", host:"u11", members:["u11","u2","u5","u7","u12","u14"], fare:900}),
   mk({from:spot("Prem Nagar"), to:spot("Clock Tower"), time:inMin(330), cab:"auto", host:"u14", members:["u14"], fare:180, bags:"light", note:"Shopping run to Paltan Bazaar, back by evening."}),
-  mk({from:spot("Bidholi"), to:spot("Rishikesh"), time:inMin(1500), cab:"suv", host:"u8", members:["u8","u4","u6"], fare:2200, bags:"light", note:"Weekend trip. Leaving from the main gate."})
+  mk({from:spot("Bidholi"), to:spot("Rishikesh"), time:inMin(1500), cab:"suv", host:"u8", members:["u8","u4","u6"], fare:2200, bags:"light", note:"Weekend trip. Leaving from the main gate."}),
+  // leaves within the hour, so its riders already say who's at the pickup (238)
+  mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(35), cab:"sedan", host:"u2", members:["u2","u3","u7"], fare:600, note:"Meeting at the main gate, by the ATM.",
+      messages:[S("Riya S. started the pool.",170), S("Dev P. joined the pool.",150), S("Tanvi R. joined the pool.",95), M("u2","I’ll book a Dzire once we’re all there.",40), M("u2","I’m at the pickup point 📍",4), M("u3","Running 5 min late ⏳",3), M("u7","I’m at the pickup point 📍",1)]})
 ];
 
 const state = {

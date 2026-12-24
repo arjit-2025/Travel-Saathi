@@ -36,7 +36,7 @@ function poolCard(p, opts){
   if (opts.preview) action = opts.own ? "" : '<button class="btn btn-primary btn-sm" type="button" disabled>Join</button>';
   else if (past || f===0 && !isMember(p)) action = "";
   else if (isMember(p)) action = '<a class="btn btn-soft btn-sm" href="#board" data-board="'+p.id+'">'+ic("chat",15)+'Open chat</a>';
-  else action = '<button class="btn btn-primary btn-sm" type="button" data-act="join" data-id="'+p.id+'" aria-label="Join'+which+'">Join</button>';
+  else action = '<button class="btn btn-primary btn-sm" type="button" data-act="join" data-id="'+p.id+'" aria-label="Join'+which+'"'+(offline() ? ' aria-disabled="true"' : "")+'>Join</button>';   // nothing can be joined without a connection (087): it's grey, and says so when it's tapped
   const shareBtn = (!opts.preview && !past) ? '<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share'+which+'">'+ic("share",17)+'</button>' : "";
   return '<article class="pcard'+(p.women?" women":"")+(past?" past":"")+'" data-card="'+p.id+'">'+
     '<div class="pc-top">'+whenHTML(p)+price+'</div>'+routeHTML(p)+

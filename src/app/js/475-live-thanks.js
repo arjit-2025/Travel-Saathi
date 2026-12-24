@@ -13,6 +13,7 @@ async function liveThanksLoad(hostIds, force){
     if (!both[1].error && counts) state.thanks.counts = counts;
     state.thanks.lost = !!both[0].error;
   } catch(e){ state.thanks.lost = true; }
+  if (state.thanks.lost) state.thanks.at = 0;   // the next refresh asks again
   if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
 }
 async function liveThank(p, id, kinds){

@@ -25,7 +25,7 @@
   /* The pool's name is the title here (the page's own stays for screen readers), so that messages, message box and tab bar fit
      on one screen, also on a small phone. 268px: what always stands above the chat, and the tab bar below it. */
   [data-view="board"]:has(.sb-bar) .page-head{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-  .chat-panel.fit{height:max(280px,calc(100dvh - 268px - var(--notes,0px) - env(safe-area-inset-bottom,0px)))}
+  .chat-panel.fit{height:max(250px,calc(100dvh - 268px - var(--notes,0px) - env(safe-area-inset-bottom,0px)))}
   /* the pool and Share on one row, Contacts and Safety below */
   .sb-bar{flex-wrap:wrap;margin:-8px 0 12px}
   .sb-bar .pool-select,.pool-now{flex:1 1 calc(100% - 52px)}

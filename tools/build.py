@@ -15,7 +15,7 @@ How it works: each shell.html holds the page with markers like /*@@include js/*.
 matching files glued together in file-name order. The numbers in the file names set that order. A piece goes in once, at
 the first marker that asks for it: the app's settings and opening piece are asked for by name in the page's head, and the
 rest of js/ follows at the end of the page. Comments and indents stay in the pieces: the built page goes without them, so
-phones download about an eighth less.
+phones download about a fifth less. A comment behind code needs two spaces before it, or it travels along.
 """
 import argparse, base64, hashlib, pathlib, re, shutil, sys, zipfile
 
@@ -54,9 +54,20 @@ def read(p):
     return p.read_bytes().decode("utf-8")
 
 
+TAIL = re.compile(r"(?<=\S)\s{2,}(//.*|/\*(?:(?!\*/).)*\*/)$")
+
+
+def code(line):
+    """The line without a comment at its end, which stands two spaces or more behind the code. When the quotes before it don't
+    pair up, it may be part of a text, and the line stays as it is."""
+    m = TAIL.search(line)
+    before = re.sub(r"\\.", "", line[:m.start()]) if m else ""
+    return line[:m.start()] if m and not any(before.count(q) % 2 for q in "\"'`") else line
+
+
 def lean(text):
-    """A piece without what only its readers need: comments that have their lines to themselves, indents and empty lines.
-    Everything else stays exactly as written. (Pieces don't use `...` strings, the only ones that could span lines.)"""
+    """A piece without what only its readers need: comments, indents and empty lines. Everything else stays exactly as
+    written. (Pieces don't use `...` strings, the only ones that could span lines.)"""
     out, inside = [], False
     for line in text.split("\n"):
         s = line.strip()
@@ -73,7 +84,7 @@ def lean(text):
             if s.index("*/") == len(s) - 2:
                 continue
         if s and not s.startswith("//"):
-            out.append(s)
+            out.append(code(s))
     return "\n".join(out) + "\n"
 
 

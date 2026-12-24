@@ -154,8 +154,8 @@ async function liveSendAll(){
       const lost = noAnswer(res.error);
       CHAT.out.forEach(x => { if (x.pool === o.pool && x.state === "sending") Object.assign(x, {state:"failed", lost:lost}); });
       if (!lost) no = {pool:o.pool, why:liveErr(res.error)};   // without an answer the line at the message says that it goes out by itself
-    } else { o.state = "sent"; sent++; late = late || o.quiet && !(state.view === "board" && state.boardPool === o.pool); }
-    keepUnsent(); renderChat();
+    } else { o.state = "sent"; sent++; late = late || o.quiet && !(state.view === "board" && state.boardPool === o.pool); if (o.say && !o.quiet) toast(o.say); }
+    keepUnsent(); showOut();
   }
   CHAT.busy = false;
   if (late) toast("You’re back online, and your message to the pool has gone out.");
@@ -171,11 +171,11 @@ async function lookAgain(){ await liveRefresh(); if (!LIVE.fails) await liveRefr
    lost; it's then taken off the list (stillOut) and doesn't go out twice. */
 async function liveSendAgain(p, quiet){
   const mine = CHAT.out.filter(o => o.pool === p.id && o.state === "failed" && (!quiet || o.lost));
-  mine.forEach(o => { o.state = "again"; }); renderChat();
+  mine.forEach(o => { o.state = "again"; }); showOut();
   await lookAgain();
   const q = findPool(p.id); if (q) stillOut(q);
   mine.forEach(o => { Object.assign(o, LIVE.fails ? {state:"failed", lost:true} : {state:"sending", quiet:!!quiet}); });
-  keepUnsent(); renderChat(); liveSendAll();
+  keepUnsent(); showOut(); liveSendAll();
 }
 /* After every refresh that worked (v57): what got no answer goes out by itself. Only for an hour, because after that "Cab’s here"
    may not be true any more; then it's the student's tap that counts, as with a message the server refused. */

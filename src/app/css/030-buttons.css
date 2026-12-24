@@ -17,7 +17,7 @@
 .btn-ig:hover{filter:brightness(1.06)}
 .btn-sm{height:36px;font-size:.9rem;padding:0 14px;border-radius:10px}
 .btn-block{width:100%}
-.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none}
 .cta-row{display:flex;gap:10px;flex-wrap:wrap}
 .link-btn{background:none;border:0;color:var(--brand-ink);font-weight:550;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--brand-ink) 40%,transparent);text-underline-offset:3px}
 .link-btn:hover{text-decoration-color:currentColor}

@@ -1134,7 +1134,7 @@
     const above = () => { const t = all(".toast").pop().getBoundingClientRect(); return t.height > 30 && t.top > 0 && t.bottom <= y(".quick").top; };
     all("[data-demo]").forEach(e => { e.hidden = true; }); await h.still(); R.alone = fits(); const room = y(".chat-panel").height;
     one("#docNote").hidden = false; await h.still(); R.withNewTerms = fits() && y(".chat-panel").height < room;
-    one("#netNote").hidden = false; one("#netNote p").textContent = "Connection lost. This is the last board we loaded; we’ll keep trying."; await h.still(); R.withBoth = fits();
+    one("#netNote").hidden = false; one("#netNote p").textContent = "No connection. You see what your phone saved yesterday at 11:58 pm."; await h.still(); R.withBoth = fits();
     one("#docNote").hidden = one("#netNote").hidden = true; await h.still(); R.roomComesBack = y(".chat-panel").height === room;
     T.toast("You joined the pool. Say hi to your co-riders."); await h.still(); R.toastAbove = above();
     T.go("explore"); await h.still(); T.toast("Elsewhere it’s at the bottom."); await h.still();
@@ -1533,6 +1533,112 @@
     signIn(T); T.go("profile"); await h.wait(80); const names = all("#pfTab .toggle-card").filter(onScreen).map(c => c.querySelector("b").textContent), i = names.indexOf("Messages in my pools"), box = () => one("#prChats");
     R.itsPlace = names[i - 1] === "Phone notifications" && names[i + 1] === "Email me when someone joins my pool"; R.onAtFirst = box().checked && T.me.chats === true; box().click(); R.off = T.me.chats === false && /Your phone stays quiet about messages/.test(toasts()); T.redraw(); R.staysOff = !box().checked;
     box().click(); R.onAgain = T.me.chats === true && /Your phone tells you when a co-rider writes/.test(toasts()); R.asTheEmailsCallIt = names.includes("Email me a reminder before my trips, and when one is cancelled or moved"); one("#pushTest").click(); R.testInTheDemo = /This is the demo/.test(toasts());
+  };
+  /* ---------- ride day (v59) ---------- */
+  const HERE = "I’m at the pickup point 📍", LATE = "Running 5 min late ⏳", CAB = "Cab’s here 🚕";
+  /* Dev's pool with Riya, Rohan and the student, leaving in so many minutes. said: [who, what, how many minutes ago] */
+  const rideSoon = (T, mins, said) => { const p = devs(T, "u3", new Date(Date.now() + mins * 60000 - 5000)); p.members = ["u3", "u2", "u13", "me"];
+    p.messages = (said || []).map(s => ({type:"msg", from:s[0], text:s[1], at:new Date(Date.now() - s[2] * 60000)})); return p; };
+  const crewWords = root => all(root + " .crew-now li").map(li => li.querySelector("b").textContent + ": " + li.querySelector("small").textContent).join(", ");
+  /* The demo's co-riders answer after 3 seconds and type for 1.4: here one after another, when the check says so. */
+  const heldTimers = () => { const held = [], real = window.setTimeout; window.setTimeout = (f, t, ...a) => t === 3000 || t === 1400 ? held.push(f) : real(f, t, ...a); return () => { const f = held.shift(); if (f) f(); return !!f; }; };
+  /* From an hour before, Home's ticket says who's at the pickup: what people said in the chat, the newest thing counts. */
+  S.rideDay = async (T, R, h) => {
+    const next = heldTimers(); signIn(T); const ticket = () => one("#homeSide .next-ride"), act = n => ticket().querySelector('[data-act="' + n + '"]'), crew = () => crewWords("#homeSide"), mine = p => p.messages.filter(m => m.from === "me").map(m => m.text).join("|");
+    const see = async (mins, said, more) => { const p = rideSoon(T, mins, said); if (more) more(p); T.go("explore"); T.redraw(); await h.wait(20); return p; };
+    let p = await see(25, [["u3", HERE, 9], ["u2", LATE, 3]]); R.whoIsThere = crew() === "Dev: At the pickup, Riya: 5 min late, Rohan: No word yet, You: Not there yet"; R.howLong = /^Your next rideLeaves in 25 min/.test(ticket().textContent);
+    R.dots = all("#homeSide .cn-face").map(f => f.className.split(" ")[1]).join() === "here,late,none,none"; R.numbersStay = !!act("contacts") && !!ticket().querySelector('[data-board="' + p.id + '"]');
+    const is = t => (T.saysWhere(t) || {}).is || "", min = t => (T.saysWhere(t) || {}).min;
+    R.typedByHand = ["I'm here", "here!", "i am at the pickup", "Im at the pick up point."].every(t => is(t) === "here") && ["The cab is here", "cab has arrived"].every(t => is(t) === "cab") && min("Sorry, running 10 minutes late") === 10 && min("5 mins late") === 5 && min("running late") === 0;
+    R.onlyAsAFact = ["I’m at the pickup point in 5 min", "Cab’s here?", "I’m here?", "Who’s here", "not here yet", "Is the cab here", "Don’t be late", "late", "Reached home"].every(t => !is(t));
+    await see(25, [["u2", LATE, 9], ["u2", HERE, 2], ["u13", HERE, 9], ["u13", "Running 10 min late ⏳", 1]]); R.newestCounts = /Riya: At the pickup, Rohan: 10 min late/.test(crew());
+    await see(62); R.notEarlier = !crew() && !!ticket().querySelector(".nr-foot"); await see(59); R.fromAnHourBefore = !!crew(); await see(25, [["u3", HERE, 130]]); R.notOldWords = /Dev: No word yet/.test(crew()); await see(25, [], q => { q.members = ["me"]; q.host = "me"; }); R.notAlone = !crew();
+    /* one tap says it, and the second half of a double tap doesn't say more */
+    p = await see(25, [["u3", HERE, 9]]); act("imHere").click(); if (act("cabHere")) act("cabHere").click(); await h.wait(30); R.oneTap = mine(p) === HERE && /You: At the pickup/.test(crew()) && /Your co-riders know that you’re here\./.test(toasts()); R.thenTheCab = !act("imHere") && !!act("cabHere");
+    next(); next(); await h.wait(20); R.demoRiaArrives = /Riya: At the pickup, Rohan: No word yet/.test(crew()); await h.wait(1250); act("cabHere").click(); await h.wait(30); R.cabToo = mine(p) === HERE + "|" + CAB && ticket().querySelector(".nr-tag").textContent === "Cab’s here" && !act("cabHere") && !act("imHere") && !!act("contacts");
+    p = await see(25, [["u2", CAB, 1]]); R.cabIsWaiting = /Riya says the cab is here\./.test(ticket().textContent) && !!act("imHere") && /Riya: At the pickup/.test(crew());
+    /* how late, before it's said */
+    p = await see(25); act("imLate").click(); await h.wait(20); R.asksHowLate = one("#dlg").open && all("#dlgBody [data-late]").map(b => b.textContent).join() === "5 min,10 min,15 min,20 min" && !mine(p); one('#dlgBody [data-late="10"]').click(); await h.wait(30); R.saysHowLate = mine(p) === "Running 10 min late ⏳" && /You: 10 min late/.test(crew()) && !!act("imHere") && !one("#dlg").open;
+    act("imLate").click(); await h.wait(20); one("#lateChat").click(); R.orInWords = await h.until(() => T.state.view === "board" && document.activeElement === one("#chatInput"));
+    await see(-12, [["u2", LATE, 20]]); R.notForever = /Riya: Running late/.test(crew());
+    /* a question about a new time comes first; what was said for quite another time doesn't count */
+    p = await see(25, [["u3", HERE, 9]]); T.moveHere(p, new Date(+p.time + 600000)); T.redraw(); R.questionFirst = !crew() && ticket().querySelector("[data-board]").textContent === "Answer"; ticket().querySelector("[data-board]").click(); await h.wait(60); one('#chatLog [data-act="timeOk"]').click(); T.go("explore"); await h.wait(20); R.aLittleLater = /Dev: At the pickup/.test(crew());
+    await see(50, [["u3", HERE, 9]], q => { q.moves = [{at:new Date(Date.now() - 300000), was:new Date(+q.time - 45 * 60000)}]; }); R.muchLater = /Dev: No word yet/.test(crew());
+    /* it's over once somebody has arrived, or 20 minutes after the cab came or everyone was there */
+    const over = async (mins, said) => { await see(mins, said); return !crew() && /Planned for/.test(ticket().textContent); }, everyone = n => ["u3", "u2", "u13", "me"].map(m => [m, HERE, n]);
+    R.lateIsStillOn = !(await over(-15, [["u3", HERE, 30]])); R.overWhenReached = await over(-15, [["u3", "Reached, thanks all 🙌", 1]]); R.overAfterTheCab = await over(-15, [["u3", CAB, 22]]) && !(await over(-15, [["u3", CAB, 10]])); R.overOnceAllLeft = await over(-22, everyone(40)) && !(await over(-15, everyone(40)));
+  };
+  /* The same stands on top of the chat, and what somebody is typing or reading stays as it is. */
+  S.rideDayChat = async (T, R, h) => {
+    signIn(T); const p = rideSoon(T, 61, [["u3", HERE, 9]]), bar = () => one("#crewBar .crew-bar"), quick = () => all(".quick .chip").map(b => b.textContent), says = (m, t) => { p.messages.push({type:"msg", from:m, text:t, at:new Date()}); T.redraw(); }, title = () => bar().querySelector(".cb-words").textContent;
+    for (let i = 0; i < 12; i++) p.messages.unshift({type:"msg", from:"u13", text:"An older message, number " + i, at:new Date(Date.now() - (60 + i) * 60000)}); T.go("board"); await h.wait(60); const box = one("#chatInput"), log = one("#chatLog"), end = () => log.scrollHeight - log.scrollTop - log.clientHeight < 3;
+    R.notYet = !bar() && quick()[0] === "I’ll book the cab 🙋"; box.focus(); type("#chatInput", "Which gate"); p.time = new Date(Date.now() + 25 * 60000 - 5000); p.okAt.me = p.time; T.redraw(); await h.wait(60); await h.still();
+    R.comesUp = title() === "1 of 4 is at the pickupLeaves in 25 min" && crewWords("#crewBar") === "Dev: At the pickup, Riya: No word yet, Rohan: No word yet, You: Not there yet" && bar().open; R.repliesFirst = quick().slice(0, 3).join() === [HERE, CAB, LATE].join() && quick().length === 6; R.typingStays = one("#chatInput") === box && box.value === "Which gate" && document.activeElement === box; R.newestInSight = end();
+    says("u2", HERE); await h.still(); R.counts = title() === "2 of 4 are at the pickupLeaves in 25 min" && box.value === "Which gate" && end(); bar().querySelector("summary").click(); await h.wait(60); await h.still(); R.closes = !bar().open && end(); says("u13", LATE); R.staysClosed = !bar().open; bar().querySelector("summary").click(); await h.wait(60); T.redraw(); await h.still(); R.opensAgain = bar().open && end();
+    // the room changes without a new message, as when the font arrives late: the newest one stays in sight, and whoever reads older ones stays there
+    const room = async px => { one("#crewBar").style.paddingBottom = px; await h.wait(60); await h.still(); }; await room("40px"); R.lessRoom = end(); await room(""); R.andMore = end(); log.scrollTop = 0; await h.wait(60); await room("40px"); await room(""); R.readsOlderOnes = log.scrollTop === 0; log.scrollTop = log.scrollHeight; await h.wait(60);
+    all(".quick .chip")[0].click(); await h.wait(30); R.mine = /^3 of 4/.test(title()); says("u13", HERE); R.everyone = /^All 4 are at the pickup/.test(title()); says("u13", CAB); R.cab = /Cab’s here$/.test(title()); p.members = ["u3", "me"]; T.redraw(); R.two = /^You’re both at the pickup/.test(title());
+    says("u3", "Reached, thanks all 🙌"); R.notBeforeItLeft = !!bar(); p.time = new Date(Date.now() - 60000); p.okAt.me = p.time; says("u3", "Reached, thanks all 🙌"); R.goes = !bar() && quick()[0] === "I’ll book the cab 🙋";
+  };
+  /* On small phones "I'm here" is on the first screen, also with six in the cab, and on top of the chat it takes one line. */
+  S.rideDayNarrow = async (T, R, h) => {
+    await h.font(); signIn(T); all(".demo-note").forEach(n => { n.style.display = "none"; }); const p = rideSoon(T, 25, [["u3", HERE, 9], ["u2", LATE, 3]]), size = e => e.getBoundingClientRect(), wide = () => document.documentElement.scrollWidth <= innerWidth, cut = root => all(root + " .btn, " + root + " .crew-now b, " + root + " .crew-now small").some(e => e.scrollWidth > e.clientWidth + 1);
+    for (const n of [4, 6]){
+      if (n === 6) Object.assign(p, {cab:"suv", members:["u3", "u2", "u13", "u7", "u4", "me"]}); T.go("explore"); T.redraw(); scrollTo(0, 0); await h.still();
+      const here = size(one('#homeSide [data-act="imHere"]')), bar = size(one("#tabNav")); R["inSight" + n] = here.top > 0 && here.bottom <= bar.top; if (!R["inSight" + n]) R["places" + n] = [here.top, here.bottom, bar.top].map(Math.round).join(); R["fits" + n] = wide() && !cut("#homeSide"); R["easyToTap" + n] = all("#homeSide .btn").every(b => size(b).height >= 40);
+      T.go("board"); await h.wait(60); await h.still(); const strip = one(".crew-bar"); R["closed" + n] = !strip.open; R["oneLine" + n] = size(strip).height <= 58; R["room" + n] = one("#chatLog").clientHeight >= 90; if (!R["room" + n] || !R["oneLine" + n]) R["heights" + n] = [size(strip).height, one("#chatLog").clientHeight].map(Math.round).join();
+      strip.querySelector("summary").click(); await h.wait(60); await h.still(); R["opens" + n] = one(".crew-bar").open && wide() && !cut("#crewBar") && onScreen(one("#chatInput")); one(".crew-bar summary").click(); await h.wait(60);
+    }
+  };
+  /* The same phones without signal: the band, the saved ticket with its numbers and the chat all fit, and the chat loses no room to the band. */
+  S.noSignalNarrow = async (T, R, h) => {
+    await h.font(); signIn(T); all("[data-demo]").forEach(n => { n.style.display = "none"; }); const p = rideSoon(T, 25, [["u3", HERE, 9]]), size = e => e.getBoundingClientRect(), wide = () => document.documentElement.scrollWidth <= innerWidth; T.me.contact = T.me.contact || {}; T.me.contact.phone = true;
+    T.go("board"); await h.wait(60); await h.still(); const before = one("#chatLog").clientHeight; T.go("explore"); one("#demoSignal").click(); scrollTo(0, 0); await h.wait(60); await h.still();
+    const band = size(one("#netNote")); R.band = band.top >= size(one("header")).bottom - 1 && band.height < 86 && wide(); if (!R.band) R.bandIs = [band.top, size(one("header")).bottom, band.height, document.documentElement.scrollWidth, innerWidth].map(Math.round).join(); R.ticket = /Saved on this phone|Saved on this computer/.test(one("#homeSide").textContent) && all("#homeSide .btn, #homeSide .nr-call > span, #homeSide .nr-meet span").every(e => e.scrollWidth <= e.clientWidth + 1);
+    R.easyToTap = all("#homeSide .btn, #homeSide a.btn").every(b => size(b).height >= 40); T.go("board"); await h.wait(60); await h.still(); const now = one("#chatLog").clientHeight;
+    R.oneLine = onScreen(one("#netNote")) && size(one("#netNote")).height <= 46 && /^No connection\. Saved at/.test(one("#netNote").textContent.trim()); R.noStrip = !one(".crew-bar"); R.sameRoom = now >= before; R.aboveTheBar = size(one("#composer")).bottom <= size(one("#tabNav")).top && wide(); if (!R.sameRoom || !R.aboveTheBar) R.heights = [before, now, size(one("#composer")).bottom, size(one("#tabNav")).top].map(Math.round).join();
+  };
+  /* On a laptop the ticket stands beside the search as always, and the chat has the faces open. */
+  S.rideDayLaptop = async (T, R, h) => {
+    await h.font(); signIn(T); const p = rideSoon(T, 25, [["u3", HERE, 9], ["u2", LATE, 3]]), size = e => e.getBoundingClientRect(); T.go("explore"); T.redraw(); await h.still();
+    R.besideTheSearch = size(one("#homeSide")).left > size(one(".home-main")).right - 1; R.fits = all("#homeSide .btn, #homeSide .crew-now b, #homeSide .crew-now small").every(e => e.scrollWidth <= e.clientWidth + 1); T.go("board"); await h.wait(60); await h.still(); R.facesOpen = one(".crew-bar").open && all(".crew-bar .crew-now li").every(onScreen); R.room = one("#chatLog").clientHeight >= 150;
+    one("#demoSignal").click(); await h.wait(60); await h.still(); R.saysSo = /You see what your computer saved at|You see what your phone saved at/.test(one("#netNote").textContent) && onScreen(one("#chatInput"));
+  };
+  /* The demo can be seen without signal: the link in its line switches the signal off and on again. */
+  S.demoNoSignal = async (T, R, h) => {
+    const next = heldTimers(); signIn(T); T.go("explore"); await h.wait(60); const link = one("#demoSignal"), p = T.findPool("p15"), away = p.time - Date.now(), band = () => one("#netNote").hidden ? "" : one("#netNote").textContent.trim(), mine = () => p.messages.filter(m => m.from === "me").map(m => m.text).join("|");
+    R.leavesWithinTheHour = away > 20*60000 && away < 60*60000; R.isTheFirst = !!one("#exploreGrid .pcard").querySelector('[data-id="p15"]'); one('#exploreGrid [data-act="join"]').click(); await h.wait(60); if (!one("#joinShare").checked) one("#joinShare").click(); one("#confirmJoin").click(); await h.wait(80); T.closeArisPop(); await h.wait(60);
+    T.go("explore"); await h.wait(60); R.rideDay = all("#homeSide .crew-now li").length === p.members.length && link.textContent === "See it without signal"; T.state.typing = {pool:"p15", from:"u2"}; link.click(); await h.wait(60);
+    R.saysSo = /^No connection\. You see what your (phone|computer) saved at \d/.test(band()) && link.textContent === "Switch the signal back on"; R.savedTicket = /Saved on this (phone|computer)/.test(one("#homeSide").textContent) && all("#homeSide .nr-call .btn").length >= 1; one("#homeSide .nr-call .btn").click(); R.callsNobody = /This is the demo\. On travelsaathi\.site this calls \w+\./.test(toasts());
+    one('#homeSide [data-act="imHere"]').click(); await h.wait(60); R.waits = !mine() && /goes out by itself once you’re online/.test(one("#homeSide").textContent); one("#homeSide [data-board]").click(); await h.wait(60); while (next()) await h.wait(0); R.nobodyTypes = !one("#chatLog .typing") && /Goes out once you’re online/.test(one("#chatLog").textContent);
+    link.click(); await h.wait(80); R.back = !band() && mine() === HERE && /back online, and your message to the pool has gone out/.test(toasts()) && link.textContent === "See it without signal"; T.go("explore"); await h.wait(60); R.countsNow = /You: At the pickup/.test(crewWords("#homeSide")) && !/Saved on this/.test(one("#homeSide").textContent);
+  };
+  /* The faces, the strip, the band, the saved ticket and the box "How late" can be read in both looks, by day and in the dark. */
+  S.readableRideDay = async (T, R, h) => {
+    for (const who of ["man", "woman"]) for (const theme of ["light", "dark"]){
+      signIn(T, who); document.documentElement.setAttribute("data-theme", theme); T.me.contact = T.me.contact || {}; T.me.contact.phone = true; T.go("explore"); await h.wait(100); await h.still();   // colours fade over: measure after
+      const found = [], see = async where => { await h.wait(60); await h.still(); window.__readable(document.body).forEach(x => found.push(where + ": " + x)); }, link = one("#demoSignal");
+      const p = rideSoon(T, 25, [["u3", HERE, 9], ["u2", LATE, 3]]); T.redraw(); await see("ticket"); one('#homeSide [data-act="imLate"]').click(); await see("how late"); T.closeDialog();
+      T.go("board"); await see("strip"); one(".crew-bar summary").click(); await see("strip, the other way"); one(".crew-bar summary").click(); link.click(); await see("chat without signal"); T.go("explore"); await see("home without signal"); one('#homeSide [data-act="imHere"]').click(); await see("it waits");
+      T.go("find"); await see("search without signal"); T.go("rides"); await see("rides without signal"); link.click(); p.messages.push({type:"msg", from:"u3", text:CAB, at:new Date()}); T.go("explore"); await see("the cab is there"); T.go("board"); await see("the cab is there, chat");
+      R[who + theme] = !found.length; if (found.length) R[who + theme + "Faint"] = found.slice(0, 6).join(" | ");
+    }
+    document.documentElement.removeAttribute("data-theme");
+  };
+  /* The worker's other job, the app's page: it comes fresh from the server, and the kept copy only when that fails, breaks or takes too long. */
+  S.workerPage = async (T, R, h) => {
+    const does = {}, site = "https://travelsaathi.site", timers = []; let copy = null, puts = 0, preload = 0, asked = 0, answer = null, routes = null;
+    const html = (words, etag, status) => new Response(words, {status:status || 200, headers:etag ? {etag:etag} : {}}), dead = () => Promise.reject(new TypeError("Failed to fetch"));
+    new Function("self", "setTimeout", window.__WORKER)({addEventListener(e, f){ does[e] = f; }, skipWaiting(){}, location:{origin:site}, clients:{claim:() => Promise.resolve()}, registration:{navigationPreload:{enable(){ preload++; return Promise.resolve(); }}},
+      caches:{open:() => Promise.resolve({put:async (k, r) => { copy = {key:k, words:await r.text(), etag:r.headers.get("etag")}; puts++; }, match:k => Promise.resolve(copy && copy.key === k ? html(copy.words, copy.etag) : undefined)})}, fetch(){ asked++; return answer(); }}, (f, ms) => timers.push([ms, f]));
+    const during = async (name, event) => { const all = []; does[name](Object.assign({waitUntil(p){ all.push(p); }}, event)); for (let i = 0; i < all.length; i++) await all[i]; };
+    /* what a page gets: its words, where it's sent on, or "nothing" for the browser's own page */
+    const open = (path, more) => { const all = []; let page = null; does.fetch(Object.assign({request:{mode:"navigate", url:site + path}, preloadResponse:Promise.resolve(undefined), respondWith(p){ page = p; }, waitUntil(p){ all.push(p); }}, more)); return {page:page && page.then(async r => r.headers.get("location") ? "to /" + r.headers.get("location").split("/").pop() : r.status + " " + await r.text(), () => "nothing"), settled:async () => { for (let i = 0; i < all.length; i++) await all[i]; }}; };
+    answer = dead; R.noCopyNoPage = await open("/app.html").page === "nothing" && await open("/").page === "nothing"; answer = () => Promise.resolve(html("one", "a")); await during("install", {addRoutes(r){ routes = r; return Promise.resolve(); }}); await during("activate"); R.keepsItAtOnce = copy.key === "/app.html" && copy.words === "one" && preload === 1; R.restSkipsTheWorker = routes.map(r => r.condition.requestMode).sort().join() === "cors,no-cors,same-origin" && routes.every(r => r.source === "network");
+    R.onlyPages = open("/preview.png", {request:{mode:"no-cors", url:site + "/preview.png"}}).page === null; let o = open("/app.html"); R.sameStays = await o.page === "200 one" && (await o.settled(), puts === 1); answer = () => Promise.resolve(html("two", "b")); o = open("/app.html?utm_source=x"); R.newerAtOnce = await o.page === "200 two"; await o.settled(); R.andKept = copy.words === "two" && puts === 2;
+    asked = 0; o = open("/app.html", {preloadResponse:Promise.resolve(html("three", "c"))}); R.askedOnce = await o.page === "200 three" && !asked; await o.settled(); answer = dead; R.withoutSignal = await open("/app.html").page === "200 three" && await open("/app.html", {preloadResponse:dead()}).page === "200 three"; R.addressesLeadThere = await open("/").page === "to /app.html" && await open("/app").page === "to /app.html" && await open("/index.html").page === "to /app.html" && await open("/robots.txt").page === "nothing";
+    answer = () => Promise.resolve(html("sorry", "", 503)); o = open("/app.html"); R.faultOfTheServer = await o.page === "200 three"; await o.settled(); answer = () => Promise.resolve(html("gone", "", 404)); o = open("/app.html"); R.notFoundIsSaid = await o.page === "404 gone"; await o.settled(); const elsewhere = () => Object.assign(Object.defineProperty(html("elsewhere", "z"), "redirected", {value:true}), {clone:elsewhere}); answer = () => Promise.resolve(elsewhere()); o = open("/app.html"); await o.page; await o.settled(); R.onlyTheRealPage = copy.words === "three";
+    let come; timers.length = 0; answer = () => new Promise(r => { come = r; }); o = open("/app.html"); let got = null; o.page.then(x => { got = x; }); await h.wait(60); R.waitsALittle = got === null && timers[0][0] === 4000; timers[0][1](); await h.wait(30); R.thenTheCopy = got === "200 three"; come(html("four", "d")); await o.settled(); R.lateButKept = copy.words === "four";
   };
   /* The service worker (site/sw.js) on a pretend phone: what rings, what doesn't, and where a tap leads. */
   S.worker = async (T, R, h) => {

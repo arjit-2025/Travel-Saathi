@@ -61,6 +61,8 @@
     members_count:1, from_name:"Bidholi campus", from_lat:30.42, from_lng:77.97, to_name:"ISBT Dehradun", to_lat:30.29, to_lng:78}, more);
   const theirs = (n, h, more) => row(n, h, Object.assign({host_id:AMAN, host:{name:"Aman K."}, note:"", trip_code:"", cancelled:false, from_address:"UPES", to_address:"ISBT"}, more));
   const withMe = (n, h, more) => theirs(n, h, Object.assign({members_count:2, riders:[{user_id:AMAN, joined_at:iso(-9), who:{name:"Aman K."}}, {user_id:ME.id, joined_at:iso(-8), who:{name:"Riya S."}}], messages:[], chat_reads:[], fare_plans:null}, more));
+  /* What the page remembers of the next ride for its opening: when it's over, and when it leaves. */
+  const rideAt = (h, from) => { const t = +(from || Date.now()) + h * 3600000; return (t + 2 * 3600000) + " " + t; };
   const single = q => (q.detail || []).some(o => o[0] === "maybeSingle");
   /* The database, from the student's side: the pools still to come, and the ones the student is in. */
   const student = (net, board, mine, gender) => {
@@ -119,7 +121,7 @@
     async run(T, R, h, net){
       window.__same = true;
       R.board = await h.until(() => cards() === 2);
-      R.saysSo = await h.until(() => /Connection lost/.test(note())) && cards() === 2 && !booting();
+      R.saysSo = await h.until(() => /^No connection\. You see how it was at \d/.test(note())) && cards() === 2 && !booting();
       net.library[0] = "/lib/here.js";
       R.backByItself = await h.until(() => T.LIVE.mode === "live", 9000) && !note() && /Back online/.test(text("#toasts")) && window.__same === true;
     }
@@ -278,7 +280,7 @@
     async run(T, R, h, net){
       await h.until(() => !!$("#homeSide .next-ride") && !booting()); await h.wait(300);
       net.dead = true; await T.liveRefresh(); R.oneHiccupIsQuiet = !note();
-      await T.liveRefresh(); R.saysSo = /Connection lost/.test(note()) && !!$("#homeSide .next-ride") && cards() === 1;
+      await T.liveRefresh(); R.saysSo = /^No connection\. You see what your (phone|computer) saved at \d/.test(note()) && !!$("#homeSide .next-ride") && cards() === 1;
       net.dead = false; await T.liveRefresh(); R.back = !note() && /Back online/.test(text("#toasts"));
     }
   };
@@ -452,11 +454,15 @@
       const theirNumber = [{user_id:AMAN, name:"Aman K.", phone:"+91 90000 00001", shares:true}], here = () => /90000 00001/.test(body());
       const mine = q => single(q) ? {share_phone:true} : [withMe(1, 5), withMe(2, -3)].map(x => ({pools:x}));
       net.on("pool_members", mine); T.openContacts(p); R.contactsAtOnce = waits("#dlgBody");
+      net.on("pool_contacts", LOST); R.saysWhatFailed = await h.until(() => /Can’t reach the server/.test(body())) && !$("#shareToggle");
+      net.off("pool_contacts"); $("#ctAgain").click(); R.triesAgain = waits("#dlgBody");
       net.on("pool_contacts", theirNumber); R.numbersFollow = await h.until(here) && $("#shareToggle").checked && !ghosts("#dlgBody");
       net.off("pool_contacts"); T.closeDialog(); T.openContacts(p); T.closeDialog(); net.on("pool_contacts", theirNumber); await h.wait(100); R.staysClosed = !$("#dlg").open;
-      net.on("pool_contacts", LOST); T.openContacts(p); R.saysWhatFailed = await h.until(() => /Can’t reach the server/.test(body()));
-      net.off("pool_contacts"); $("#ctAgain").click(); R.triesAgain = waits("#dlgBody"); net.on("pool_contacts", theirNumber); R.thenThere = await h.until(here);
-      net.on("pool_members", q => single(q) ? LOST() : mine(q)); T.openContacts(p); R.ownSwitchUnknown = await h.until(() => /Can’t reach the server/.test(body())) && !$("#shareToggle"); T.closeDialog(); net.on("pool_members", mine);
+      // numbers that were here once are kept: no answer, and the box shows those, says so and can be asked again (v59)
+      const kept = () => /No connection\. These are the numbers your (phone|computer) saved at/.test(body()) && here() && !$("#shareToggle") && !!$("#ctAgain");
+      net.on("pool_contacts", LOST); T.openContacts(p); R.showsTheSaved = await h.until(kept);
+      net.on("pool_contacts", theirNumber); $("#ctAgain").click(); R.thenThere = await h.until(() => here() && !!$("#shareToggle") && !/No connection/.test(body()));
+      net.on("pool_members", q => single(q) ? LOST() : mine(q)); T.openContacts(p); R.ownSwitchUnknown = await h.until(kept); T.closeDialog(); net.on("pool_members", mine);
 
       T.state.find.from = {name:"Bidholi campus", lat:30.42, lng:77.97}; T.state.find.to = {name:"ISBT Dehradun", lat:30.29, lng:78};
       T.openNotify(); R.formAtOnce = !!$("#nSet") && $("#nTo").value === "ISBT Dehradun" && waits("#nList");
@@ -531,11 +537,11 @@
   };
   /* On a phone the page leaves room for your next ride from the first moment, but only on a device that knows there is one. */
   L.openLeavesRoom = {
-    before(net){ signedIn(net); localStorage.setItem("ts-ride", String(Date.now() + 5 * 3600000)); },
+    before(net){ signedIn(net); localStorage.setItem("ts-ride", rideAt(3)); },
     async run(T, R, h, net){
       const side = $("#homeSide"); await h.wait(100); R.roomForTheRide = side.offsetHeight > 100 && ghosts("#homeSide") > 0;
       student(net, [withMe(1, 5)], [withMe(1, 5)]); R.rideThere = await h.until(() => !!$("#homeSide .next-ride")) && side.offsetHeight > 100;
-      R.remembered = Math.abs(+localStorage.getItem("ts-ride") - T.findPool(id(1)).time - 2 * 3600000) < 2;   // until it's over
+      R.remembered = localStorage.getItem("ts-ride") === rideAt(0, T.findPool(id(1)).time);   // until it's over, and when it leaves
       student(net, [theirs(2, 9)], []); await T.liveRefresh(); await h.wait(50);
       R.forgetsIt = localStorage.getItem("ts-ride") === null && side.offsetHeight === 0 && !!$("#homeEnd .start-promo");
       student(net, [withMe(1, 5)], [withMe(1, 5)]); await T.liveRefresh(); net.on("signOut", {}); const kept = !!localStorage.getItem("ts-ride"); visitors(net, [row(2, 9)]); await T.liveSignOut(); await h.wait(50);
@@ -543,7 +549,7 @@
     }
   };
   L.openNoRoom = {
-    before(net){ signedIn(net); localStorage.setItem("ts-ride", String(Date.now() - 3600000)); },   // that ride is over
+    before(net){ signedIn(net); localStorage.setItem("ts-ride", rideAt(-3)); },   // that ride is over
     async run(T, R, h, net){ await h.wait(100); R.poolsFirst = $("#homeSide").offsetHeight === 0 && ghosts("#exploreGrid") >= 3 && $("#exploreGrid").getBoundingClientRect().top < innerHeight - 200; }
   };
   /* The policy says the app tells you when it changes: one line on top, until it's tapped, for a student who hasn't seen the newest
@@ -552,11 +558,13 @@
     before(net){ signedIn(net); localStorage.setItem("ts-docs", "an older one"); student(net, [withMe(1, 5)], [withMe(1, 5)]); },
     async run(T, R, h, net){
       const note = $("#docNote"); await h.until(() => !!$("#homeSide .next-ride"));
-      R.saysSo = !note.hidden && /have changed/.test(note.textContent); T.redraw(); R.untilTapped = !note.hidden;
+      R.saysSo = !note.hidden && /^Our privacy policy and terms have changed\. Each says at the top what’s new\./.test(note.textContent); T.redraw(); R.untilTapped = !note.hidden;
       note.querySelector('a[href="#privacy"]').click(); await h.wait(150);
       const news = v => (text('[data-view="' + v + '"] .updated').match(/What’s new: (.+)/) || ["", ""])[1];
       R.leadsThere = T.state.view === "privacy" && news("privacy").length > 40; T.redraw(); R.onlyOnce = note.hidden;
       T.go("terms"); await h.wait(150); R.termsSayItToo = news("terms").length > 40;
+      const seen = localStorage.getItem("ts-docs").split(" / "), says = parts => { localStorage.setItem("ts-docs", parts.join(" / ")); T.redraw(); return note.hidden ? "" : note.querySelector("p").textContent; };
+      R.onlyTheOne = says([seen[0], seen[1], "older words", seen[3]]) === "Our privacy policy has changed. It says at the top what’s new." && says(["20 December 2026"].concat(seen.slice(1))) === "Our privacy policy has changed. It says at the top what’s new." && says([seen[0], seen[1], seen[2], "older words"]) === "Our terms have changed. They say at the top what’s new." && says(seen) === "";
       localStorage.setItem("ts-docs", "an older one"); T.redraw(); R.backForTheNextOne = !note.hidden;
       net.on("signOut", {}); visitors(net, [row(2, 9)]); await T.liveSignOut(); await h.wait(50); R.notForVisitors = note.hidden;
       // a new student agrees to the newest texts while signing up: nothing to tell them
@@ -577,7 +585,7 @@
     async run(T, R, h, net){
       await h.until(() => !!$("#homeSide .next-ride") && !booting()); const ticket = () => text("#homeSide .next-ride"), chat = n => !!$('#homeSide [data-board="' + id(n) + '"]');
       R.stillYourRide = /Planned for 12 min ago/.test(ticket()) && text("#homeSide .nr-tag") === "Now" && chat(1); R.noClaimAboutTheCab = !/left 12|on the way/i.test(text("main"));
-      R.roomIsKept = Math.abs(+localStorage.getItem("ts-ride") - T.findPool(id(1)).time - 2 * 3600000) < 2;
+      R.roomIsKept = localStorage.getItem("ts-ride") === rideAt(0, T.findPool(id(1)).time);
       net.on("pool_contacts", []); $('#homeSide [data-act="contacts"]').click(); R.numbersOneTapAway = $("#dlg").open; T.closeDialog();
       T.go("rides"); await h.wait(60); const first = $("#ridesList .ride");
       R.firstInMyRides = all("#ridesList .ride").length === 2 && !!first.querySelector('[data-act="board"][data-id="' + id(1) + '"]') && first.querySelector(".status").textContent === "Now";
@@ -765,14 +773,17 @@
     }
   };
   /* The phone closed the page before the message was out: it's still there, for this student only. */
-  let c3; const unsent = uid => sessionStorage.setItem("ts-unsent", JSON.stringify({uid:uid, out:[{pool:id(1), text:"Running late", at:Date.now() - 60000, after:1, ref:"cccccccc-0000-4000-8000-000000000003"}], drafts:{[id(1)]:"half a sen"}}));
+  let c3; const unsent = uid => {   // in the tab and in the browser, as the app leaves it
+    const out = [{pool:id(1), text:"Running late", at:Date.now() - 60000, after:1, ref:"cccccccc-0000-4000-8000-000000000003"}];
+    sessionStorage.setItem("ts-unsent", JSON.stringify({uid:uid, out:out, drafts:{[id(1)]:"half a sen"}})); localStorage.setItem("ts-waiting", JSON.stringify({uid:uid, out:out}));
+  };
   L.messageAfterReload = {
     before(net){ signedIn(net); c3 = talk(net); net.on("messages.insert", c3.got); unsent(ME.id); },
     async run(T, R, h, net){ R.goesOut = await h.until(() => c3.chat.filter(m => m.body === "Running late").length === 1); await openChat(T, h, 1); R.draftBack = $("#chatInput").value === "half a sen"; await T.liveRefresh(); await h.wait(60); R.once = net.count("messages.insert") === 1; }
   };
   /* Opened again without a signal: the page says that the message isn't lost. */
   L.messageKept = {
-    before(net){ signedIn(net); net.dead = true; unsent(ME.id); },
+    before(net){ signedIn(net); tokenOf(ME); net.dead = true; unsent(ME.id); },
     async run(T, R, h, net){ R.saysSo = await h.until(() => /Your message to the pool is kept and goes out by itself/.test(note()), 9000); }
   };
   L.messageOfAnother = {
@@ -1081,6 +1092,119 @@
       R.allSaidYes = await comes("agreed", "Everyone in your pool " + way + " (Thu 24 Dec, 05:15 PM) is fine with the new time.", 2) === "Everyone in your pool is fine with the new time."; R.oneSaidYes = await comes("agreed", "Dev P. in your pool " + way + " (Thu 24 Dec, 05:15 PM) is fine with the new time.", 2) === "Dev P. is fine with the new time.";
       const SOON = "Your pool to ISBT Dehradun leaves at 4:30 pm from Bidholi campus, with Riya, Dev and Noor."; R.reminder = await comes("reminder", SOON, 1) === "Your pool to ISBT Dehradun leaves at 4:30 pm."; T.go("explore"); await h.still(); R.notOverItsTicket = await comes("reminder", SOON, 1) === "";
       T.state.boardPool = id(1); T.go("board"); await h.still(); R.notOverTheQuestion = await comes("moved", NEW, 1) === "" && !!$("#chatLog .moved"); R.clock = !!$("#bellBtn") && T.state.notifs.length === list.length;
+    }
+  };
+
+  /* ---------- without signal (v59) ---------- */
+  /* The phone knows that it has no internet, and nothing gets through. */
+  const noSignal = (net, off) => { net.dead = off; Object.defineProperty(navigator, "onLine", {value:!off, configurable:true}); if (window.__ts) window.dispatchEvent(new Event(off ? "offline" : "online")); };
+  const tokenOf = who => localStorage.setItem("sb-test-auth-token", JSON.stringify({user:who})), inBrowser = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return "damaged"; } };
+  const wrote = (n, who, words, h) => ({id:n, user_id:who, body:words, created_at:iso(h)}), PHONE = "+91 98765 43210";
+  /* My ride with Aman as the phone kept it an hour ago (keepRide, 425; the check savedKeeps compares the two), and the two pools on that board. */
+  const rideKept = (h, more, top) => { const mine = withMe(1, h, Object.assign({from_address:"UPES Bidholi, main gate", note:"White Dzire, I have the front seat", messages:[wrote(11, AMAN, "I’m at the shop by the gate", -2)]}, more));
+    return Object.assign({v:1, uid:ME.id, at:Date.now() - 3600000, me:{name:"Riya S.", campus:"bidholi", gender:"other", phone:"+91 90000 00000", emergency:{name:"Meera", phone:"+91 90000 00009"}}, blocked:[], got:{pools:[theirs(2, 9)], mine:[mine], names:{[AMAN]:"Aman K.", [ME.id]:"Riya S."}},
+      numbers:{[id(1)]:{at:Date.now() - 3600000, who:AMAN + ",me", sharing:true, rows:[{id:AMAN, phone:PHONE, shares:true}]}}}, top); };
+  const saves = (net, kept) => { signedIn(net); tokenOf(ME); localStorage.setItem("ts-saved", JSON.stringify(kept)); };
+  const onPage = () => Array.from(document.body.children).filter(e => e.tagName !== "SCRIPT").map(e => e.textContent + Array.from(e.querySelectorAll("input, textarea")).map(i => i.value).join(" ")).join(" ");
+  const ticket = () => text("#homeSide .next-ride"), kinds = x => x === null ? "null" : Array.isArray(x) ? "[" + (x.length ? kinds(x[0]) : "") + "]" : typeof x === "object" ? "{" + Object.keys(x).sort().map(k => k + ":" + kinds(x[k])).join() + "}" : typeof x;
+
+  /* No internet when the app opens: the ride, its chat and the numbers are there at once, and the page says from when they are. What
+     the student writes goes out once there's a connection, and then the board takes over. */
+  L.savedOpens = {
+    before(net){ noSignal(net, true); net.library = ["/lib/missing.js", "/lib/missing.js?2"]; saves(net, rideKept(5)); },
+    async run(T, R, h, net){
+      window.__same = true; R.atOnce = await h.until(() => !!$("#homeSide .next-ride"), 3000) && cards() === 1 && !booting(); const at = new Date(Date.now() - 3600000), clock = (at.getHours() % 12 || 12) + ":" + String(at.getMinutes()).padStart(2, "0");
+      R.saysFromWhen = note().indexOf("No connection. You see what your ") === 0 && note().indexOf(clock) > 0 && text("#homeAsOf").indexOf(clock) > 0 && !$("#homeAsOf").hidden;
+      R.whereToMeet = /Pickup: UPES Bidholi, main gate/.test(ticket()) && /White Dzire/.test(ticket()) && /Aman is hosting/.test(ticket()); R.callsWithoutInternet = $("#homeSide .nr-call a").getAttribute("href") === "tel:+919876543210";
+      R.nobodyCanJoin = all("#exploreGrid .btn").filter(b => /Join/.test(b.textContent)).every(b => b.getAttribute("aria-disabled") === "true" && +getComputedStyle(b).opacity < .6) && /Join/.test(text("#exploreGrid")); $('#exploreGrid [data-act="join"]').click(); R.andSaysWhy = /You can join once you’re back online/.test(text("#toasts")) && !$("#dlg").open; T.go("find"); await h.wait(50); R.searchSaysIt = text("#findSub").indexOf(clock) > 0 && !$("#findSub").hidden;
+      T.go("rides"); await h.wait(50); R.inMyRides = all("#ridesList .ride").length === 1; T.go("board"); await h.wait(50); R.theChat = /I’m at the shop by the gate/.test(text("#chatLog"));
+      $('#sbBar [data-act="contacts"]').click(); R.contacts = $("#dlg").open && text("#dlgBody").indexOf(PHONE) > 0 && /saved at/.test(text("#dlgBody")) && !$("#dlg .ghost"); T.closeDialog();
+      $('#sbBar [data-act="safety"]').click(); R.emergency = all("#dlgBody .sos-calls a").map(a => a.getAttribute("href")).join() === "tel:112,tel:181,tel:+919000000009";
+      $("#rpText").value = "He shouted at us"; $("#rpSend").click(); R.reportStays = await h.until(() => /Report not sent/.test(text("#toasts"))) && $("#dlg").open && $("#rpText").value === "He shouted at us" && !$("#rpSend").disabled; T.closeDialog();
+      typeInto("#chatInput", "On my way"); $("#composer").requestSubmit(); R.itWaits = await h.until(() => !!$("#chatLog .msg.out.later")); R.keptOnThePhone = (inBrowser("ts-waiting") || {out:[]}).out.map(o => o.text).join() === "On my way";
+      R.stillTrying = T.LIVE.mode === "stale" && !/Back online/.test(text("#toasts")); const now = rideKept(5).got.mine[0]; net.library[0] = "/lib/here.js"; student(net, [now, theirs(2, 9), theirs(3, 12)], [now]); let sent = null; net.on("messages.insert", q => { sent = q.detail.find(o => o[0] === "insert")[1][0]; now.messages.push(wrote(12, ME.id, sent.body, 0)); return null; }); net.on("pool_contacts", []); net.on("mark_read", null);
+      noSignal(net, false); R.theBoardTakesOver = await h.until(() => T.LIVE.mode === "live" && T.pools.length === 3, 9000) && !note() && window.__same; R.goesOutOnce = await h.until(() => !!sent && !T.CHAT.out.length) && net.count("messages.insert") === 1 && sent.body === "On my way" && !!sent.ref && !localStorage.getItem("ts-waiting");
+    }
+  };
+  /* The phone knows that it has no connection: the ride is there before anything was tried, also when nothing ever answers. */
+  L.savedAtOnce = {
+    before(net){ noSignal(net, true); net.library = ["/lib/never.js", "/lib/never.js?2"]; saves(net, rideKept(5)); },
+    async run(T, R, h){ R.atOnce = await h.until(() => !!$("#homeSide .next-ride"), 3000) && !booting() && /^No connection\./.test(note()) && /Aman is hosting/.test(ticket()); }
+  };
+  /* What's kept, and when it goes: the ride with its chat and numbers, nothing that could sign anybody in, no email address; the numbers
+     are asked for again when somebody joins, not every time; without a ride, and after signing out here or in another tab, nothing. */
+  L.savedKeeps = {
+    before(net){ signedIn(net); tokenOf(ME); },
+    async run(T, R, h, net){
+      const kept = () => inBrowser("ts-saved"), mine = rideKept(5).got.mine[0], contacts = [{user_id:AMAN, name:"Aman K.", phone:PHONE, shares:true}], has = (...rides) => { student(net, rides.concat(theirs(2, 9)), rides); net.on("pool_members", q => single(q) ? {share_phone:true} : rides.map(p => ({pools:p}))); };
+      net.on("pool_contacts", contacts); net.on("signOut", {}); has(mine); R.kept = await h.until(() => !!kept() && !!kept().numbers[id(1)]); const k = kept(), like = rideKept(5, {cut:false}); like.me = k.me;
+      R.asTheChecksHaveIt = kinds(k) === kinds(like) && JSON.stringify(k.numbers[id(1)].rows) === JSON.stringify(like.numbers[id(1)].rows) && k.numbers[id(1)].who === like.numbers[id(1)].who && k.got.mine[0].messages[0].body === mine.messages[0].body && Math.abs(k.at - Date.now()) < 9000 && k.me.phone === "+91 90000 00000";
+      R.nothingToSignInWith = !/token|sb-|@/.test(localStorage.getItem("ts-saved")); const asked = net.count("pool_contacts"); await T.liveRefresh(); await h.wait(700); R.numbersNotEveryTime = asked === 1 && net.count("pool_contacts") === 1;
+      const DEV = "cccccccc-0000-4000-8000-000000000003", three = Object.assign({}, mine, {members_count:3, riders:mine.riders.concat({user_id:DEV, joined_at:iso(0), who:{name:"Dev P."}})}); net.on("pool_contacts", contacts.concat({user_id:DEV, name:"Dev P.", phone:"", shares:false})); has(three); await T.liveRefresh(); R.newRiderNewNumbers = await h.until(() => (kept().numbers[id(1)] || {rows:[]}).rows.length === 2) && net.count("pool_contacts") === 2 && kept().got.names[DEV] === "Dev P.";
+      student(net, [theirs(2, 9)], []); await T.liveRefresh(); R.goesWithTheRide = await h.until(() => !kept()); has(mine); await T.liveRefresh(); await h.until(() => !!kept()); localStorage.removeItem("sb-test-auth-token"); localStorage.removeItem("ts-saved"); await T.liveRefresh(); await h.wait(700); R.notAfterAnotherTabSignedOut = !kept();
+      tokenOf(ME); await T.liveRefresh(); R.andAgain = await h.until(() => !!kept()); visitors(net, [row(2, 9)]); await T.liveSignOut(); await h.wait(700); R.goesOnSigningOut = !kept() && !localStorage.getItem("ts-waiting");
+    }
+  };
+  /* A line that doesn't answer: after five seconds the ride is there, "Still connecting", and the board follows without a word. */
+  L.savedSlow = {
+    before(net){ performance.now = () => 4600; saves(net, rideKept(5)); },
+    async run(T, R, h, net){
+      R.waitsFirst = !$("#homeSide .next-ride"); R.thenTheRide = await h.until(() => !!$("#homeSide .next-ride"), 1500) && /^Still connecting\. You see what your/.test(note()) && /Saved on this/.test(ticket());
+      const mine = [withMe(1, 5)]; net.on("pool_contacts", []); student(net, mine.concat(theirs(2, 9)), mine); R.board = await h.until(() => T.LIVE.mode === "live") && !note() && !/Saved on this/.test(ticket()) && !/Back online/.test(text("#toasts"));
+    }
+  };
+  /* The saved ride is thrown away when it's over, belongs to somebody else or can't be read. */
+  L.savedThrownAway = {
+    before(net){ noSignal(net, true); saves(net, rideKept(-2.1)); },
+    async run(T, R, h, net){
+      R.saysCantConnect = await h.until(() => /Can’t connect right now/.test(text("#exploreGrid"))) && !$("#homeSide .next-ride") && !localStorage.getItem("ts-saved") && !T.me;
+      const good = k => { localStorage.setItem("ts-saved", typeof k === "string" ? k : JSON.stringify(k)); const got = !!T.savedRide(); return got === !!localStorage.getItem("ts-saved") && got; };
+      R.goodOne = good(rideKept(5)) && good(rideKept(-1.9)); R.over = !good(rideKept(-2.1)); R.nobodyJoined = !good(rideKept(-0.1, {riders:[{user_id:ME.id, joined_at:iso(-8)}]})); R.somebodyElses = !good(rideKept(5, {}, {uid:AMAN})); R.newerApp = !good(rideKept(5, {}, {v:2})); R.damaged = !good('{"v":1,') && !good("[]") && !good('{"v":1}');
+      localStorage.removeItem("sb-test-auth-token"); R.signedOut = !good(rideKept(5));
+    }
+  };
+  /* The ride is on the page, and then it turns out that the sign-in is over: nothing of the student stays. */
+  L.savedSignInOver = {
+    before(net){ noSignal(net, true); saves(net, rideKept(5)); },
+    async run(T, R, h, net){
+      R.rideFirst = await h.until(() => /Aman is hosting/.test(ticket())); net.session = null; visitors(net, [row(2, 9)]); noSignal(net, false);
+      R.asAVisitor = await h.until(() => T.LIVE.mode === "live" && cards() === 1, 6000) && !T.me && !$("#homeSide .next-ride") && !!$("#signInTop"); R.nothingStays = !/Aman|Riya|98765/.test(onPage()) && !localStorage.getItem("ts-saved") && !T.savedNumber({id:id(1), time:new Date(Date.now() + 9e6)}, AMAN);
+    }
+  };
+  /* Signing out without a connection: nothing of the student stays on the page or in the browser, and the page doesn't claim to show an old board. */
+  L.savedSignOut = {
+    before(net){ noSignal(net, true); saves(net, rideKept(5)); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.sendMsg(T.findPool(id(1)), "Wait for me"); await h.until(() => !!localStorage.getItem("ts-waiting")); net.session = null; await T.liveSignOut(); await h.wait(60); const tries = net.count("messages.insert");
+      R.gone = !T.me && !/Aman|Riya|98765/.test(onPage()) && !["ts-saved", "ts-waiting", "ts-ride", "sb-test-auth-token"].some(k => localStorage.getItem(k)); R.cantConnect = /Can’t connect right now/.test(text("#exploreGrid")) && /^Can’t reach the Travel Saathi server/.test(note()); R.signInAgain = !!$("#signInTop");
+      visitors(net, [row(2, 9)]); noSignal(net, false); R.visitorsBoard = await h.until(() => T.LIVE.mode === "live" && cards() === 1, 6000) && !T.me && net.count("messages.insert") === tries;
+    }
+  };
+  /* "Sign out" was tapped and the app closed at once, still without a connection: the next time it opens, all of it goes. */
+  L.savedLeaving = {
+    before(net){ noSignal(net, true); saves(net, rideKept(5)); localStorage.setItem("ts-leaving", "1"); localStorage.setItem("ts-waiting", JSON.stringify({uid:ME.id, out:[{pool:id(1), text:"Two bags", at:Date.now() - 600000, after:0, ref:"r-1", no:false}]})); },
+    async run(T, R, h){
+      R.cantConnect = await h.until(() => /Can’t connect right now/.test(text("#exploreGrid"))) && !T.me; R.nothingOnThePage = !/Aman|Riya|98765|Two bags/.test(onPage()); const left = ["ts-saved", "ts-waiting", "ts-leaving", "sb-test-auth-token"].filter(k => localStorage.getItem(k)); R.nothingKept = !left.length; if (left.length) R.left = left.join();
+    }
+  };
+  /* A tapped notification without a connection opens the chat of the saved ride. A link to another pool waits, instead of saying that it's gone. */
+  L.savedLink = {
+    before(net){ noSignal(net, true); saves(net, rideKept(5)); startsAt(chatLink(1)); },
+    async run(T, R, h, net){
+      R.opensTheChat = await h.until(() => T.state.view === "board" && /I’m at the shop by the gate/.test(text("#chatLog"))) && !$("#dlg").open; location.hash = "#pool=" + id(2); await h.wait(200); R.notAnOldCard = !$("#dlg").open && T.sharedPool === id(2); location.hash = "#pool=" + id(3); await h.wait(300); R.anotherOneWaits = !$("#dlg").open && T.sharedPool === id(3);
+      const mine = [withMe(1, 5)]; net.on("pool_contacts", []); student(net, mine.concat(theirs(3, 12)), mine); noSignal(net, false); R.andOpensLater = await h.until(() => $("#dlg").open && !!$("#dlg .pcard"), 6000);
+    }
+  };
+  /* The phone loses the connection while the app is open: said after a moment, and not at all when it was only for a moment. "Try again" keeps
+     the ride on the page. What waited when the app was closed, in this tab or another one, goes out as well. */
+  L.signalLost = {
+    before(net){ signedIn(net); tokenOf(ME); const mine = [withMe(1, 0.5)]; student(net, mine.concat(theirs(2, 9)), mine); net.on("pool_contacts", []); net.on("mark_read", null); localStorage.setItem("ts-waiting", JSON.stringify({uid:ME.id, out:[{pool:id(1), text:"Two bags", at:Date.now() - 600000, after:0, ref:"r-1", no:false}, {pool:id(1), text:"Old news", at:Date.now() - 90000000, after:0, ref:"r-2", no:false}]})); },
+    async run(T, R, h, net){
+      const sent = []; await h.until(() => !!$("#homeSide .next-ride") && !booting()); const real = net.count("messages.insert"); net.on("messages.insert", q => { sent.push(q.detail.find(o => o[0] === "insert")[1][0]); return null; }); R.whatWaitedGoesOut = await h.until(() => sent.length === 1, 6000) && sent[0].body === "Two bags" && sent[0].ref === "r-1" && real <= 1; await h.until(() => !localStorage.getItem("ts-waiting")); R.andIsForgotten = !localStorage.getItem("ts-waiting");
+      const inSight = () => $("#netNote").getBoundingClientRect().top >= $("header").getBoundingClientRect().bottom - 1; noSignal(net, true); await h.wait(300); const early = note(); noSignal(net, false); await h.wait(2600); R.onlyAMoment = !early && !note(); scrollTo(0, 30); await h.still(); noSignal(net, true); R.saysSo = await h.until(() => /^No connection\. You see what your/.test(note()), 4000) && /Saved on this/.test(ticket()); R.inSight = await h.until(inSight);
+      R.imHereWaits = !!$('#homeSide [data-act="imHere"]'); $('#homeSide [data-act="imHere"]').click(); R.andSaysSo = await h.until(() => /goes out by itself once you’re online/.test(ticket())); T.retry(); await h.wait(50); R.tryAgainKeepsIt = !!$("#homeSide .next-ride") && !!note();
+      localStorage.setItem("ts-waiting", JSON.stringify({uid:ME.id, out:inBrowser("ts-waiting").out.concat({pool:id(1), text:"From another tab", at:Date.now(), after:0, ref:"r-9", no:false})})); T.sendMsg(T.findPool(id(1)), "And one more"); await h.wait(60); R.leavesTheOtherTabAlone = inBrowser("ts-waiting").out.map(o => o.ref).includes("r-9") && inBrowser("ts-waiting").out.length === 3;
+      noSignal(net, false); R.back = await h.until(() => T.LIVE.mode === "live" && !note()) && /Back online/.test(text("#toasts")); R.hereGoesOut = await h.until(() => sent.some(m => /pickup point/.test(m.body)), 6000);
     }
   };
 

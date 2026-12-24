@@ -53,11 +53,12 @@ function ringsOver(p, kind){
    if this browser already allows them, they switch on by themselves (unless the student turned
    them off on this device); if the browser hasn't asked yet, the student gets a one-time invitation. */
 async function pushInit(){
-  if (!LIVE.on || !pushSupported()) return;
-  pushFlagsMigrate();
+  if (!LIVE.on || !navigator.serviceWorker) return;
   navigator.serviceWorker.addEventListener("message", fromWorker);   // the same function again counts once
+  try { PUSH.reg = await navigator.serviceWorker.register("/sw.js"); } catch(e){}   // it also keeps the app's page for a place without signal, so every browser gets it (v59)
+  if (!pushSupported()) return;
+  pushFlagsMigrate();
   try {
-    PUSH.reg = await navigator.serviceWorker.register("/sw.js");
     PUSH.sub = await PUSH.reg.pushManager.getSubscription();
     if (LIVE.cutShort && !LIVE.uid && PUSH.sub) await pushTurnOff(true);   // the sign-out that was cut short last time (490)
     if (LIVE.uid && me){
