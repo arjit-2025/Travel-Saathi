@@ -1208,6 +1208,21 @@
     }
   };
 
+  /* A phone without signal may not have the picture of ARIS (v60): the words get its room, nobody sees a broken icon, and it comes back with the
+     signal, in the same place. */
+  L.arisGone = {
+    before(net){ net.dead = true; },
+    async run(T, R, h, net){
+      await h.until(() => T.LIVE.mode === "down"); T.go("rides"); const at = s => $("#ridesBody .empty-state " + s), place = s => at(s).getBoundingClientRect(), seen = i => i.getClientRects().length > 0;
+      await h.until(() => at("img") && at("img").naturalWidth); await h.font(); await h.still(); const img = at("img"), before = place("p").width;
+      img.src = "aris-gone.webp"; R.noBrokenIcon = await h.until(() => img.complete && !img.naturalWidth && !seen(img)); R.wordsGetItsRoom = place("p").width > before + 60 && place("h2").left === place("p").left && place("h2").width === place("p").width;
+      img.setAttribute("src", "aris-pointing.webp"); await h.wait(100); R.waitsForSignal = !seen(img);
+      net.dead = false; visitors(net, [row(1, 5)]); $("#exploreGrid [data-act=retry]").click(); const back = await h.until(() => T.LIVE.mode === "live" && seen(img) && img.naturalWidth > 0, 6000); await h.still(); R.comesBack = back && img === at("img") && place("p").width === before;
+      if (!R.comesBack) R.saw = [T.LIVE.mode, img.hidden, img.naturalWidth, img.src, img.isConnected, img === at("img"), place("p").width, before].join(" ");
+      at("[data-act=signin]").click(); const hello = $(".si-aris img"); await h.until(() => seen(hello)); hello.src = "aris-gone.webp"; R.signInToo = await h.until(() => !seen(hello));
+    }
+  };
+
   /* ---------- the start of the check ---------- */
   const mine = L[new URLSearchParams(location.search).get("s")];
   localStorage.clear(); sessionStorage.clear();

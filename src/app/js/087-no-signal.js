@@ -22,6 +22,12 @@ function bandInSight(){
   const look = () => requestAnimationFrame(() => { if (scrollY && scrollY <= $("#notes").offsetHeight + 40) window.scrollTo({top:0, behavior:"instant"}); });
   look(); if (document.readyState !== "complete") window.addEventListener("load", look, {once:true});
 }
+/* Without signal ARIS isn't on every phone: a browser keeps a picture for a week after it was loaded (vercel.json). When one can't be
+   loaded, the words get its room, and nobody sees a broken icon. Once the server answers again it's asked for anew. */
+document.addEventListener("error", e => { if (e.target.matches('img[src^="aris-"]')) e.target.hidden = true; }, true);
+function arisBack(){
+  $$('img[src^="aris-"][hidden]').forEach(async i => { const src = i.getAttribute("src"); if (await loadImg(src)){ i.src = src; i.hidden = false; } });
+}
 /* The band under the top bar, for every state of the connection (setMode, 400). */
 const MODE_NOTES = {slow:"Still connecting. Your internet seems slow.", down:"Can’t reach the Travel Saathi server right now. We’ll keep trying."};
 function paintNet(){

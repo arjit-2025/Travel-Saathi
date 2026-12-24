@@ -21,13 +21,14 @@
 .still{animation:none!important}
 
 /* Empty state: the words and the button first, ARIS small beside them (v57: above them he pushed the button off a phone's screen) */
-.empty-state{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:0 14px}
-.empty-aris{grid-area:1 / 2 / 3;align-self:center;width:100%;height:auto}
+.empty-state{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px}
+.empty-aris{grid-area:1 / 2 / 3;align-self:center;width:88px;height:auto}
+.empty-state h2,.empty-state p{grid-column:1}   /* also when ARIS isn't there (arisBack, 087) */
 .empty-state h2{margin:0 0 6px;font-size:1.2rem}
 .empty-state p{margin:0;color:var(--ink-2);max-width:46ch}
 .empty-state .cta-row{grid-column:1 / -1;margin-top:16px}
 .empty-state .cta-row:empty{display:none}
-@media (min-width:761px){.empty-state{grid-template-columns:minmax(0,auto) 132px;justify-content:center;gap:0 32px;padding:28px 24px}.empty-aris{grid-area:1 / 2 / 4}.empty-state .cta-row{grid-column:1}}
+@media (min-width:761px){.empty-state{grid-template-columns:minmax(0,auto) auto;justify-content:center;gap:0 32px;padding:28px 24px}.empty-aris{grid-area:1 / 2 / 4;width:132px}.empty-state .cta-row{grid-column:1}}
 /* a line above the pools: something hides the others */
 .mode-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;background:var(--rose-tint);color:var(--rose-ink);border:2px solid var(--edge);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:.94rem;font-weight:600}
 .mode-note[hidden]{display:none}

@@ -19,7 +19,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/070-router.js | 47 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
 | js/080-pool-card.js | 48 | whenHTML, routeHTML, poolCard, emptyState |
 | js/085-placeholders.js | 22 | notYet, waitingForMe, ghostLines, ghostCards, ghostRows, ghostPanels, noConnection, waitForBoard, waitForMine, waitForMe |
-| js/087-no-signal.js | 34 | offline, device, lowWindow, boardTime, boardAsOf, bandInSight, paintNet; vars: MODE_NOTES |
+| js/087-no-signal.js | 40 | offline, device, lowWindow, boardTime, boardAsOf, bandInSight, arisBack, paintNet; vars: MODE_NOTES |
 | js/090-explore.js | 47 | greeting, renderHomeSide, renderExplore, womenNote, noWomenPools; vars: START_PROMO |
 | js/095-next-ride.js | 37 | ticketHTML, savedTicket, callButton |
 | js/110-places-maps.js | 271 | syncPickers, leafletReady, searchDown, setSearch, renderStartHint, spotMatches, photonPlace, photonGet, placeSuggest, placeAt, picker, mapTools, startMap, pinDropped, movePin, placeFields, alertPlacesError; vars: MAPS, PICK, PHOTON, SEARCH_DOWN, ownPlaces, AROUND_HERE, SMAP, TOUCH |
@@ -51,7 +51,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/340-theme.js | 30 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/345-look.js | 41 | keepLook, keepLookTold, blushOn, paintLook, tellLook, setLook, lookCardHTML; vars: LOOK_BARS, lookPick, lookTold |
 | js/350-admin.js | 330 | adminAllowed, admWaiting, admCount, admTo, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, DB_NEWEST, ADM_PARTS, ADM_DOW |
-| js/400-live-state.js | 148 | authState, makeClient, fetchInTime, noAnswer, endSession, waitFor, inTime, serverPatience, thenDo, reopenCode, codeStep, paintResend, setMode, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, SESSION, resendTimer, departTimer |
+| js/400-live-state.js | 149 | authState, makeClient, fetchInTime, noAnswer, endSession, waitFor, inTime, serverPatience, thenDo, reopenCode, codeStep, paintResend, setMode, scheduleDeparture, cleanPhone, liveErr, liveBusy, guessName; vars: ME_DEFAULTS, SESSION, resendTimer, departTimer |
 | js/410-live-signin.js | 161 | liveSendCode, liveVerify, liveAfterAuth, liveProfileAgain, liveLoadProfile, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile; vars: PROFILE_LOST |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
 | js/420-live-load.js | 134 | oneOf, listOf, askBoard, takeBoard, takeNotices, liveLoad, liveRefresh; vars: CHAT_LIMIT, POOL_AND_HOST, MY_POOLS, liveLoading, liveNext |
@@ -76,7 +76,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/010-topbar.css | 55 | Top bar; where the bar is too narrow for all of it (large text, small phones), the name gives way: it falls onto a second line, out of sight; a visitor has no notifications (renderTop, and 005-opening before the app is here); phones: the notifications menu hangs under the whole top bar (on the bell  |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 33 | Buttons; Chips |
-| css/040-views.css | 82 | Pages; the heading of a box: Blocked students, Report a problem, Earlier rides; what a page shows in place of its cards, across the whole row; and a card drawn again where it stands (035-paint): it doesn't come in a second time; Empty state: the words and the button first, ARIS small beside them (v5 |
+| css/040-views.css | 83 | Pages; the heading of a box: Blocked students, Report a problem, Earlier rides; what a page shows in place of its cards, across the whole row; and a card drawn again where it stands (035-paint): it doesn't come in a second time; Empty state: the words and the button first, ARIS small beside them (v5 |
 | css/050-home.css | 58 | Home (Explore): search first, then your next ride, then what's leaving; one column: your next ride comes before the pools, the invitation to start one after them (090-explore); Leaving soon: six on a laptop (two full rows), four on phones and tablets; Your next ride: an orange ticket with navy writi |
 | css/060-pool-cards.css | 69 | Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action; The route sits in a soft box, with a short line joining pickup and drop-off (v43); Details as plain text (v40): only Women only and a train or flight keep colour; on a narro |
 | css/065-placeholders.css | 26 | Placeholders while the board loads (v56, 085-placeholders.js); before the app's code has arrived: the icons' and the Sign in button's places, so nothing moves when they come; a link to another page of the app: Home, which is written into the page, waits until the app has read the address |

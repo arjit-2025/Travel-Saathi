@@ -95,6 +95,7 @@ function setMode(mode){
   LIVE.mode = mode; LIVE.on = mode !== "demo"; LIVE.down = mode === "down";
   $$("[data-demo]").forEach(el => { el.hidden = LIVE.on; });
   paintNet();   // the band under the top bar (087)
+  if (mode === "live") arisBack();
 }
 
 /* Re-draw the moment the next pool departs, instead of waiting for the minute timer. */
