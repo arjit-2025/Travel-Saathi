@@ -19,8 +19,9 @@ async function loadMyRides(){
     let r;
     try { r = await LIVE.sb.rpc("my_rides"); } catch(e){ r = {error:e}; }
     if (!r || r.error || !Array.isArray(r.data)) return had;
-    const pl = (name, lat, lng) => ({name:name || "?", lat:lat, lng:lng});
-    const list = r.data.map(x => ({time:new Date(x.departs), from:pl(x.from_name, x.from_lat, x.from_lng), to:pl(x.to_name, x.to_lat, x.to_lng), cab:x.cab, riders:x.riders || 1, fare:x.fare, host:!!x.host}));
+    // mkPlace knows the campuses and hubs, so an older ride counts the same kilometres as one still on the board
+    const pl = (name, lat, lng) => lat == null || lng == null ? {name:name || "Unknown place", lat:null, lng:null} : mkPlace(name, "", lat, lng);
+    const list = r.data.map(x => ({id:x.pool, time:new Date(x.departs), from:pl(x.from_name, x.from_lat, x.from_lng), to:pl(x.to_name, x.to_lat, x.to_lng), cab:x.cab, riders:x.riders || 1, fare:x.fare, host:!!x.host}));
     if (LIVE.uid === uid) ridesCache = {uid:uid, at:Date.now(), list:list, busy:null};
     return list;
   })();
@@ -29,15 +30,22 @@ async function loadMyRides(){
   if (ridesCache.busy === busy) ridesCache.busy = null;
   return out;
 }
+/* What loadMyRides has ready for this student, without asking the server; undefined when that's nothing. */
+function ridesNow(){ return !LIVE.on ? demoRides() : ridesCache.uid === LIVE.uid && ridesCache.list || undefined; }
+/* One finished ride: the road's length, and your share of the CO2 avoided. */
+function rideKm(r){ return r.from && r.to && r.from.lat != null && r.to.lat != null ? roadKm(r.from, r.to) : 0; }
+function rideCo2(r){ return r.riders > 1 ? rideKm(r) * (EF[r.cab] || EF.sedan) * (1 - 1 / r.riders) : 0; }
+/* The same rides as on Profile and My rides, those that aren't in the history yet too. Null until the history is here: a number that's
+   too small would be wrong. */
+function myWrap(older){ return older ? wrapStats(finishedRides(older)) : null; }
 function wrapStats(rides){
   const y = wrapYear(), list = (rides || []).filter(r => r.time.getFullYear() === y && r.riders >= 2);
   if (!list.length) return null;
   const airportPl = placeFromKey("airport"), routes = {};
   let km = 0, co2 = 0, money = 0, fares = 0, coriders = 0, night = 0, airport = 0, hosted = 0;
   list.forEach(r => {
-    const k = (r.from && r.to && r.from.lat != null && r.to.lat != null) ? roadKm(r.from, r.to) : 0, share = 1 - 1 / r.riders;
-    km += k; co2 += k * (EF[r.cab] || EF.sedan) * share;
-    if (r.fare){ money += r.fare * share; fares++; }
+    km += rideKm(r); co2 += rideCo2(r);
+    if (r.fare){ money += r.fare * (1 - 1 / r.riders); fares++; }
     coriders += r.riders - 1;
     if (r.time.getHours() < 5) night++;
     if ((r.to && r.to.lat != null && near(r.to, airportPl)) || (r.from && r.from.lat != null && near(r.from, airportPl))) airport++;
@@ -53,14 +61,10 @@ function wrapStats(rides){
   return {year:y, rides:list.length, km:Math.round(km), co2:co2, money:Math.round(money), fares:fares, coriders:coriders,
           top:top ? {route:top[0], times:top[1]} : null, badges:badges.slice(0, 3)};
 }
-async function renderWrapEntry(){
-  const box = $("#wrapEntry"); if (!box) return;
-  const s = wrapStats(await loadMyRides());
-  if (!document.body.contains(box)) return;
-  if (!s){ box.innerHTML = ""; return; }
+/* Profile's way into it (drawMyHistory, 260). */
+function wrapEntryHTML(s){
   const winter = [11, 0].indexOf(new Date().getMonth()) >= 0;
-  box.innerHTML = '<button class="wrap-entry" type="button" data-wrap-open><img src="aris-peace.webp" alt="" width="54" height="114"><span class="t"><small>'+(winter ? "Saathi Wrapped " + s.year : "Your " + s.year + " so far")+'</small><b>Your year in shared rides</b><em>'+s.rides+(s.rides === 1 ? " ride" : " rides")+' · '+kg(s.co2)+' CO₂ saved</em></span>'+ic("arrow",20)+'</button>';
-  $("[data-wrap-open]", box).addEventListener("click", () => openWrap(s));
+  return '<button class="wrap-entry" type="button" data-wrap-open><img src="aris-peace.webp" alt="" width="54" height="114"><span class="t"><small>'+(winter ? "Saathi Wrapped " + s.year : "Your " + s.year + " so far")+'</small><b>Your year in shared rides</b><em>'+s.rides+(s.rides === 1 ? " ride" : " rides")+' · '+kg(s.co2)+' CO₂ saved</em></span>'+ic("arrow",20)+'</button>';
 }
 function openWrap(s){
   const hist = !!(wrapState && wrapState.hist);
@@ -79,7 +83,7 @@ function openWrap(s){
     const r = card.getBoundingClientRect(); wrapGo(e.clientX < r.left + r.width / 3 ? -1 : 1);
   });
   el.addEventListener("keydown", e => { if (e.key === "Escape") closeWrap(); else if (e.key === "ArrowRight") wrapGo(1); else if (e.key === "ArrowLeft") wrapGo(-1); });
-  renderWrap(); el.focus();
+  renderWrap(); cover(el, true); el.focus();
   /* The phone's back button closes Wrapped instead of leaving the page (v34). */
   if (!hist){ try { history.pushState({tsWrap:true}, ""); wrapState.hist = true; } catch(e){} }
   makeWrapImage(s).then(b => {
@@ -90,7 +94,7 @@ function openWrap(s){
 }
 function closeWrap(fromHistory){
   const el = $("#wrapView"), was = wrapState;
-  if (el) el.remove();
+  if (el){ el.remove(); cover(null, false); }
   if (was && was.url) URL.revokeObjectURL(was.url);
   wrapState = null; document.body.style.overflow = "";
   if (was && was.hist && !fromHistory && history.state && history.state.tsWrap) history.back();  // take back the step Wrapped added
@@ -106,7 +110,7 @@ function renderWrap(){
   let card;
   if (i === 0) card = '<div class="wrap-card w0">'+bars+x+'<span class="wrap-kick">Saathi Wrapped '+s.year+'</span><h2 class="wrap-big">'+first+', your year on the road.</h2><p class="wrap-p">Every shared cab, every co-rider, every rupee you didn’t spend alone.</p><img class="wrap-aris" src="aris-peace.webp" alt="ARIS showing a peace sign"><span class="wrap-hint">Tap to start →</span></div>';
   else if (i === 1) card = '<div class="wrap-card w1">'+bars+x+'<p class="wrap-lead">This year you rode</p><h2 class="wrap-num">'+s.rides+(s.rides === 1 ? " time" : " times")+'</h2><div class="wrap-grid">'+
-      '<div><b>'+s.km.toLocaleString("en-IN")+' km</b><small>shared with others</small></div>'+
+      '<div><b>'+commas(s.km)+' km</b><small>shared with others</small></div>'+
       '<div><b class="lime">'+kg(s.co2)+'</b><small>CO₂ saved</small></div>'+
       (s.fares ? '<div><b class="gold">≈ '+rupees(s.money)+'</b><small>saved on fares</small></div>' : '')+
       '<div><b class="pink">'+s.coriders+'</b><small>co-riders shared with</small></div></div><img class="wrap-aris2" src="aris-pointing.webp" alt=""><span class="wrap-hint">Tap for more →</span></div>';
@@ -131,8 +135,7 @@ function wrapShare(toStory){
   saveBlob(blob, name); saved();
 }
 async function makeWrapImage(s){
-  await storyFonts();
-  const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
+  const [qr, aris] = await Promise.all([soon(loadQr()), loadImg("aris-peace.webp"), soon(storyFonts())]);
   const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"), F = STORY_FONT;
   x.textBaseline = "alphabetic";
@@ -141,7 +144,7 @@ async function makeWrapImage(s){
   storyHeadline(x, "My year of", "shared rides");
 
   // the numbers, one per row on a white card; CO₂ in green
-  const rows = [[String(s.rides), s.rides === 1 ? "shared ride" : "shared rides"], [s.km.toLocaleString("en-IN") + " km", "travelled together"], [kg(s.co2), "of CO₂ saved", true]];
+  const rows = [[String(s.rides), s.rides === 1 ? "shared ride" : "shared rides"], [commas(s.km) + " km", "travelled together"], [kg(s.co2), "of CO₂ saved", true]];
   if (s.fares) rows.push(["≈ " + rupees(s.money), "saved on fares"]);
   rows.push([String(s.coriders), s.coriders === 1 ? "co-rider" : "co-riders"]);
   const cx = 70, cy = 590, cw = 940, L = cx + 60, R = cx + cw - 60, rowH = 100, topH = s.top ? 158 : 0;

@@ -3,22 +3,45 @@ dialog{border:1px solid var(--line);border-radius:var(--r-lg);padding:0;width:mi
 dialog[open]{animation:pop .2s ease-out}
 dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 36px)}   /* the box's outline takes 4px */
 .dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 22px 8px}
 .dlg-head h2{font-size:1.22rem;font-weight:600;margin:0;display:flex;align-items:center;gap:10px}
 .dlg-x{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface-2);cursor:pointer;display:grid;place-items:center;color:var(--ink-2);flex:none}
 .dlg-x:hover{color:var(--ink)}
 .dlg-body{padding:6px 22px 22px;overflow:auto}
 .dlg-foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+/* in a long box the words scroll behind the buttons (v57) */
+#dlgBody > .dlg-foot:last-child{position:sticky;bottom:-22px;margin:14px -22px -22px;padding:0 22px 22px;background:var(--surface)}
+#dlgBody > .dlg-foot:last-child::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(transparent,var(--surface));pointer-events:none}
+@media (max-width:520px){.dlg-foot .btn{flex:1 1 auto}}   /* on phones they fill the width, in one row or two */
 .summary{background:var(--bg-2);border-radius:12px;padding:12px 14px;margin:6px 0 14px}
 .summary p{margin:0}
 .summary .big{font-weight:600;font-size:1.06rem}
+/* joining: all the host wrote, and what's worth a second thought */
+.share-card{padding:10px 14px;margin:0 0 12px}
+.ask-number{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.ask-number .hint{margin:0;flex:1 1 200px}
+.join-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0 0 14px;line-height:1.4}
+.join-facts dt{color:var(--ink-3)}
+.join-facts dd{margin:0;font-weight:550;overflow-wrap:anywhere}
+.join-facts .thx-host{margin:1px 0 0;font-size:.86rem}
+.join-warn{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--yellow-tint);color:var(--yellow-ink);font-size:.94rem;font-weight:550;line-height:1.4}
+.join-warn .ic{flex:none;margin-top:1px}
+.demo-as{margin:14px 0 0;text-align:center}
 .proto{font-size:.82rem;color:var(--ink-3);background:var(--bg-2);border-radius:10px;padding:8px 10px;margin:12px 0 0}
 .sos-box{background:var(--red-tint);border:1px solid color-mix(in srgb,var(--red) 25%,transparent);border-radius:var(--r);padding:14px;margin-bottom:16px}
 .sos-box b{color:var(--red-ink);display:flex;align-items:center;gap:8px;font-weight:600}
 .sos-box p{margin:4px 0 10px;font-size:.88rem;color:var(--ink-2)}
+.sos-box p:last-child{margin:10px 0 0}
+.sos-calls{display:flex;flex-direction:column;gap:8px}
+.sos-calls .btn{justify-content:flex-start;gap:12px;text-align:left;white-space:normal;line-height:1.2;height:auto;min-height:52px;padding:8px 14px}
+.sos-calls .btn > span{display:grid;gap:2px;min-width:0}
+.sos-calls strong{font-size:1.06rem;font-weight:750;overflow-wrap:anywhere}
+.sos-calls small{font-size:.84rem;font-weight:550;color:var(--ink-2)}
+#sfBlock{margin-top:20px}
 .contact-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg-2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.contact-row .who{display:flex;align-items:center;gap:10px;min-width:0}
+.contact-row .who{display:flex;align-items:center;gap:10px;flex:none;max-width:55%}
+.contact-row .lock{white-space:normal}
 .contact-row b{display:block;line-height:1.2;font-weight:550}
 .contact-row small{color:var(--ink-3);font-size:.8rem}
 .lock{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;color:var(--ink-3);font-weight:500;white-space:nowrap}

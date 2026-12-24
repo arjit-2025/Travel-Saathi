@@ -2,13 +2,12 @@
 function replyLater(p, from, text, delay){
   setTimeout(() => {
     if (!isMember(p) || p.cancelled) return;
-    state.typing = {pool:p.id, from:from}; if (state.view==="board" && state.boardPool===p.id && state.boardTab==="chat") renderChat();
+    state.typing = {pool:p.id, from:from}; if (chatOnScreen(p)) renderChat();
     setTimeout(() => {
       state.typing = null;
       p.messages.push({type:"msg", from:from, text:text, at:new Date()});
-      if (state.view==="board" && state.boardPool===p.id && state.boardTab==="chat") renderChat();
-      else { p.unread++; notify(nm(from)+": "+text, "board", p.id); }
-      renderTop();
+      if (!chatOnScreen(p)){ p.unread++; notify(nm(from)+": "+text, "board", p.id); }
+      redraw();
     }, 1400);
   }, delay);
 }
@@ -35,7 +34,8 @@ function simulateJoin(p){
     const full = free(p)===0;
     if (full){ p.messages.push({type:"sys", text:"Pool is full. Time to book the cab together!", at:new Date(), big:true}); p.messages.push({type:"sys", text:"Together you avoid about "+kg(co2Now(p))+" of CO₂ compared with everyone riding alone.", at:new Date()}); }
     notify(nm(who)+" joined your pool to "+ends(p)[1].name+".", "board", p.id);
-    if (state.view==="board" && state.boardPool===p.id){ renderBoardView(); } else { p.unread++; renderTop(); if (state.view!=="board") renderView(); }
+    if (!chatOnScreen(p)) p.unread++;
+    redraw();
     if (full) setTimeout(() => celebrateFull(p), 300);
     toast(nm(who)+" joined your pool.", {label:"Open chat", fn:()=>{ state.boardPool = p.id; go("board"); }});
     replyLater(p, who, "Hi! Joined. Which gate are we meeting at?", 1500);

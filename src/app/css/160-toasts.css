@@ -1,14 +1,16 @@
-/* ---------- Toasts, confetti, loading ---------- */
+/* ---------- Toasts, confetti ---------- */
 .toasts{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:70}
 @media (max-width:760px){.toasts{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
-.toast{background:var(--navy);color:var(--sand);border:2px solid var(--navy);box-shadow:3px 3px 0 var(--brand);padding:10px 10px 10px 16px;border-radius:12px;font-weight:500;font-size:.94rem;max-width:min(540px,100%);box-shadow:var(--shadow-pop);animation:toastIn .24s ease-out;display:flex;align-items:center;gap:12px;pointer-events:auto}
+/* what others did, under the top bar (placeNews, 040) */
+.toasts.news{bottom:auto;padding:10px 16px}
+.toasts.news .toast{animation-name:newsIn}
+@keyframes newsIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.toast{background:var(--navy);color:var(--sand);border:2px solid var(--navy);padding:10px 10px 10px 16px;border-radius:12px;font-weight:500;font-size:.94rem;max-width:min(540px,100%);box-shadow:var(--shadow-pop);animation:toastIn .24s ease-out;display:flex;align-items:center;gap:12px;pointer-events:auto}
 :root[data-theme="dark"] .toast{background:#10183F;border-color:#10183F}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .toast{background:#10183F;border-color:#10183F}}
 .toast button{border:0;background:var(--brand);color:var(--navy);font-weight:550;border-radius:8px;height:32px;padding:0 12px;cursor:pointer;white-space:nowrap}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .confetti{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:90}
-html.booting body > *{visibility:hidden}
-html.booting body::after{content:"Loading Travel Saathi…";position:fixed;inset:0;display:grid;place-items:center;font-weight:500;font-size:1rem;color:var(--ink-3)}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }

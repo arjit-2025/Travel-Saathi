@@ -6,8 +6,8 @@ Live at **https://travelsaathi.site**
 
 - Find a pool for your route and time, or start one and share it on WhatsApp or as an Instagram story with a QR code.
 - Every pool has a private chat, a fare plan everyone agrees to, and phone-number sharing between co-riders when both say yes.
-- Women-only pools, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
-- Alerts, trip reminders and "someone joined your pool", by email and phone notification.
+- Women-only pools that only women see, blocking and reporting, an SOS contact, and sign-in only with a UPES student email.
+- News by email and phone notification: a pool that fits your alert, someone joining yours, a ride that's off. And a reminder email about two hours before you leave.
 - The mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
 - Light and dark mode, and a softer look for women, who can switch to the classic one.
 
@@ -28,7 +28,7 @@ How the pieces work together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | `src/landing/` | The home page, the same way. |
 | `site/` | The website as it is served. `app.html` and `index.html` are built from `src/app/` and `src/landing/`: never edit them by hand. |
 | `supabase/` | [`SCHEMA.md`](supabase/SCHEMA.md) (the database today, in plain words), `updates/` (every database change, in order) and `functions/` (the Edge Functions). |
-| `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, `preview_image.py` (the link preview picture), and the browser checks in `tests/`. |
+| `tools/` | `build.py`, `check.py`, `test.py`, `serve.py`, `schema.py`, `preview_image.py` (the link preview picture), `install_images.py` (what the install box shows), and the browser checks in `tests/`. |
 | `docs/` | How the app works, and the owner's setup guide. |
 | `.github/` | The [contributor guide](.github/CONTRIBUTING.md) and [security policy](.github/SECURITY.md), automatic checks for every pull request, and forms for issues and pull requests. |
 

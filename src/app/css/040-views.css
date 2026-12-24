@@ -9,15 +9,29 @@
 .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:.92rem;margin-bottom:12px}
 .back-link:hover{color:var(--ink)}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:48px 0 16px;flex-wrap:wrap}
+@media (max-width:900px){.sec-head{margin-top:32px}}
 .sec-title{font-weight:600;font-size:1.35rem;line-height:1.2;letter-spacing:-.02em;margin:0}
 .sec-sub{color:var(--ink-2);margin:.3em 0 0;font-size:.95rem}
+/* the heading of a box: Blocked students, Report a problem, Earlier rides */
+.box-h{font-size:1.05rem;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+* + .box-h{margin-top:20px}
+.box-h + .hint{margin:0 0 12px}
+/* what a page shows in place of its cards, across the whole row; and a card drawn again where it stands (035-paint): it doesn't come in a second time */
+.grid-all{grid-column:1 / -1}
+.still{animation:none!important}
 
-/* Empty state */
-.empty-state{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:36px 20px;text-align:center}
-.empty-aris{width:140px;max-width:50%;height:auto;display:block;margin:0 auto 10px}
-.empty-state h3{margin:0 0 6px;font-size:1.15rem;font-weight:600}
-.empty-state p{margin:0 auto 18px;color:var(--ink-2);max-width:46ch}
-.empty-state .cta-row{justify-content:center}
+/* Empty state: the words and the button first, ARIS small beside them (v57: above them he pushed the button off a phone's screen) */
+.empty-state{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:0 14px}
+.empty-aris{grid-area:1 / 2 / 3;align-self:center;width:100%;height:auto}
+.empty-state h2{margin:0 0 6px;font-size:1.2rem}
+.empty-state p{margin:0;color:var(--ink-2);max-width:46ch}
+.empty-state .cta-row{grid-column:1 / -1;margin-top:16px}
+.empty-state .cta-row:empty{display:none}
+@media (min-width:761px){.empty-state{grid-template-columns:minmax(0,auto) 132px;justify-content:center;gap:0 32px;padding:28px 24px}.empty-aris{grid-area:1 / 2 / 4}.empty-state .cta-row{grid-column:1}}
+/* a line above the pools: something hides the others */
+.mode-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;background:var(--rose-tint);color:var(--rose-ink);border:2px solid var(--edge);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:.94rem;font-weight:600}
+.mode-note[hidden]{display:none}
+.mode-note .link-btn{color:inherit}
 
 /* Footer */
 footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--ink-3);font-size:.88rem}
@@ -34,29 +48,33 @@ footer p{margin:0 0 4px}
 .doc p,.doc li{max-width:68ch;color:var(--ink-2)}
 .doc ul{padding-left:1.2em}
 .doc li{margin-bottom:6px}
-.draft{border:1px solid color-mix(in srgb,var(--red) 35%,transparent);background:var(--red-tint);border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:.92rem;color:var(--red-ink)}
-.draft b{color:inherit}
+.doc-short{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 16px;margin:0 0 18px}
 .doc-table-wrap{overflow-x:auto;margin:6px 0 4px}
 .doc table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:520px}
 .doc th,.doc td{text-align:left;vertical-align:top;padding:.6em .7em;border-bottom:1px solid var(--line)}
 .doc th{color:var(--ink-3);font-weight:600}
+@media (max-width:640px){
+  /* on a phone each row is a small heading with its explanation under it, so nothing has to be pushed sideways */
+  .doc table{min-width:0;font-size:1rem}
+  .doc thead{display:none}
+  .doc table,.doc tbody,.doc tr,.doc td{display:block}
+  .doc tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  .doc td{padding:0;border:0;color:var(--ink-2)}
+  .doc td:first-child{font-weight:600;color:var(--ink);margin-bottom:2px}
+}
 
 /* Contact */
 .ct{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
 @media (max-width:860px){.ct{grid-template-columns:1fr}}
-.ct-main{background:var(--dark);color:var(--on-dark);border-radius:24px;padding:clamp(24px,4vw,44px);min-width:0}
+.ct-main{background:var(--dark);color:var(--on-dark);border:2px solid var(--edge);box-shadow:4px 4px 0 var(--hard);border-radius:24px;padding:clamp(24px,4vw,44px);min-width:0}
+.ct-main > *{--hard:var(--navy)}
 .ct-eyebrow{display:inline-block;font-size:.88rem;font-weight:500;color:#FFE2D0}
 .ct-title{font-weight:650;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.04;letter-spacing:-.035em;margin:12px 0 14px;color:#FFFFFF}
 .ct-title:focus{outline:none}
-.ct-hl{color:#FFE2D0}  /* on the cobalt panel */
 .ct-lede{color:var(--on-dark-2);font-size:1.06rem;max-width:40ch;margin:0 0 22px}
 .ct-mail{display:inline-block;color:#FFFFFF;font-weight:600;font-size:clamp(1.15rem,2.6vw,1.6rem);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;overflow-wrap:anywhere;margin-bottom:26px}
 .ct-actions{display:flex;flex-wrap:wrap;gap:10px}
-.ct-btn{font:inherit;font-weight:550;font-size:.96rem;height:44px;padding:0 18px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color .15s,border-color .15s}
-.ct-btn.solid{background:var(--cream);color:var(--navy);border:1px solid var(--cream)}
-.ct-btn.solid:hover{background:#E6E8EC}
-.ct-btn.dashed{background:transparent;color:#FFFFFF;border:1px solid #343846}
-.ct-btn.dashed:hover{background:rgba(255,255,255,.06)}
+@media (max-width:520px){.ct-actions .btn{flex:1 1 auto;padding:0 10px}}
 .ct-side{display:grid;gap:14px;min-width:0}
 .ct-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
 .ct-card b{display:block;font-size:1.05rem;font-weight:600;margin-bottom:4px}

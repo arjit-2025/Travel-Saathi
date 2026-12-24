@@ -1,0 +1,56 @@
+/* ---------- Opening the page (v56) ----------
+   Runs in the page's head, before anything is drawn. The page opens in the colours this device had last time, and knows at
+   once whether a sign-in is saved here. Everything slow is asked for right away, while the rest of the page is still
+   downloading: the font, the Supabase library and the first answers from the database. Only on a 2G or 3G line do the font and
+   the library wait for a visitor's page. Nothing here holds the page back; 490-live-startup picks the answers up. */
+
+/* supabase-js from jsDelivr; from unpkg when jsDelivr fails or takes longer than 4 seconds, or 12 on a 2G or 3G line, where it may
+   simply still be on its way and a second copy would only slow it down. It's the same file: the browser checks its fingerprint. Both addresses must be in site/vercel.json too. With a sign-in saved here the student's own ride waits
+   for the library, so the browser is told that it matters: a script added by a script otherwise comes last. */
+const LIBRARY = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js",
+                 "https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"];
+const LIBRARY_MARK = "sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT";
+function slowLine(){ return /2g|3g/.test((navigator.connection || {}).effectiveType); }
+function libraryHere(){ return !!(window.supabase && window.supabase.createClient); }
+function loadLibrary(){
+  return new Promise((yes, no) => {
+    let other = false, failed = 0;
+    const from = src => {
+      const s = Object.assign(document.createElement("script"), {src:src, integrity:LIBRARY_MARK, crossOrigin:"anonymous", fetchPriority:savedSignIn() ? "high" : "auto"});
+      s.onload = () => { if (libraryHere()) yes(); };
+      s.onerror = () => { if (++failed === LIBRARY.length) no(new Error("library missing")); else useOther(); };
+      document.head.appendChild(s);
+    };
+    const useOther = () => { if (!other && !libraryHere()){ other = true; from(LIBRARY[1]); } };
+    from(LIBRARY[0]); setTimeout(useOther, slowLine() ? 12000 : 4000);
+  });
+}
+/* A question that anyone may ask, signed in or not. With the public key in the address and nothing else, the browser doesn't
+   have to ask for permission first, which saves a trip to the server. */
+function askOpen(name){
+  return fetch(SUPABASE_URL + "/rest/v1/rpc/" + name + "?apikey=" + SUPABASE_KEY, {cache:"no-store"})
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+}
+/* Is a sign-in saved in this browser? (supabase-js keeps it under a name like this; SESSION in 400-live-state) */
+function savedSignIn(){ try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch(e){ return false; } }
+/* saved: a sign-in is there, but the app hasn't looked yet whose it is. The rest are promises, or null in the demo. */
+const OPENING = (function(){
+  const root = document.documentElement, kept = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  // www.travelsaathi.site shows the same site, but a sign-in there doesn't count at the main address. Whoever isn't signed in moves on
+  if (/^www\./.test(location.hostname) && !savedSignIn()) location.replace(location.href.replace("//www.", "//"));
+  root.classList.add("booting");   // until the start-up is over (490-live-startup); the checks wait for it to go
+  if (kept("ts-look") === "blush") root.setAttribute("data-look", "blush");                               // 345-look
+  if (/^(light|dark)$/.test(kept("ts-theme") || "")) root.setAttribute("data-theme", kept("ts-theme"));   // 340-theme
+  if (!/^(#explore|#pool=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
+  const live = LIVE_FALLBACK === "error", saved = live && !kept("ts-leaving") && savedSignIn();
+  // on a slow line a visitor's page goes first: the pools need neither the font nor the library, which would take half of the line
+  const pageFirst = !saved && slowLine();
+  const inTurn = ask => pageFirst ? new Promise(go => document.addEventListener("DOMContentLoaded", go)).then(ask) : ask();
+  // a stylesheet added by a script doesn't hold up the page: with a <link>, a stuck font server kept it blank for 20 seconds
+  inTurn(() => { document.head.appendChild(Object.assign(document.createElement("link"), {rel:"stylesheet", href:"https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap"})); });
+  if (!saved) root.classList.add("visitor");   // no bell for them (010-topbar); renderTop keeps it right from then on
+  if (!(saved && +kept("ts-ride") > Date.now())) root.classList.add("no-ride");   // 090-explore
+  const out = {saved:saved, library:live ? inTurn(loadLibrary) : null, features:live ? askOpen("db_features") : null, board:live && !saved ? askOpen("visitor_pools") : null};
+  [out.library, out.features, out.board].forEach(p => { if (p) p.catch(() => {}); });   // looked at later, where it matters
+  return out;
+})();

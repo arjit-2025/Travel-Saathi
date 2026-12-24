@@ -9,7 +9,7 @@
 .btn-soft{background:var(--surface-2);color:var(--ink)}
 .btn-soft:hover{background:color-mix(in srgb,var(--ink) 8%,var(--surface-2))}
 .btn-danger{background:var(--surface);color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
-.btn-danger:hover{background:var(--red-tint)}
+.btn-danger:hover{background:var(--red-tint);color:var(--red-ink)}
 .btn-wa{background:#16A34A;color:#FFFFFF}
 .btn-wa:hover{background:#15803D}
 .btn-wa svg{flex:none}
@@ -29,5 +29,5 @@
 .chip[aria-pressed="true"],.chip[aria-selected="true"]{background:var(--brand-tint);border-color:color-mix(in srgb,var(--brand) 45%,transparent);color:var(--brand-ink)}
 .chip.rose{background:var(--rose-tint);border-color:color-mix(in srgb,var(--rose) 35%,transparent);color:var(--rose-ink)}
 .chip.rose[aria-pressed="true"]{background:var(--rose);border-color:var(--rose);color:#FFFFFF}  /* Women only: pink all the time, solid when on (v40) */
-.chip .cnt{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-3)}
+.chip .cnt{font-size:.78rem;color:var(--ink-3)}
 .chip[aria-pressed="true"] .cnt,.chip[aria-selected="true"] .cnt{color:inherit}  /* the count on a selected (cobalt) tab */

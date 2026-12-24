@@ -12,5 +12,17 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Find a pool", "short_name": "Find", "url": "/app.html#find", "icons": [{ "src": "/shortcut-find.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Start a pool", "short_name": "Start", "url": "/app.html#start", "icons": [{ "src": "/shortcut-start.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Pool chat", "short_name": "Chat", "url": "/app.html#board", "icons": [{ "src": "/shortcut-chat.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "My rides", "short_name": "Rides", "url": "/app.html#rides", "icons": [{ "src": "/shortcut-rides.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/install-home.png", "sizes": "780x1600", "type": "image/png", "form_factor": "narrow", "label": "Going the same way? Share the cab. Your next ride and the pools leaving soon." },
+    { "src": "/install-search.png", "sizes": "780x1600", "type": "image/png", "form_factor": "narrow", "label": "See who’s leaving and what it costs." },
+    { "src": "/install-chat.png", "sizes": "780x1600", "type": "image/png", "form_factor": "narrow", "label": "Plan it together in the pool’s chat." },
+    { "src": "/install-laptop.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Travel Saathi on a laptop: search, your next ride and the pools leaving soon." }
   ]
 }

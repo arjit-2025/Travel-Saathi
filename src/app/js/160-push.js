@@ -53,12 +53,14 @@ async function pushInit(){
   renderPushBits();
   if (LIVE.uid && me) pushMaybeAsk();
 }
-/* The one-time invitation. "Not now" waits a week; it never opens over another dialog. */
+/* The one-time invitation. "Not now" waits a week. It never opens over another box or while the student is typing: it waits its
+   turn, for up to two minutes (v57). Before, whoever signed in through "Join" had the join box open and was never asked. */
 function pushMaybeAsk(){
   if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet(pushFlag("off")) === "1") return;
   if (Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
-  setTimeout(() => {
-    if (!me || !LIVE.uid || dialogBusy() || pushState() !== "off" || Notification.permission !== "default") return;
+  const ask = left => setTimeout(() => {
+    if (!me || !LIVE.uid || pushState() !== "off" || Notification.permission !== "default") return;
+    if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
     pushPrefSet(pushFlag("ask"), String(Date.now()));
     openDialog(ic("bell",22)+" Turn on phone notifications?",
       '<p style="margin:0 0 8px">Know the moment someone joins your pool, leaves it, or proposes a fare plan, even when Travel Saathi is closed.</p>'+
@@ -66,6 +68,7 @@ function pushMaybeAsk(){
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
       body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
   }, 2500);
+  ask(48);
 }
 async function pushKey(){
   if (LIVE.features && LIVE.features.pushKey) return LIVE.features.pushKey;
@@ -115,9 +118,9 @@ async function pushTurnOff(quiet){
   } catch(e){}
   finally { PUSH.busy = false; renderPushBits(); }
 }
-async function pushTest(){
-  const r = await LIVE.sb.rpc("send_test_notification");
-  toast(r.error ? liveErr(r.error) : "Test sent. It should pop up in a few seconds.");
+async function pushTest(e){
+  const done = working(e.currentTarget, "Sending…"), r = await LIVE.sb.rpc("send_test_notification");
+  done(); toast(r.error ? liveErr(r.error) : "Test sent. It should pop up in a few seconds.");
 }
 function pushCardHtml(){
   const s = pushState();
@@ -141,7 +144,7 @@ function bindPushCard(root){
 }
 function renderPushBits(){
   const box = $("#pushBox");
-  if (box){ box.innerHTML = pushCardHtml(); bindPushCard(box); }
+  if (box && paint(box, pushCardHtml())) bindPushCard(box);
   const hint = $("#shPushHint");
   if (hint && pushState() !== "off") hint.remove();
 }

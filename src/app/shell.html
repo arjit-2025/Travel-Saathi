@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://travelsaathi.site/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Travel Saathi: Going the same way? Share the cab. travelsaathi.site">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F2E6D6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070B24" media="(prefers-color-scheme: dark)">
@@ -20,10 +21,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Travel Saathi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF8133'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='%230A1033' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="canonical" href="https://travelsaathi.site/app.html">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FF8133'/%3E%3Cpath d='M16 32h28M34 20l12 12-12 12' fill='none' stroke='%230A1033' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+/*@@include js/000-config.js@@*/
+/*@@include js/005-opening.js@@*/</script>
 <style>
 /*@@include css/*.css@@*/</style>
 <!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
@@ -31,17 +35,22 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<script>document.documentElement.classList.add("booting"); try { if (localStorage.getItem("ts-look") === "blush") document.documentElement.setAttribute("data-look", "blush"); } catch (e) {}</script>
 
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a class="brand" href="#explore" aria-label="Travel Saathi, go to Explore">
+    <a class="brand" href="#explore" aria-label="Travel Saathi, go to Home">
       <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h12.5M12 5.5 18.5 12 12 18.5" stroke="#0A1033" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span>Travel <span class="wm-pop">Saathi</span></span>
     </a>
-    <nav class="nav" aria-label="Main" id="topNav"></nav>
+    <nav class="nav" aria-label="Main" id="topNav">
+      <a href="#explore" data-ic="home"><span class="lbl">Home</span></a>
+      <a href="#find" data-ic="search"><span class="lbl">Search</span></a>
+      <a href="#start" data-ic="pluscircle"><span class="lbl">Start a pool</span></a>
+      <a href="#board" data-ic="chat"><span class="lbl">Chats</span><span class="dot-badge" hidden><span class="sr">New messages</span></span></a>
+      <a href="#rides" data-ic="ticket"><span class="lbl">Rides</span></a>
+    </nav>
     <div class="top-end">
-      <button class="women-pill" type="button" id="womenBtn" aria-pressed="false"></button>
+      <button class="women-pill" type="button" id="womenBtn" aria-pressed="false" aria-label="Women only pools" data-ic="users"><span class="lbl">Women only</span></button>
       <button class="icon-btn theme-btn" type="button" id="themeBtn" aria-label="Theme: follows your phone. Tap to change."></button>
       <div class="bell-wrap">
         <button class="icon-btn" type="button" id="bellBtn" aria-label="Notifications" aria-expanded="false"></button>
@@ -52,15 +61,19 @@
   </div>
 </header>
 
-<div class="demo-note" data-demo><div class="wrap"><p>Demo version: pools, people and chats are samples, and sign-in is simulated.</p></div></div>
+<div id="notes">
+<div class="demo-note" data-demo hidden><div class="wrap"><p>Demo version: pools, people and chats are samples, and sign-in is simulated.</p></div></div>
 <div class="demo-note net-note" id="netNote" role="status" hidden><div class="wrap"><p></p></div></div>
+<div class="demo-note" id="docNote" role="status" hidden><div class="wrap"><p>Our <a href="#privacy">privacy policy</a> and <a href="#terms">terms</a> have changed. Each says at the top what’s new.</p><button class="link-btn" type="button">OK</button></div></div>
+</div>
+<noscript><div class="demo-note"><div class="wrap"><p>Travel Saathi needs JavaScript. Switch it on in your browser’s settings, then open this page again.</p></div></div></noscript>
 <main>
   <div class="wrap">
     <!-- EXPLORE -->
     <section class="view" data-view="explore" aria-labelledby="exploreTitle">
       <div class="home-top">
         <div class="home-main">
-          <p class="greet" id="greet"></p>
+          <p class="greet" id="greet">Hello</p>
           <h1 id="exploreTitle" tabindex="-1">Where are you <span class="hl">going?</span></h1>
           <a class="home-search" href="#find" data-home-search>
             <span class="hs-ic" data-ic="search"></span>
@@ -75,14 +88,16 @@
             <button class="qchip" type="button" data-qroute="airport>any">From the airport</button>
           </div>
         </div>
-        <aside id="homeSide" aria-label="Your next ride"></aside>
+        <aside id="homeSide" aria-label="Your next ride"><div class="start-promo ghost" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div></aside>
       </div>
 
       <div class="sec-head">
-        <div><h2 class="sec-title">Leaving soon</h2><p class="sec-sub">The next pools you can join.</p></div>
+        <h2 class="sec-title">Leaving soon</h2>
       </div>
-      <div class="grid" id="exploreGrid"></div>
+      <div class="mode-note" id="homeMode" hidden></div>
+      <div class="grid" id="exploreGrid"><div class="pcard ghost" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div><div class="pcard ghost" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div><div class="pcard ghost" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div><div class="pcard ghost" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div><p class="sr" role="status">Loading the pools…</p></div>
       <a class="btn btn-ghost btn-block see-all" href="#find">See all pools</a>
+      <div id="homeEnd"></div>
     </section>
 
     <!-- FIND -->
@@ -106,13 +121,14 @@
       </div>
 
       <div class="sec-head"><div><h2 class="sec-title" id="findCount">Available pools</h2><p class="sec-sub" id="findSub" hidden></p></div><button class="btn btn-ghost btn-sm" type="button" data-act="notify" data-ic="bell">Get notified</button></div>
+      <div class="mode-note" id="findMode" hidden></div>
       <div class="grid" id="findGrid"></div>
     </section>
 
     <!-- START -->
     <section class="view" data-view="start" hidden aria-labelledby="startTitle">
       <a class="back-link" href="#explore" data-ic="back">Home</a>
-      <div class="page-head"><div><h1 class="page-title" id="startTitle" tabindex="-1">Start a cab pool</h1><p class="page-sub">Team up with verified students first. When the pool fills, book one cab together and split the fare the way your group agrees.</p></div></div>
+      <div class="page-head"><div><h1 class="page-title" id="startTitle" tabindex="-1">Start a cab pool</h1><p class="page-sub">Others join, then you book one cab together and share the fare.</p></div></div>
       <div class="start-layout">
         <form class="form-card" id="startForm" novalidate>
           <div class="fs">
@@ -122,12 +138,12 @@
               <button class="swap-btn" type="button" id="sSwap" aria-label="Swap pickup and drop-off"></button>
               <div><label class="flabel" for="sTo">Drop-off</label><div class="pp"><input class="inp" id="sTo" placeholder="Search a place" maxlength="120"></div><div class="pp-addr" id="sToAddr"></div></div>
             </div>
-            <div id="sMapBox" hidden><div class="map" id="sMap"></div></div>
+            <div id="sMapBox" hidden><div class="map" id="sMap"></div><div class="map-tools" id="sMapTools" role="status"></div></div>
             <p class="hint" id="sRouteHint">Search any address, like a hostel gate, a PG or a station entrance.</p>
           </div>
           <div class="fs" style="margin-top:16px">
             <h2 class="fs-title" data-ic="clock">Schedule</h2>
-            <div class="row2">
+            <div class="row2 day-time">
               <div class="field"><label class="flabel" for="sDate">Date</label><input class="inp" type="date" id="sDate"></div>
               <div class="field"><label class="flabel" for="sTime">Departure time</label><input class="inp" type="time" id="sTime"></div>
             </div>
@@ -144,14 +160,15 @@
           </div>
           <div class="fs" style="margin-top:16px">
             <h2 class="fs-title" data-ic="flag">Stops along the way</h2>
-            <div class="stop-row"><input class="inp" id="sStop" maxlength="40" placeholder="e.g. Prem Nagar"><button class="btn btn-ghost" type="button" id="sStopAdd" data-ic="plus">Add</button></div>
+            <div class="stop-row"><input class="inp" id="sStop" maxlength="40" placeholder="e.g. Prem Nagar" aria-label="A stop on the way"><button class="btn btn-ghost" type="button" id="sStopAdd" data-ic="plus">Add</button></div>
             <div class="stops" id="sStops"></div>
           </div>
           <div class="fs" style="margin-top:16px">
             <h2 class="fs-title" data-ic="shield">Notes and safety</h2>
             <div class="field"><label class="flabel" for="sNote">Message for co-riders</label><textarea class="inp" id="sNote" maxlength="200" placeholder="Meeting spot, luggage, how strict you are on time…"></textarea></div>
-            <div class="toggle-card"><div><b>Women only</b><small>Only women students can host and join women-only pools.</small></div><label class="switch"><span class="sr">Women only</span><input type="checkbox" id="sWomen"></label></div>
-            <p class="error" id="startErr" hidden></p>
+            <label class="toggle-card"><span><b>Women only</b><small>Only women students can host and join women-only pools.</small></span><span class="switch"><input type="checkbox" role="switch" id="sWomen"></span></label>
+            <div id="sShareBox"></div>
+            <p class="error" id="startErr" role="alert" hidden></p>
             <button class="btn btn-primary btn-block" type="submit" data-ic="spark">Publish pool</button>
           </div>
         </form>
@@ -162,7 +179,7 @@
     <!-- MY RIDES -->
     <section class="view" data-view="rides" hidden aria-labelledby="ridesTitle">
       <div class="page-head">
-        <div><h1 class="page-title" id="ridesTitle" tabindex="-1">My rides and pools</h1><p class="page-sub">Your pools, your co-riders, and what to do next.</p></div>
+        <div><h1 class="page-title" id="ridesTitle" tabindex="-1">My rides</h1></div>
       </div>
       <div id="ridesBody"></div>
     </section>
@@ -175,7 +192,7 @@
 
     <!-- PROFILE -->
     <section class="view" data-view="profile" hidden aria-labelledby="profileTitle">
-      <div class="page-head"><div><h1 class="page-title" id="profileTitle" tabindex="-1">Profile</h1><p class="page-sub">Your details, safety settings and ride history.</p></div></div>
+      <div class="page-head"><div><h1 class="page-title" id="profileTitle" tabindex="-1">Profile</h1></div></div>
       <div id="profileBody"></div>
     </section>
 
@@ -186,19 +203,19 @@
     </section>
 
     <!-- PRIVACY / TERMS -->
-    <section class="view" data-view="privacy" hidden aria-labelledby="privacyTitle"><div class="doc" id="privacyBody"></div></section>
-    <section class="view" data-view="terms" hidden aria-labelledby="termsTitle"><div class="doc" id="termsBody"></div></section>
+    <section class="view" data-view="privacy" hidden aria-label="Privacy policy"><div class="doc" id="privacyBody"></div></section>
+    <section class="view" data-view="terms" hidden aria-label="Terms of use"><div class="doc" id="termsBody"></div></section>
     <section class="view" data-view="contact" hidden aria-labelledby="contactTitle">
       <a class="back-link" href="#explore" data-ic="back">Home</a>
       <div class="ct">
         <div class="ct-main">
           <span class="ct-eyebrow">Contact</span>
-          <h1 class="ct-title" id="contactTitle" tabindex="-1">Let’s <span class="ct-hl">talk.</span></h1>
+          <h1 class="ct-title" id="contactTitle" tabindex="-1">Let’s <span class="hl">talk.</span></h1>
           <p class="ct-lede">Questions, bugs, safety worries or collaboration. We read every email.</p>
           <a class="ct-mail" href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>
           <div class="ct-actions">
-            <a class="ct-btn solid" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi">Write to us <span aria-hidden="true">→</span></a>
-            <button class="ct-btn dashed" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
+            <a class="btn btn-primary" href="mailto:slamshorts33@gmail.com?subject=Travel%20Saathi" data-ic="mail">Write to us</a>
+            <button class="btn btn-ghost" type="button" data-copy-email="slamshorts33@gmail.com">Copy email</button>
           </div>
         </div>
         <div class="ct-side">
@@ -209,10 +226,16 @@
       </div>
     </section>
   </div>
-  <footer><div class="wrap"><p>Travel Saathi is an independent student project and isn’t affiliated with UPES.</p><p data-demo>Prototype: pools, people and phone numbers are samples, sign-in is simulated, and nothing leaves this page.</p><p class="foot-links"><a href="index.html">Home page</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms</a></p></div></footer>
+  <footer><div class="wrap"><p>Travel Saathi is an independent student project and isn’t affiliated with UPES.</p><p data-demo hidden>Prototype: pools, people and phone numbers are samples, sign-in is simulated, and nothing leaves this page.</p><p class="foot-links"><a href="index.html">Home page</a><a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions</a><a href="#contact">Contact</a><a href="#privacy">Privacy policy</a><a href="#terms">Terms</a></p></div></footer>
 </main>
 
-<nav class="tabbar" aria-label="Main" id="tabNav"></nav>
+<nav class="tabbar" aria-label="Main" id="tabNav">
+  <a href="#explore" data-ic="home"><span>Home</span></a>
+  <a href="#find" data-ic="search"><span>Search</span></a>
+  <a href="#start" data-ic="plus" class="start-tab" aria-label="Start a pool"></a>
+  <a href="#board" data-ic="chat"><span>Chats</span><span class="dot-badge" hidden><span class="sr">New messages</span></span></a>
+  <a href="#rides" data-ic="ticket"><span>Rides</span></a>
+</nav>
 
 <!-- Sign in -->
 <dialog id="dlgSignin" aria-labelledby="siTitle"><div class="dlg">
@@ -220,32 +243,33 @@
   <div class="dlg-body">
     <div class="steps-dots" aria-hidden="true"><i id="sd1" class="on"></i><i id="sd2"></i><i id="sd3"></i></div>
     <form id="siEmailForm" novalidate>
-      <div class="si-aris"><img src="aris-laptop.webp" alt="ARIS with a laptop" width="64" height="123"><p>Hi, I’m ARIS! Sign in with your UPES email and I’ll find you a ride.</p></div>
-      <div class="field"><label class="flabel" for="siEmail">UPES student email</label><input class="inp" id="siEmail" type="email" autocomplete="email" placeholder="yourname@stu.upes.ac.in"></div>
-      <p class="error" id="siEmailErr" hidden></p>
-      <div class="dlg-foot" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0" data-demo>Demo account: <button class="link-btn" type="button" data-demo-as="woman">woman</button> or <button class="link-btn" type="button" data-demo-as="man">man</button></span><button class="btn btn-primary" type="submit">Send code</button></div>
+      <div class="si-aris"><img src="aris-laptop.webp" alt="ARIS with a laptop" width="64" height="123" loading="lazy"><p id="siSay">Hi, I’m ARIS! Sign in with your UPES email and I’ll find you a ride.</p></div>
+      <div class="field"><label class="flabel" for="siEmail">UPES student email<span class="sr">. You can leave out the ending, @stu.upes.ac.in</span></label><div class="ending"><input class="inp" id="siEmail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="yourname"><span aria-hidden="true">@stu.upes.ac.in</span></div></div>
+      <p class="error" id="siEmailErr" role="alert" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit">Send code</button>
+      <p class="hint demo-as" data-demo hidden>Demo account: <button class="link-btn" type="button" data-demo-as="woman">woman</button> or <button class="link-btn" type="button" data-demo-as="man">man</button></p>
     </form>
     <form id="siCodeForm" novalidate hidden>
       <p class="hint" id="siCodeHint" style="margin:0 0 12px"></p>
-      <div class="field"><label class="flabel" for="siCode">Code from the email</label><input class="inp" id="siCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
-      <p class="error" id="siCodeErr" hidden></p>
+      <div class="field"><label class="flabel" for="siCode">6-digit code from the email</label><input class="inp" id="siCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+      <p class="error" id="siCodeErr" role="alert" hidden></p>
       <div class="dlg-foot"><button class="btn btn-ghost" type="button" id="siBack">Use another email</button><button class="btn btn-primary" type="submit">Verify</button></div>
       <p class="hint" style="margin:8px 0 0">Didn’t get it? <button class="link-btn" type="button" id="siResend">Send a new code</button></p>
-      <p class="proto" data-demo>Prototype: any 6 digits work.</p>
+      <p class="proto" data-demo hidden>Prototype: any 6 digits work.</p>
     </form>
     <div id="siBot" class="si-bot"></div>
     <form id="siProfileForm" novalidate hidden>
       <p class="hint" id="siWho" style="margin:0 0 12px"></p>
       <div class="field"><label class="flabel" for="siName">Your name, as co-riders will see it</label><input class="inp" id="siName" maxlength="30" placeholder="e.g. Priya S."></div>
       <div class="field"><label class="flabel" for="siPhone">Phone number (WhatsApp)</label><input class="inp" id="siPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210"></div>
-      <p class="hint" style="margin:-6px 0 12px">So co-riders can reach you at the pickup point. It’s shown only to people in your pools, and only when you both turn on number sharing.</p>
-      <div class="row2">
+      <p class="hint under">Co-riders see it only if you both share.</p>
+      <div class="row2 who-row">
         <div class="field"><label class="flabel" for="siCampus">Campus</label><select class="inp" id="siCampus"><option value="bidholi">Bidholi</option><option value="kandholi">Kandoli</option></select></div>
         <div class="field"><label class="flabel" for="siGender">Gender</label><select class="inp" id="siGender"><option value="woman">Woman</option><option value="man">Man</option><option value="other" selected>Prefer not to say</option></select></div>
       </div>
-      <p class="hint" style="margin:-6px 0 12px">Gender lets women host and join women-only pools, and sets the app’s colours.</p>
-      <label class="consent" for="siAgree"><input type="checkbox" id="siAgree"><span>I’m 18 or older, and I agree to the <button class="link-btn" type="button" data-doc="terms">Terms</button> and have read the <button class="link-btn" type="button" data-doc="privacy">Privacy policy</button>.</span></label>
-      <p class="error" id="siNameErr" hidden></p>
+      <p class="hint under">Gender is for women-only pools and the app’s colours.</p>
+      <label class="consent" for="siAgree"><input type="checkbox" id="siAgree"><span>I’m 18 or older, agree to the <button class="link-btn" type="button" data-doc="terms">Terms</button> and have read the <button class="link-btn" type="button" data-doc="privacy">Privacy policy</button>.</span></label>
+      <p class="error" id="siNameErr" role="alert" hidden></p>
       <div class="dlg-foot"><button class="btn btn-ghost" type="button" id="siRestart">Use another email</button><button class="btn btn-primary" type="submit">Finish</button></div>
     </form>
   </div>
@@ -258,8 +282,8 @@
 </div></dialog>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="toasts news" id="news" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script>
 (function(){
 "use strict";

@@ -1,8 +1,9 @@
 /* ---------- Header ---------- */
 .site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:2px solid var(--edge)}
 .bar{display:flex;align-items:center;gap:28px;height:68px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-stretch:90%;font-size:1.1rem;letter-spacing:-.02em;flex:none}
-.mark{width:32px;height:32px;border-radius:9px;background:var(--brand);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;flex:none}
+/* where the bar is too narrow for all of it (large text, small phones), the name gives way: it falls onto a second line, out of sight */
+.brand{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:0 10px;height:42px;line-height:42px;overflow:hidden;white-space:nowrap;text-decoration:none;font-weight:800;font-stretch:90%;font-size:1.1rem;letter-spacing:-.02em;flex:0 1000 auto;min-width:36px}
+.mark{width:32px;height:32px;margin:5px 0;border-radius:9px;background:var(--brand);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--hard);display:grid;place-items:center;flex:none}
 .toplinks{display:flex;gap:2px}
 .toplinks a{font-size:.94rem;font-weight:500;color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:10px;transition:color .15s,background-color .15s}
 .toplinks a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -10,3 +11,5 @@
 .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:color .15s,border-color .15s}
 .icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
 @media (max-width:860px){.toplinks{display:none}}
+@media (max-width:480px){.bar{gap:12px}}
+@media (max-width:359px){.bar-end .icon-btn{display:none}}   /* no room: it follows the phone */

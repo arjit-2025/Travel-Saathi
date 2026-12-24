@@ -1,19 +1,23 @@
 /* ---------- Pool card (compact since v41): when and the fare on top, the route, the host and details, then who's in, seats and the action ---------- */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
 .pcard{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px;position:relative;transition:border-color .15s,box-shadow .15s;animation:cardIn .35s ease-out backwards}
 .pcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-shadow:var(--shadow-2)}
 .pcard.women{border-color:color-mix(in srgb,var(--rose) 35%,var(--line))}
+/* Search can hold hundreds of cards: what is in one is measured and drawn only when someone scrolls near it. The number is the
+   height of a usual card, so the page is as long as it will be. */
+#findGrid .pcard{content-visibility:auto;contain-intrinsic-size:auto 244px}
 .pcard.past{opacity:.6}
 .pcard.past:hover{box-shadow:none;border-color:var(--line-2)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.pc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .pc-date{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:1.15rem;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-bottom:1px}
-.pc-rel{font-style:normal;font-size:.74rem;font-weight:600;letter-spacing:0;color:var(--brand-ink);background:var(--brand-tint);padding:3px 8px;border-radius:999px}
+.pc-rel{font-style:normal;font-size:.76rem;font-weight:600;letter-spacing:0;color:var(--brand-ink);background:var(--brand-tint);padding:3px 8px;border-radius:999px}
 .pc-when b{display:flex;align-items:baseline;gap:4px;font-size:1.5rem;font-weight:650;letter-spacing:-.03em;line-height:1.05}
 .pc-when b small{font-size:.8rem;font-weight:550;letter-spacing:0;color:var(--ink-3)}
-.pc-price{text-align:right;line-height:1.2}
+.pc-price{text-align:right;line-height:1.2;flex:none}
 .pc-price b{display:block;font-size:1.15rem;font-weight:650;letter-spacing:-.01em}
-.pc-price small{display:block;font-size:.76rem;color:var(--ink-3)}
+.pc-price small{display:block;font-size:.8rem;color:var(--ink-3)}
+.pc-price b small{display:inline;font-weight:550;font-stretch:100%;letter-spacing:0;margin-left:4px}
 /* The route sits in a soft box, with a short line joining pickup and drop-off (v43) */
 .pc-route{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 12px;align-items:center;background:var(--bg-2);border-radius:12px;padding:10px 12px}
 .pc-route .rt-dot{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--brand);background:var(--surface)}
@@ -27,12 +31,14 @@
 .facts .arrival{color:var(--brand-ink);font-weight:550}
 .facts .host{color:var(--ink-2)}
 .facts .host b{color:var(--ink);font-weight:650}  /* the host's name stands out (v41) */
-.pc-foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:auto}
-.pc-foot .stack{display:flex;flex:none}
+.pc-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:auto}
+/* on a narrow card the faces give way, whole ones at a time (they fall onto a second line, out of sight), so the seats left can always be read */
+.pc-foot .stack{display:flex;flex:0 1000 auto;flex-wrap:wrap;row-gap:8px;min-width:0;height:32px;padding:2px;margin:-2px 0 -2px -2px;overflow:hidden}
+.pc-foot .stack::before{content:"";width:1px;height:28px;margin-right:-1px}   /* so that the first face can fall, too */
 .pc-foot .stack .avatar,.pc-foot .stack .more{margin-left:-4px;box-shadow:0 0 0 2px var(--surface)}
 .pc-foot .stack > :first-child{margin-left:0}
-.stack .more{width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--ink-2);font-size:.7rem;font-weight:650;display:grid;place-items:center;flex:none}
-.pc-seats{flex:1;min-width:0;font-size:.86rem;font-weight:600;color:var(--green-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack .more{width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--ink-2);font-size:.75rem;font-weight:650;display:grid;place-items:center;flex:none}
+.pc-seats{flex:1 0 auto;font-size:.86rem;font-weight:600;color:var(--green-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc-seats.low{color:var(--yellow-ink)}
 .pc-seats.full{color:var(--ink-2)}
 .pc-seats.past{color:var(--ink-3);font-weight:500}
@@ -40,30 +46,24 @@
 .riders .stack{display:flex;flex:none}
 .riders .stack .avatar{margin-left:-4px;box-shadow:0 0 0 2px var(--surface)}
 .riders .stack > :first-child{margin-left:0}
-.riders small{color:var(--ink-3);font-size:.8rem}
-.riders .first{color:var(--brand-ink);font-weight:550;font-size:.86rem}
+.riders{font-size:.92rem;font-weight:500}
 .pc-actions{display:flex;align-items:center;gap:6px;flex:none}
 .pc-actions .btn{height:36px}
 .pc-actions .icon-btn{width:36px;height:36px}
 
 /* Shared parts other screens still use */
 .avatar{width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center;font-weight:600;font-size:.84rem;color:#1F2430;flex:none}
-.avatar.sm{width:28px;height:28px;font-size:.68rem}
+.avatar.sm{width:28px;height:28px;font-size:.75rem;letter-spacing:-.03em}
 .avatar.lg{width:60px;height:60px;font-size:1.2rem}
-.trip{background:var(--bg-2);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:14px 1fr;column-gap:12px}
-.trip .rt-dot,.ride-route .rt-dot{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--brand);margin-top:5px;background:var(--surface)}
-.trip .rt-dot.to,.ride-route .rt-dot.to{border:0;border-radius:3px;background:var(--ink)}
-.trip .rt-conn,.ride-route .rt-conn{width:2px;margin:3px auto;background:var(--line-2);min-height:28px;border-radius:1px}
-.trip .rt-lbl,.ride-route .rt-lbl{display:block;font-size:.76rem;color:var(--ink-3);line-height:1.2}
-.trip .rt-place,.ride-route .rt-place{display:block;font-weight:550;line-height:1.3}
-.trip .rt-mid,.ride-route .rt-mid{display:flex;align-items:center}
+.trip{background:var(--bg-2);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:12px}
+.trip .rt-dot{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--brand);margin-top:5px;background:var(--surface)}
+.trip .rt-dot.to{border:0;border-radius:3px;background:var(--ink)}
+.trip .rt-conn{width:2px;margin:3px auto;background:var(--line-2);min-height:28px;border-radius:1px}
+.trip .rt-lbl{display:block;font-size:.76rem;color:var(--ink-3);line-height:1.2}
+.trip .rt-place{display:block;font-weight:550;line-height:1.3}
+.trip .rt-mid{display:flex;align-items:center}
 .rt-time{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:550;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
-.fare{text-align:right;line-height:1.15}
-.fare b{font-size:1.2rem;font-weight:650}
-.fare small{display:block;color:var(--ink-3);font-size:.74rem}
 .privacy{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--ink-3);background:var(--bg-2);border-radius:10px;padding:8px 10px}
-.return-banner{border:1px solid color-mix(in srgb,var(--brand) 25%,transparent);background:var(--brand-tint);border-radius:var(--r);padding:14px 16px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--ink)}
-.return-banner > div{flex:1 1 220px;min-width:0}
-.return-banner b{display:block;font-weight:600}
-.return-banner p{margin:2px 0 0;color:var(--ink-2);font-size:.92rem}
 .shared-pool .pcard{animation:none;margin:4px 0 0}
+.shared-pool .pcard + .pcard{margin-top:12px}
+.sp-full{margin:14px 0 0}

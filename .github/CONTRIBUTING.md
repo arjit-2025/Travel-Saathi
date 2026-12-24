@@ -32,6 +32,8 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
    - A new feature goes in its own new file with a free number, for example `src/app/js/185-badges.js` and `src/app/css/155-badges.css`. Pieces are joined in file-name order.
    - All app pieces share one scope, so they can use each other's functions. Code that runs straight away must come after the code it uses.
    - Pass anything a student typed through `esc()` before it goes into HTML.
+   - Draw with `paint()` or `paintList()` (`035-paint`), which change only what is different: the page refreshes itself while people read and type.
+   - Every page has to fit a phone 320 px wide, with everything you tap at least 40 px high (the sizes for touch screens are in `172-touch.css`).
    - Use `addEventListener`, never `onclick="…"` in the HTML: the browser refuses it on the live site. A file from another site needs its full address in `site/vercel.json`.
    - Use the one shared pop-up box (`openDialog()`, `closeDialog()`), and don't open anything while `dialogBusy()` is true.
    - Keep the words plain and friendly, and keep everything usable with a keyboard and a screen reader.
@@ -39,7 +41,7 @@ Below, **`py`** means `tools\.venv\Scripts\python` on Windows or `tools/.venv/bi
    - `py tools/build.py` joins the pieces into `site/` and writes the fingerprints of the pages' scripts into `site/vercel.json`. Commit both together: browsers refuse a script whose fingerprint isn't there.
    - `py tools/check.py` finds syntax errors in the pages, the functions and the SQL, and notices hand edits to built files.
    - `py tools/test.py` runs the browser checks in headless Chrome or Edge.
-   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. Checks run on a phone-sized screen; one whose name ends in `Laptop` runs at 1280 px. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
+   - For new behaviour, add a check to [`tools/tests/app-scenarios.js`](../tools/tests/app-scenarios.js) and run it alone with `py tools/test.py <name>`. What happens on a slow or lost connection goes in [`tools/tests/live-scenarios.js`](../tools/tests/live-scenarios.js) instead, where a pretend database answers when your check says so. Checks run on a phone-sized screen; one whose name ends in `Laptop` runs at 1280 px, and in `Narrow` at 320 and 360 px. Name each result so that `true` means "works". `py tools/test.py --shots` saves screenshots.
 4. **Open a pull request** with the pieces and the rebuilt `site/` files. GitHub runs the same build, check and test steps, and a green tick means they passed. Fill in the checklist in the pull request form.
 
 ## Database changes

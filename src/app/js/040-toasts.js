@@ -1,9 +1,27 @@
 /* ---------- Toasts, confetti ---------- */
+/* Two places. What the student's own tap did stands at the bottom, near the thumb. News about what others did (v57) comes in under
+   the top bar: it can come at any moment, and at the bottom it lay on the very button that was about to be tapped.
+   Where the first ones show: at the bottom of the page. Behind an open pop-up box nobody could read them, so then inside that box. In a
+   pool chat they stand above the quick replies and the message box, which can be used at once. */
+function placeToasts(){
+  const box = $("#toasts"), home = $("#dlg").open ? $("#dlg") : $("#dlgSignin").open ? $("#dlgSignin") : document.body;
+  if (box.parentNode !== home) home.appendChild(box);
+  const chat = home === document.body && state.view === "board" ? $("#boardTabBody .quick") : null, top = chat ? chat.getBoundingClientRect().top : 0;
+  box.style.bottom = (top > 160 ? Math.max(0, window.innerHeight - top + 18 - parseFloat(getComputedStyle(box).paddingBottom)) : 0) + "px";
+  return box;
+}
+function placeNews(){
+  const box = $("#news"); box.style.top = Math.max(0, ...[".topbar", "#notes"].map(s => $(s).getBoundingClientRect().bottom)) + "px";
+  return box;
+}
+/* action: a button, {label, fn}; here: the words belong to this page and go when it's left (show, 070); news: see above. The same
+   words never stand there twice. */
 function toast(msg, action){
-  const box = $("#toasts");
-  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role","status");
+  const box = action && action.news ? placeNews() : placeToasts();
+  Array.from(box.children).forEach(x => { if (x.firstChild.textContent === msg) x.remove(); });
+  const t = document.createElement("div"); t.className = "toast"+(action && action.here ? " here" : ""); t.setAttribute("role","status");
   const span = document.createElement("span"); span.textContent = msg; t.appendChild(span);
-  if (action){ const b = document.createElement("button"); b.type="button"; b.textContent = action.label; b.addEventListener("click", function(){ action.fn(); t.remove(); }); t.appendChild(b); }
+  if (action && action.label){ const b = document.createElement("button"); b.type="button"; b.textContent = action.label; b.addEventListener("click", function(){ action.fn(); t.remove(); }); t.appendChild(b); }
   box.appendChild(t);
   while (box.children.length > 2) box.removeChild(box.firstChild);
   setTimeout(() => t.remove(), action ? 6500 : 3800);
@@ -21,18 +39,4 @@ function burst(x, y){
   }
 }
 function burstCenter(){ burst(window.innerWidth/2, window.innerHeight/2.6); }
-function countUp(el, to){
-  if (reduce){ el.textContent = to; return; }
-  const start = performance.now(), dur = 700;
-  function f(t){ const k = Math.min(1,(t-start)/dur); el.textContent = Math.round(to*(1-Math.pow(1-k,3))); if (k<1) requestAnimationFrame(f); }
-  requestAnimationFrame(f);
-}
-
-function countUpKg(el, to){
-  if (!el) return;
-  if (reduce){ el.textContent = kg(to); return; }
-  const start = performance.now(), dur = 900;
-  function f(t){ const k = Math.min(1,(t-start)/dur); el.textContent = kg(to*(1-Math.pow(1-k,3))); if (k<1) requestAnimationFrame(f); }
-  requestAnimationFrame(f);
-}
 

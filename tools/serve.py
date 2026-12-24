@@ -8,7 +8,7 @@
 The two pages are rebuilt from src/app/ and src/landing/ on every reload, so your edits show straight away.
 site/ itself isn't changed: run tools/build.py before you commit. Stop with Ctrl+C.
 """
-import argparse, functools, http.server, pathlib, re, sys
+import argparse, functools, http.server, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -32,12 +32,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         html = html.replace('<script defer src="/_vercel/insights/script.js"></script>', "")
         if name == "app.html" and not self.live:
-            html = re.sub(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase/[^>]*></script>', "", html)   # no real database
-            html = html.replace('LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";')
+            html = html.replace('LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";')   # sample data: the real database isn't asked
         data = html.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_error(self, code, message=None, explain=None):
+        if code != 404:
+            return super().send_error(code, message, explain)
+        data = (ROOT / "site" / "404.html").read_bytes()   # the page Vercel shows for an address that doesn't exist
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

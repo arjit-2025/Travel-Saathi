@@ -17,6 +17,7 @@ Where things are:
 - **Share on WhatsApp:** every pool has a share button that sends the pool's own link (`app.html#pool=...`). Opening the link shows that pool with a Join button.
 - **Alert emails and trip reminders** (needs database update 8 and the `send-emails` function; see below).
 - **"Someone joined your pool" emails** for hosts (needs database update 9 and the newer `send-emails.ts`; see below).
+- **An email when a ride is off** (needs database update 19 and the newest `send-emails.ts`; see below).
 - **Phone notifications** (pop-ups on the phone when someone joins your pool and more; needs database update 10 and the `send-push` function; see below).
 - **"How it works" on the home page is a scroll story:** as visitors scroll, a cab drives from UPES to the city, each stop lights up a step, and ARIS waves at the end. On phones the cab follows the scroll down a road beside the steps. People who turn off animations see the finished picture. Nothing to set up.
 - **The example pool on the home page** is still an example.
@@ -79,7 +80,7 @@ Also keep these as they are:
 - **Authentication**, then **Sign In / Providers**, **Email**: **Email OTP Expiration** at `600` seconds (the 10 minutes the app tells students) and **Email OTP Length** at `6`.
 - Never share your **service_role** or **secret** key, your Resend API keys or your database password with anyone. The **publishable** key in `app.html` is meant to be public.
 
-To review reports, open **Table Editor**, then **all_reports**. New reports are at the top. To mark one as handled, open the **reports** table and change its **status** to `reviewed` or `resolved`; you can add a note in **admin_note**.
+To review reports, the easiest way is **Profile > Admin** in the app (since update 15). In Supabase, open **Table Editor**, then **all_reports**. New reports are at the top. To mark one as handled, open the **reports** table and change its **status** to `reviewed` or `resolved`; you can add a note in **admin_note**.
 
 To check the nightly clean-up is scheduled, open **Integrations** (or **Database**), then **Cron**, and look for `travel-saathi-cleanup`. If it's missing, turn on **pg_cron** under **Database**, **Extensions**, and run the file again.
 
@@ -235,6 +236,23 @@ Set it up (about 2 minutes). It works with the website as it is now and with the
 2. Look at the safety switch once: **Authentication**, **Hooks**, **Before User Created** is enabled (see [above](#one-safety-switch-to-turn-on-after-update-7)).
 3. In **Admin > Students**, search for `+`. An account found there was made before this update and still works. If it belongs to someone you suspended, suspend it too.
 
+## Update 19: women-only pools, reports that ring, an email when a ride is off
+
+What changes:
+
+- **Women-only pools** show only to students whose profile says Woman. Until now every signed-in student could read them: where, when, the host's name and the note. Whoever is already in one still sees it.
+- **Reports ring.** When a student sends a report, you get a notice in the app, and on your phone if you turned phone notifications on. **Admin** has a button to copy the email of both students, so that you can write back.
+- **An email when a ride is off.** When a host cancels, or takes someone out of the pool, that rider gets an email within about a minute. Until now it was only a notice in the app and on phones with notifications on. Students can switch it off in **Profile**, together with the trip reminders.
+- **Nothing arrives twice.** When the connection breaks before the answer, a browser may send the same pool or message again by itself. The database now takes each only once.
+
+Set it up (about 5 minutes), **before the new website (app v57) goes live**:
+
+1. Open `supabase/updates/supabase-update-19.sql` with a text editor (Notepad is fine) and copy everything. In Supabase: **SQL Editor**, **New query**, paste, **Run**. Supabase may ask you to confirm "destructive operations": the file replaces some old rules with new ones. It deletes no pools, chats or accounts, so confirm. It then shows "Success. No rows returned".
+2. Open `supabase/functions/send-emails.ts` the same way and copy everything. In Supabase: **Edge Functions**, open `send-emails`, **Code**, delete everything, paste, **Deploy**. Keep **Verify JWT** off. This also gives the emails the site's colours.
+3. **Test it** once the new website is live. Join one of your pools with a second test account, then cancel the pool. Don't open the app on the second account until the email is there: whoever has already read the notice in the app gets no email. Within about a minute the second account should get "Cancelled: your cab pool on ...".
+
+Once the new website is live, the line near the top of **Admin** should say that everything works. If it says "Needs a look: Emails" ten minutes after step 2, step 2 didn't arrive: do it again.
+
 ## Address search and maps (free, nothing to set up)
 
 Address search uses Photon, a free search service built on OpenStreetMap, and the map on **Start a pool** uses free OpenStreetMap maps. There is no key, account or payment. Both ask sites to keep usage reasonable, which a campus site does easily.
@@ -281,6 +299,17 @@ The order matters: the app must send the check (steps 1 to 3) before Supabase st
 - The code is on GitHub at `arjit-2025/Travel-Saathi`. Vercel watches the `main` branch and puts every push live in about 10 seconds.
 - In Vercel the project's **Root Directory** is `site` (Project, **Settings**, **Build and Deployment**). Only that folder is served, so the guides, tools and database files never appear on the website. **Framework Preset** stays on **Other**, with no build command.
 - The domain `travelsaathi.site` is connected under **Settings**, **Domains**.
+
+## Telling Google about the site (optional, free)
+
+The site has everything Google looks for: a name, a description, an icon and a list of its pages ([travelsaathi.site/sitemap.xml](https://travelsaathi.site/sitemap.xml)). Google finds it by itself after a while. Registering the site is quicker, and shows you what people searched for before they opened it.
+
+1. Open [search.google.com/search-console](https://search.google.com/search-console) with your Google account and choose **Add property**.
+2. Pick **Domain**, type `travelsaathi.site`, and copy the line it shows (it starts with `google-site-verification=`).
+3. Where you manage the domain (GoDaddy), open its **DNS** settings and add a record of type **TXT**: name `@`, value the line you copied. It’s public and can stay there. Leave the other records as they are: the site and its emails need them.
+4. Back in Search Console, choose **Verify**. It can take a few minutes, sometimes a day.
+5. Open **Sitemaps**, type `sitemap.xml` and **Submit**.
+6. In the search box at the top, type `https://travelsaathi.site/` and choose **Request indexing**.
 
 ## Checking the live site
 

@@ -18,11 +18,11 @@ function celebrateFull(p){
   }
   arisPopPool = p.id;
   const c = cap(p);
-  $("#arisPopText").textContent = c + " of " + c + " seats taken. Time to book the cab together.";
-  el.hidden = false; setTimeout(() => { const b = $("[data-aris-go]", el); if (b) b.focus(); }, 60);
+  $("#arisPopText").textContent = c + " of " + c + " seats taken. " + (p.host === "me" ? "You’re the host, so you book the cab" : firstName(p.host) + " is the host and books the cab") + ", unless you agree otherwise.";
+  el.hidden = false; cover(el, true); setTimeout(() => { const b = $("[data-aris-go]", el); if (b) b.focus(); }, 60);
   burstCenter();
 }
-function closeArisPop(){ const el = $("#arisPop"), was = !!(el && !el.hidden); if (el) el.hidden = true; arisPopPool = null; if (was || arisWaiting) flushAris(); }
+function closeArisPop(){ const el = $("#arisPop"), was = !!(el && !el.hidden); if (was){ el.hidden = true; cover(null, false); } arisPopPool = null; if (was || arisWaiting) flushAris(); }
 /* Shows a "Pool full!" that was waiting, once nothing else is on screen and the pool is still yours and still full. */
 function flushAris(){
   setTimeout(() => {

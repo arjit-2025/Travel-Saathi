@@ -13,6 +13,8 @@ function loadQr(){
   });
   return qrLoading;
 }
+/* What the pictures need from another site, but not for long: without the QR library they carry the address in words. */
+function soon(job){ return Promise.race([job, waitFor(6000)]).catch(() => null); }
 function loadImg(src){ return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 function rrect(x, X, Y, w, h, r){ x.beginPath(); x.moveTo(X+r, Y); x.arcTo(X+w, Y, X+w, Y+h, r); x.arcTo(X+w, Y+h, X, Y+h, r); x.arcTo(X, Y+h, X, Y, r); x.arcTo(X, Y, X+w, Y, r); x.closePath(); }
 /* Shrinks the text to fit, then cuts it with … if it still doesn't. Leaves x.font set. */
@@ -21,8 +23,8 @@ function fitText(x, t, maxW, size, min, font){
   while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
   return t + "…";
 }
-/* The look of both story pictures (v36, orange since v38): the brand orange, a soft light in one corner, a faint map grid, white cards, Geist. */
-/* v46: the cobalt backdrop of the app's big panels, cream cards outlined in navy with hard shadows, the orange logo and marker */
+/* The look of both story pictures (v46): the cobalt backdrop of the app's big panels with a faint map grid, cream cards outlined
+   in navy with hard shadows, the orange logo and marker. */
 const STORY = {brand:"#1F4BFF", orange:"#FF8133", cream:"#FFFBF5", ink:"#0A1033", ink2:"#2E3760", ink3:"#4A5378", line:"#E5DACB", gap:"#C9B9A4", green:"#0B7A3B", rose:"#9D174D", roseTint:"#FCE7F3"};
 const STORY_FONT = '"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 function storyFonts(){ return Promise.all(["800 120px", "700 60px", "500 32px"].map(f => document.fonts.load(f + ' "Bricolage Grotesque"'))).catch(() => null); }
@@ -98,8 +100,7 @@ function storyFooter(x){
   x.fillStyle = "#FFFFFF"; x.font = "500 28px " + STORY_FONT; x.fillText("Cab pools for UPES students", 70, 1882);
 }
 async function makeStory(p){
-  await storyFonts();
-  const [qr, aris] = await Promise.all([loadQr().catch(() => null), loadImg("aris-peace.webp")]);
+  const [qr, aris] = await Promise.all([soon(loadQr()), loadImg("aris-peace.webp"), soon(storyFonts())]);
   const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"), e = ends(p), f = free(p), n = cap(p), F = STORY_FONT;
   x.textBaseline = "alphabetic";
@@ -110,7 +111,7 @@ async function makeStory(p){
   // the pool, as a white card: day and time, fare, route, seats
   const cx = 70, cy = 590, cw = 940, L = cx + 60, R = cx + cw - 60;
   storyCard(x, cx, cy, cw, 572, 48);
-  const day = p.time.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"}), hm = fmt12(p.time).split(" ");
+  const day = fullDay(p.time), hm = fmt12(p.time).split(" ");
   x.fillStyle = STORY.ink3; x.font = "500 34px " + F; x.fillText(day, L, cy + 96);
   x.fillStyle = STORY.ink; x.font = "600 108px " + F; tracking(x, -4); x.fillText(hm[0], L, cy + 206);
   const tw = x.measureText(hm[0]).width; tracking(x, 0);
@@ -118,7 +119,7 @@ async function makeStory(p){
   x.textAlign = "right";
   if (p.fare){
     x.fillStyle = STORY.ink; x.font = "600 64px " + F; x.fillText(rupees(p.fare), R, cy + 150);
-    x.fillStyle = STORY.ink3; x.font = "500 30px " + F; x.fillText("total · ≈ " + rupees(Math.round(p.fare / n)) + " each", R, cy + 198);
+    x.fillStyle = STORY.ink3; x.font = "500 30px " + F; x.fillText("total · ≈ " + rupees(Math.round(p.fare / n)) + (free(p) ? " each if full" : " each"), R, cy + 198);
   } else {
     x.fillStyle = STORY.ink2; x.font = "500 32px " + F; x.fillText("Fare agreed", R, cy + 150); x.fillText("in the pool chat", R, cy + 194);
   }
@@ -160,13 +161,13 @@ function sharePool(p, opts){
   const wa = "https://wa.me/?text=" + encodeURIComponent(full);
   let blob = null, thumbUrl = null;
   openDialog(opts.fresh ? "Your pool is live! Share it" : "Share this pool",
-    '<p class="hint" style="margin-top:0">'+(opts.fresh ? "Shared pools fill up much faster. " : "")+'Post the story on Instagram or WhatsApp status. Its big QR code opens this pool, and anyone can join after signing in.</p>'+
+    '<p class="hint" style="margin-top:0">'+(opts.fresh ? "Shared pools fill up much faster. " : "")+'Post the story on Instagram or WhatsApp status. Its big QR code opens this pool, and '+(p.women ? "women students" : "students")+' can join after signing in.</p>'+
     '<div class="story-wrap"><div class="story-thumb" id="shThumb"><span>Making your story…</span></div>'+
     '<div class="share-btns">'+
       '<button class="btn btn-ig" type="button" id="shStory" disabled>'+IG_ICON+'Share to story</button>'+
       '<a class="btn btn-wa" href="'+esc(wa)+'" target="_blank" rel="noopener" id="shWa">'+WA_ICON+'Send on WhatsApp</a>'+
-      '<button class="btn btn-ghost" type="button" id="shSave" disabled>'+ic("check",16)+'Save image</button>'+
-      '<button class="btn btn-ghost" type="button" id="shCopy">'+ic("external",16)+'Copy link</button>'+
+      '<button class="btn btn-ghost" type="button" id="shSave" disabled>'+ic("save",16)+'Save image</button>'+
+      '<button class="btn btn-ghost" type="button" id="shCopy">'+ic("link",16)+'Copy link</button>'+
     '</div></div>'+
     (opts.fresh && pushState() === "off" ? '<div class="push-hint" id="shPushHint">'+ic("bell",16)+'<span>Get a pop-up on your phone when someone joins.</span><button class="btn btn-soft btn-sm" type="button" id="shPush">Turn on</button></div>' : ''),
     body => {

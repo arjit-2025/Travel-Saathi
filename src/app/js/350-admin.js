@@ -2,14 +2,26 @@
    Only for the site owner. On the live site every number, list and button asks the database, which first checks its
    admin list (update 15); anyone else gets "This page is for the site owner". The demo shows made-up examples.
    Never shown here: pool chats, phone numbers and emergency contacts. A student's email only on "Copy email". */
-const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null};
+const ADM = {data:{}, err:{}, ver:{}, rtab:"new", ptab:"up", pq:"", sq:"", built:false, fresh:true, timer:null, demo:null, count:0, counted:0, goTo:null};
+const DB_NEWEST = 19;   // the newest database update
 const ADM_PARTS = ["overview", "reports", "pools", "students"];
 const ADM_DOW = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
 function adminAllowed(){ return !!me && (LIVE.on ? !!state.isAdmin : true); }
+/* The card in Profile says how many reports wait for the owner (v57); asked at most once in five minutes. */
+function admWaiting(){ return LIVE.on ? ADM.count : admDemo().reports.filter(r => r.status === "new").length; }
+async function admCount(){
+  if (!LIVE.on || Date.now() - ADM.counted < 300000) return;
+  ADM.counted = Date.now();
+  try { ADM.count = (await liveAdminCall("admin_overview")).reportsNew || 0; } catch(e){ return; }
+  if (state.view === "profile" && adminAllowed()) paint($("#pfAdmin"), adminCardHTML());
+}
+/* To a part of the page: the tiles, the line below them and a report's notice lead there. */
+function admTo(id){ const el = document.getElementById(id); ADM.goTo = null; if (el) el.scrollIntoView({block:"start", behavior:reduce ? "auto" : "smooth"}); }
 function adminCardHTML(){
+  const n = admWaiting();
   return '<a class="toggle-card adm-entry" href="#admin"><div class="adm-ei"><span>'+ic("shield",20)+'</span><div><b>Admin</b>'+
-    '<small>Reports, pools, students and numbers. Only your account sees this.</small></div></div>'+ic("arrow",18)+'</a>';
+    '<small>'+(n ? '<b class="adm-wants">'+n+(n === 1 ? " report waits" : " reports wait")+' for you.</b> ' : 'Reports, pools, students and numbers. ')+'Only your account sees this.</small></div></div>'+ic("arrow",18)+'</a>';
 }
 function admAv(id, name){ return '<span class="avatar sm adm-av" style="background:'+colorFor(String(id))+'" aria-hidden="true">'+esc(initials(name))+'</span>'; }
 function admWhen(iso){ const d = new Date(iso); return fmtDay(d)+", "+fmt12(d); }
@@ -23,10 +35,10 @@ function admDemo(){
   ADM.demo = {
     reports:[
       {id:1, created_at:ago(0,5), status:"new", reason:"Didn’t show up", details:"We waited 15 minutes at the gate. He stopped answering in the chat.",
-       note:null, about:"u6", about_name:"Kabir N.", about_suspended:false, reporter_name:"Riya S.", pool:null,
+       note:null, about:"u6", about_name:"Kabir N.", about_suspended:false, reporter:"u2", reporter_name:"Riya S.", pool:null,
        from_name:"Bidholi campus", to_name:"Dehradun railway station", departs_at:ago(0,7), nth:2},
       {id:2, created_at:ago(1,2), status:"new", reason:"Overcharging", details:"Asked each of us for ₹150 more than the fare plan we all agreed.",
-       note:null, about:"u3", about_name:"Dev P.", about_suspended:false, reporter_name:"Meher J.", pool:null,
+       note:null, about:"u3", about_name:"Dev P.", about_suspended:false, reporter:"u5", reporter_name:"Meher J.", pool:null,
        from_name:"Jolly Grant Airport", to_name:"Bidholi campus", departs_at:ago(2,1), nth:1}
     ],
     past:[
@@ -71,7 +83,7 @@ function admDemoPart(part){
     routesTotal:100, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:38}, {from:"Bidholi campus", to:"Dehradun railway station", pools:24},
       {from:"Jolly Grant Airport", to:"Bidholi campus", pools:14}, {from:"Kandoli campus", to:"ISBT Dehradun", pools:9}],
     busy:[{dow:5, hour:16, pools:11}, {dow:0, hour:16, pools:9}],
-    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:18}};
+    health:{emailsToday:46, emailsFailed:0, pushToday:31, pushFailed:0, devices:58, cleanupAt:clean.toISOString(), unfinished:5, version:DB_NEWEST}};
 }
 
 /* ---------- loading: each part on its own, the newest answer wins ---------- */
@@ -85,9 +97,9 @@ async function admGet(part){
 function admLoad(parts){
   (parts || ADM_PARTS).forEach(async part => {
     const v = ADM.ver[part] = (ADM.ver[part] || 0) + 1;
-    try { const d = await admGet(part); if (v !== ADM.ver[part]) return; ADM.data[part] = d || (part === "overview" ? {} : []); ADM.err[part] = null; }
+    try { const d = await admGet(part); if (v !== ADM.ver[part]) return; ADM.data[part] = d || (part === "overview" ? {} : []); ADM.err[part] = null; if (part === "overview") ADM.count = ADM.data.overview.reportsNew || 0; }
     catch(e){ if (v !== ADM.ver[part]) return; ADM.err[part] = liveErr(e); }
-    if (state.view === "admin" && adminAllowed() && ADM.built) admFill([part]);
+    if (state.view === "admin" && adminAllowed() && ADM.built){ admFill([part]); if (ADM.goTo && ADM.data.overview && ADM.data.reports) admTo(ADM.goTo); }
   });
 }
 /* The router calls this each time the page is opened: fresh numbers every visit. */
@@ -99,8 +111,8 @@ function renderAdmin(){
   $("#admOnly").hidden = !adminAllowed();
   if (!adminAllowed()){
     ADM.built = false;
-    body.innerHTML = '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async">'+
-      '<h3>This page is for the site owner</h3><p>Nothing here is sent to your phone. If something went wrong on a ride, use Report in your pool chat.</p>'+
+    body.innerHTML = waitForMe() || (LIVE.on && me && state.isAdmin == null ? ghostPanels() : '') || '<div class="empty-state"><img class="empty-aris" src="aris-pointing.webp" alt="" width="170" height="162" loading="lazy" decoding="async">'+
+      '<h2>This page is for the site owner</h2><p>Nothing here is sent to your phone. If something went wrong on a ride, use Report in your pool chat.</p>'+
       '<div class="cta-row"><a class="btn btn-primary btn-sm" href="#explore">Back to Home</a></div></div>';
     return;
   }
@@ -108,7 +120,7 @@ function renderAdmin(){
   if (!ADM.built || !$("#admGlance")){
     body.innerHTML =
       (LIVE.on ? '' : '<p class="adm-sample">Demo: every number and name here is a made-up example.</p>')+
-      '<div class="stats" id="admGlance"></div>'+
+      '<div class="stats" id="admGlance"></div><div id="admOk"></div>'+
       '<div class="adm-cols"><div class="adm-col">'+
         '<div class="sec-head" id="admReports"><div><h2 class="sec-title">Reports to check</h2><p class="sec-sub">Newest first. Mark each one when you’ve handled it.</p></div>'+
           '<div class="seg" role="group" aria-label="Show reports" id="admRTabs"></div></div>'+
@@ -118,7 +130,7 @@ function renderAdmin(){
           '<label class="adm-search">'+ic("search",18)+'<span class="sr">Search pools</span><input class="inp" id="admPoolQ" autocomplete="off" placeholder="Search a place or a student"></label></div>'+
           '<div id="admPoolRows"></div></div>'+
       '</div><div class="adm-col">'+
-        '<div class="sec-head"><div><h2 class="sec-title">Cabs shared each week</h2><p class="sec-sub">Pools that left with 2 or more riders.</p></div></div>'+
+        '<div class="sec-head" id="admWeeks"><div><h2 class="sec-title">Cabs shared each week</h2><p class="sec-sub">Pools that left with 2 or more riders.</p></div></div>'+
         '<div class="panel" id="admChart"></div>'+
         '<div class="sec-head"><div><h2 class="sec-title">Popular this month</h2><p class="sec-sub">Where students go, by pools posted.</p></div></div>'+
         '<div class="panel" id="admPopular"></div>'+
@@ -139,14 +151,14 @@ function admWait(part){ return ADM.err[part] ? '<p class="adm-err">Couldn’t lo
 function admFill(parts){
   const O = ADM.data.overview;
   if (parts.indexOf("overview") >= 0){
-    if (!O){ $("#admGlance").innerHTML = admWait("overview"); $("#admChart").innerHTML = ""; $("#admPopular").innerHTML = ""; $("#admHealthList").innerHTML = ""; }
+    if (!O){ $("#admGlance").innerHTML = admWait("overview"); ["#admOk", "#admChart", "#admPopular", "#admHealthList"].forEach(s => { $(s).innerHTML = ""; }); }
     else {
-      const st = (icon, n, label, sub, cls) => '<div class="stat '+(cls||"")+'"><span class="si">'+ic(icon,20)+'</span><b>'+n+'</b><small>'+label+'</small><em>'+sub+'</em></div>';
+      const st = (icon, n, label, sub, to, cls) => '<button type="button" class="stat '+(cls||"")+'" data-adm="to" data-v="'+to+'"><span class="si">'+ic(icon,20)+'</span><b>'+n+'</b><small>'+label+'</small><em>'+sub+'</em></button>';
       $("#admGlance").innerHTML =
-        st("users", O.students || 0, "Students signed up", "+"+(O.studentsNew || 0)+" this week")+
-        st("car", O.poolsPosted || 0, "Pools posted, last 7 days", (O.poolsOpen || 0)+" open right now")+
-        st("check", O.shared || 0, "Cabs shared, last 7 days", (O.riders || 0)+" students rode", "c-gold")+
-        st("flag", O.reportsNew || 0, "Reports waiting for you", O.reportsNew ? "Oldest: "+ago(new Date(O.oldestReport)) : "Nothing waiting", O.reportsNew ? "adm-hot" : "");
+        st("users", O.students || 0, "Students signed up", "+"+(O.studentsNew || 0)+" this week", "admStudents")+
+        st("car", O.poolsPosted || 0, "Pools posted, last 7 days", (O.poolsOpen || 0)+" open right now", "admPools")+
+        st("check", O.shared || 0, "Cabs shared, last 7 days", (O.riders || 0)+" students rode", "admWeeks", "c-gold")+
+        st("flag", O.reportsNew || 0, "Reports waiting for you", O.reportsNew ? "Oldest: "+ago(new Date(O.oldestReport)) : "Nothing waiting", "admReports", O.reportsNew ? "adm-hot" : "");
       const weeks = O.weeks || [], max = Math.max.apply(null, weeks.map(w => w.shared).concat([1]));
       $("#admChart").innerHTML = '<div class="adm-chart" role="img" aria-label="Cabs shared each week: '+esc(weeks.map(w => w.shared).join(", "))+'">'+weeks.map(w =>
         '<div><b>'+w.shared+'</b><span style="height:'+Math.max(4, Math.round(w.shared / max * 84))+'px"></span><small>'+esc(admShort(w.week+"T12:00:00"))+'</small></div>').join("")+'</div>';
@@ -158,14 +170,18 @@ function admFill(parts){
         : '<p class="adm-wait">No pools in the last 30 days yet.</p>';
       const H = O.health || {}, today = new Date(); today.setHours(0, 0, 0, 0);
       const clean = H.cleanupAt ? new Date(H.cleanupAt) : null, cleanOk = clean && Date.now() - clean.getTime() < 26*3600000;
-      const row = (ok, title, text) => '<li><span class="adm-dot '+(ok ? "ok" : "warn")+'"></span><div><b>'+title+'</b><small>'+text+'</small></div></li>';
+      const oldMail = !!LIVE.features && LIVE.features.cancelEmails === false;   // update 19 is there, the email function that goes with it isn't
+      const bad = [], row = (ok, title, text) => { if (!ok) bad.push(title); return '<li><span class="adm-dot '+(ok ? "ok" : "warn")+'"></span><div><b>'+title+'</b><small>'+text+'</small></div></li>'; };
       $("#admHealthList").innerHTML = '<ul class="adm-health">'+
-        row(!H.emailsFailed, "Emails", (H.emailsToday || 0)+" sent today, "+(H.emailsFailed ? H.emailsFailed+" failed. They’re tried again 3 times." : "none failed."))+
+        row(!H.emailsFailed && !oldMail, "Emails", (H.emailsToday || 0)+" sent today, "+(H.emailsFailed ? H.emailsFailed+" failed. They’re tried again 3 times." : "none failed.")+
+          (oldMail ? " Riders get no email yet when a host cancels: put the newest send-emails.ts into Supabase, Edge Functions." : ""))+
         row(!H.pushFailed, "Phone notifications", (H.pushToday || 0)+" sent today"+(H.pushFailed ? ", "+H.pushFailed+" failed" : "")+". "+(H.devices || 0)+" phones have them on.")+
         row(cleanOk, "Nightly clean-up", clean ? "Last ran "+(clean >= today ? "today" : fmtDay(clean))+" at "+fmt12(clean)+"." : "No record of a run yet.")+
         row((H.unfinished || 0) < 10, "Unfinished sign-ups", (H.unfinished || 0)+" in the last 7 days. They’re deleted after "+timing("unfinishedSignupDays")+" days"+((H.unfinished || 0) >= 10 ? "; this many can mean bots." : "."))+
-        row(!!TURNSTILE_SITE_KEY, "Bot check at sign-in", TURNSTILE_SITE_KEY ? "On." : "Off: waiting for your Cloudflare key.")+
-        row((H.version || 0) >= 18, "Database", "Update "+(H.version || "?")+((H.version || 0) >= 18 ? ", every feature on." : ": run the newest update."))+'</ul>';
+        row((H.version || 0) >= DB_NEWEST, "Database", "Update "+(H.version || "?")+((H.version || 0) >= DB_NEWEST ? ", every feature on." : ": run update "+DB_NEWEST+" in Supabase."))+
+        '<li><span class="adm-dot '+(TURNSTILE_SITE_KEY ? "ok" : "")+'"></span><div><b>Bot check at sign-in</b><small>'+(TURNSTILE_SITE_KEY ? "On." : "Off. It needs a free key from Cloudflare.")+'</small></div></li></ul>';
+      // right under the numbers, so that nobody has to scroll past every pool to see that an email failed
+      $("#admOk").innerHTML = bad.length ? '<button class="adm-ok warn" type="button" data-adm="to" data-v="admHealth">'+ic("alert",18)+'<span>Needs a look: <b>'+bad.join(", ")+'</b></span></button>' : '<p class="adm-ok">'+ic("check",18)+'<span>Emails, notifications, clean-up and database: everything works.</span></p>';
     }
     $("#admRTabs").innerHTML = [["new", "New"+(O && O.reportsNew ? " ("+O.reportsNew+")" : "")], ["reviewed", "Reviewed"], ["resolved", "Resolved"]].map(t =>
       '<button type="button" data-adm="rtab" data-v="'+t[0]+'" aria-pressed="'+(ADM.rtab === t[0])+'">'+t[1]+'</button>').join("");
@@ -191,7 +207,8 @@ function admFill(parts){
           '<p class="adm-meta">Reported by '+esc(r.reporter_name || "a student")+(who ? ' · <span class="'+(r.nth > 1 ? "adm-repeat" : "")+'">'+admNth(r.nth)+first+'</span>' : '')+'</p>'+
           (r.note ? '<p class="adm-note"><b>Your note:</b> '+esc(r.note)+'</p>' : '')+
           '<div class="adm-actions">'+acts+'<button class="btn btn-ghost btn-sm" type="button" data-adm="note" data-id="'+r.id+'">'+(r.note ? "Edit note" : "Add a note")+'</button>'+
-          (r.about ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.about)+'" data-name="'+who+'">'+ic("mail",15)+'Copy email</button>'+
+          (r.reporter ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.reporter)+'" data-name="'+esc(r.reporter_name || "")+'">'+ic("mail",15)+'Copy '+(r.reporter_name ? esc(r.reporter_name.split(" ")[0])+"’s" : "the reporter’s")+' email</button>' : '')+
+          (r.about ? '<button class="btn btn-ghost btn-sm" type="button" data-adm="email" data-user="'+esc(r.about)+'" data-name="'+who+'">'+ic("mail",15)+'Copy '+(first ? first+"’s" : "their")+' email</button>'+
             '<button class="btn '+(r.about_suspended ? "btn-ghost" : "btn-danger")+' btn-sm" type="button" data-adm="suspend" data-user="'+esc(r.about)+'" data-name="'+who+'" data-v="'+(r.about_suspended ? "off" : "on")+'">'+
             (r.about_suspended ? "Lift suspension" : ic("ban",15)+"Suspend "+first)+'</button>' : '')+'</div></article>';
       }).join("");
@@ -238,13 +255,14 @@ function admReport(id){ return (ADM.data.reports || []).find(r => String(r.id) =
 $("#adminBody").addEventListener("click", async e => {
   const b = e.target.closest("[data-adm]"); if (!b || !adminAllowed()) return;
   const a = b.dataset.adm;
-  if (a === "retry"){ ADM.err[b.dataset.part] = null; admFill([b.dataset.part]); admLoad([b.dataset.part]); }
+  if (a === "to") admTo(b.dataset.v);
+  else if (a === "retry"){ ADM.err[b.dataset.part] = null; admFill([b.dataset.part]); admLoad([b.dataset.part]); }
   else if (a === "rtab"){ ADM.rtab = b.dataset.v; ADM.data.reports = null; admFill(["overview", "reports"]); admLoad(["reports"]); }
   else if (a === "ptab"){ ADM.ptab = b.dataset.v; ADM.data.pools = null; admFill(["overview", "pools"]); admLoad(["pools"]); }
   else if (a === "status"){
-    const id = b.dataset.id, v = b.dataset.v; b.disabled = true;
+    const id = b.dataset.id, v = b.dataset.v, done = working(b, "Saving…");
     const ok = await admAct("admin_set_report", {p_id:+id, p_status:v, p_note:null}, () => { admReport(id) && (admDemo().reports.find(r => String(r.id) === String(id)).status = v); });
-    if (ok){ toast(v === "new" ? "Report opened again." : v === "reviewed" ? "Marked reviewed." : "Marked resolved."); admLoad(["reports", "overview"]); } else b.disabled = false;
+    if (ok){ toast(v === "new" ? "Report opened again." : v === "reviewed" ? "Marked reviewed." : "Marked resolved."); admLoad(["reports", "overview"]); } else done();
   }
   else if (a === "note"){
     const r = admReport(b.dataset.id); if (!r) return;
@@ -253,17 +271,17 @@ $("#adminBody").addEventListener("click", async e => {
       '<textarea class="inp" id="admNoteText" rows="4" maxlength="500" style="height:auto;padding:12px 14px">'+esc(r.note || "")+'</textarea></div>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="admNoteSave">Save note</button></div>',
       box => $("#admNoteSave", box).addEventListener("click", async ev => {
-        const note = $("#admNoteText", box).value.trim(); ev.target.disabled = true;
+        const note = $("#admNoteText", box).value.trim(), done = working(ev.currentTarget, "Saving…");
         const ok = await admAct("admin_set_report", {p_id:+r.id, p_status:null, p_note:note}, () => { admDemo().reports.find(x => x.id === r.id).note = note || null; });
-        if (!ok){ ev.target.disabled = false; return; }
+        if (!ok){ done(); return; }
         if (dialogIs(t)) closeDialog(); toast("Note saved."); admLoad(["reports"]);
       }));
   }
   else if (a === "email"){
     const name = b.dataset.name || "this student";
     if (!LIVE.on){ toast("In the demo these are made-up students, with no real email."); return; }
-    let email = "";
-    try { email = await liveAdminCall("admin_email", {p_user:b.dataset.user}) || ""; } catch(err){ toast(liveErr(err)); return; }
+    let email = ""; const done = working(b, "Copying…");
+    try { email = await liveAdminCall("admin_email", {p_user:b.dataset.user}) || ""; } catch(err){ toast(liveErr(err)); return; } finally { done(); }
     if (!email){ toast("No email found for "+name+"."); return; }
     const show = () => openDialog(ic("mail",22)+" "+esc(name)+"’s email", '<input class="inp" id="admEmailBox" readonly value="'+esc(email)+'">'+
       '<div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Done</button></div>', box => { const i = $("#admEmailBox", box); i.focus(); i.select(); });
@@ -277,12 +295,12 @@ $("#adminBody").addEventListener("click", async e => {
         esc(name)+" will be able to see, start and join pools and write in pool chats again. Pools that were cancelled stay cancelled.")+'</p>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn '+(on ? "btn-danger" : "btn-primary")+'" type="button" id="admSuspendGo">'+(on ? "Suspend" : "Lift suspension")+'</button></div>',
       box => $("#admSuspendGo", box).addEventListener("click", async ev => {
-        ev.target.disabled = true;
+        const done = working(ev.currentTarget, "Saving…");
         const ok = await admAct("admin_suspend", {p_user:user, p_on:on}, () => { const D = admDemo(); if (!on){ delete D.suspended[user]; return; }
           D.suspended[user] = new Date().toISOString();   // and, like the database, out of every pool still to come
           pools.filter(p => !p.cancelled && !isDeparted(p) && p.members.indexOf(user) >= 0).forEach(p => {
             if (p.host === user){ D.removed[p.id] = true; p.cancelled = true; } else p.members = p.members.filter(m => m !== user); }); });
-        if (!ok){ ev.target.disabled = false; return; }
+        if (!ok){ done(); return; }
         if (dialogIs(t)) closeDialog(); toast(on ? name+" is suspended." : name+" can use pools again."); admLoad(on ? ["students", "reports", "pools", "overview"] : ["students", "reports"]);
         if (LIVE.on) liveRefresh();
       }));
@@ -294,10 +312,10 @@ $("#adminBody").addEventListener("click", async e => {
       '<div class="field"><label class="flabel" for="admRemoveWhy">Reason in the notice (optional)</label><input class="inp" id="admRemoveWhy" maxlength="140" placeholder="e.g. the fare was far too high"></div>'+
       '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-danger" type="button" id="admRemoveGo">Remove pool</button></div>',
       box => $("#admRemoveGo", box).addEventListener("click", async ev => {
-        ev.target.disabled = true;
+        const done = working(ev.currentTarget, "Removing…");
         const ok = await admAct("admin_remove_pool", {p_pool:id, p_reason:$("#admRemoveWhy", box).value.trim()}, () => {
           admDemo().removed[id] = true; const p = findPool(id); if (p) p.cancelled = true; });
-        if (!ok){ ev.target.disabled = false; return; }
+        if (!ok){ done(); return; }
         if (dialogIs(t)) closeDialog(); toast("Pool removed. Its riders were told."); admLoad(["pools", "overview"]);
         if (LIVE.on) liveRefresh();
       }));

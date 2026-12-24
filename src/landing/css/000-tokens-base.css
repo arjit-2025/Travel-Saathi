@@ -4,6 +4,14 @@
    cab.", the main buttons (navy writing) and the closing band. One typeface: Bricolage Grotesque.
    Dark mode darkens ONLY the page: it and the words straight on it change below; every card and box keeps these light
    colours. */
+/* Until Bricolage Grotesque has arrived: Roboto (Android) or Arial (iPhones and computers), stretched to its width and
+   height, so lines break in the same places and nothing jumps when it comes. The last two are for its narrow headings. */
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto"),local("Roboto Regular"),local("Roboto-Regular");font-weight:100 500;size-adjust:106%;ascent-override:87.7%;descent-override:25.5%;line-gap-override:0%}
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:501 900;size-adjust:105%;ascent-override:88.6%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial"),local("ArialMT");font-weight:100 500;size-adjust:105%;ascent-override:88.6%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:501 900;size-adjust:98%;ascent-override:94.9%;descent-override:27.6%;line-gap-override:0%}
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:501 900;font-stretch:75% 94%;size-adjust:93%;ascent-override:100.0%;descent-override:29.0%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:501 900;font-stretch:75% 94%;size-adjust:87%;ascent-override:106.9%;descent-override:31.0%;line-gap-override:0%}
 :root{
   color-scheme:light;
   --bg:#F2E6D6; --ink:#0A1033; --ink-2:#2E3760; --ink-3:#4A5378; --line:#D9CCBC; --line-2:#C9B9A4;
@@ -19,7 +27,7 @@
   --shadow-1:0 1px 2px rgba(10,16,51,.06),0 1px 1px rgba(10,16,51,.04);
   --shadow-2:0 12px 32px -14px rgba(10,16,51,.22),0 2px 6px rgba(10,16,51,.05);
   --shadow-pop:0 30px 70px -24px rgba(10,16,51,.35),0 2px 8px rgba(10,16,51,.06);
-  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-sans:"Bricolage Grotesque","Roboto as Bricolage","Arial as Bricolage",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){

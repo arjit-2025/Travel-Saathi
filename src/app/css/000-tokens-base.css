@@ -6,6 +6,14 @@
    pink), red = problems. The look itself (outlines, shadows, panels, motion) is in 170-look.
    Dark mode darkens ONLY the page: it and the words straight on it change below; every card, box, field, chip and button
    keeps these light colours (170-look gives them back their navy words). */
+/* Until Bricolage Grotesque has arrived: Roboto (Android) or Arial (iPhones and computers), stretched to its width and
+   height, so lines break in the same places and nothing jumps when it comes. The last two are for its narrow headings. */
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto"),local("Roboto Regular"),local("Roboto-Regular");font-weight:100 500;size-adjust:106%;ascent-override:87.7%;descent-override:25.5%;line-gap-override:0%}
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:501 900;size-adjust:105%;ascent-override:88.6%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial"),local("ArialMT");font-weight:100 500;size-adjust:105%;ascent-override:88.6%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:501 900;size-adjust:98%;ascent-override:94.9%;descent-override:27.6%;line-gap-override:0%}
+@font-face{font-family:"Roboto as Bricolage";src:local("Roboto Bold"),local("Roboto-Bold");font-weight:501 900;font-stretch:75% 94%;size-adjust:93%;ascent-override:100.0%;descent-override:29.0%;line-gap-override:0%}
+@font-face{font-family:"Arial as Bricolage";src:local("Arial Bold"),local("Arial-BoldMT");font-weight:501 900;font-stretch:75% 94%;size-adjust:87%;ascent-override:106.9%;descent-override:31.0%;line-gap-override:0%}
 :root{
   color-scheme:light;
   /* the page and its own words */
@@ -19,7 +27,7 @@
   --hero:var(--cobalt); --on-hero:#FFFFFF; --ride:var(--brand);
   /* fixed colours for things that must look the same in dark mode */
   --sand:#F2E6D6; --cream:#FFFBF5; --navy:#0A1033;
-  --green:#12A150; --green-tint:#E8F7EF; --green-ink:#0B7A3B;
+  --green:#12A150; --green-tint:#E8F7EF; --green-ink:#08672F;
   --yellow:#CA8A04; --yellow-tint:#FEF9C3; --yellow-ink:#854D0E;
   --rose:#DB2777; --rose-tint:#FCE7F3; --rose-ink:#9D174D;
   --red:#DC2626; --red-tint:#FEE2E2; --red-ink:#991B1B;
@@ -30,10 +38,7 @@
   --r:14px; --r-lg:20px;
   /* page edges: .wrap's side space and .view's top space, which the cobalt panels reach past on phones */
   --gutter:clamp(16px,4vw,40px); --view-top:clamp(20px,3vw,36px);
-  --f-sans:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  /* names that older code still uses inline */
-  --sky:var(--brand-ink); --signal:var(--brand);
+  --f-sans:"Bricolage Grotesque","Roboto as Bricolage","Arial as Bricolage",system-ui,sans-serif;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -56,6 +61,9 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px);-webkit-text-s
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:1rem;line-height:1.55}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
 h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
+/* a name or a place can be one very long word: it breaks rather than run out of its card */
+main,dialog,.bell-menu,.toast{overflow-wrap:break-word}
+:is(.who,.host-card,.pf-top,.riders,.crew-list,.thx,.toast,.bell-item,.adm-person,.adm-riders,.adm-ptop,.adm-phost) :is(b,h2,span){overflow-wrap:anywhere}
 /* weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a link or button its navy words */
 :where(button){font:inherit;color:inherit}
 :where(a){color:inherit}

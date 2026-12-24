@@ -30,9 +30,14 @@ function renderStartHint(){
   const h = $("#sRouteHint"); if (!h) return;
   h.textContent = MAPS.status === "off" ? "Pick from common places."
     : searchDown() ? SEARCH_DOWN
-    : "Search any address, like a hostel gate, a PG or a station entrance. Then drag the pin to the exact spot. Pools are public, so pick a meeting point, not your room.";
+    : "Search any address, like a hostel gate, a PG or a station entrance, and set the exact spot on the map. Pools are public, so pick a meeting point, not your room.";
 }
-function spotMatches(q){ q = q.trim().toLowerCase(); return SPOTS.filter(s => !q || (s.name + " " + s.addr + " " + (SPOT_ALIAS[s.key] || "")).toLowerCase().indexOf(q) >= 0); }
+/* Where a word starts with what was typed comes before where it's only somewhere inside. */
+function spotMatches(q){
+  q = q.trim().toLowerCase().replace(/\s+/g, " "); if (!q) return SPOTS.slice(0, SPOTS_SHOWN);
+  const words = s => " " + (s.name + " " + (SPOT_ALIAS[s.key || s.name] || "") + " " + s.addr).toLowerCase(), at = s => words(s).indexOf(" " + q);
+  return SPOTS.filter(s => words(s).indexOf(q) >= 0).sort((a, b) => (at(a) < 0) - (at(b) < 0));
+}
 /* One OpenStreetMap search result as a place. */
 function photonPlace(f){
   const p = f.properties || {}, c = f.geometry && f.geometry.coordinates;
@@ -50,24 +55,32 @@ async function photonGet(path){
   try { const r = await fetch(PHOTON + path, ctl ? {signal:ctl.signal} : {}); if (!r.ok) throw new Error("search " + r.status); return await r.json(); }
   finally { clearTimeout(tm); }
 }
-async function placeSuggest(q){
+const ownPlaces = q => spotMatches(q).map(s => ({name:s.name, addr:s.addr, place:s}));
+/* Around Dehradun (Vikasnagar to Haridwar, Roorkee to Mussoorie) before anywhere else (v57): "Pondha" brought up a village in
+   Maharashtra, 1,357 km away. far: all of India, asked for with the last row of the list, or when there's nothing near. */
+const AROUND_HERE = "&bbox=77.5,29.7,78.7,30.8";
+async function placeSuggest(q, far){
   q = q.trim();
-  const commonList = spotMatches(q).map(s => ({name:s.name, addr:s.addr, place:s}));
-  const common = {items:commonList.slice(0, 10), source:"common", down:false};
+  const own = ownPlaces(q), first = own.slice(0, 3), key = q + (far ? " (far)" : "");
+  const common = {items:own, source:"common", down:false};
   if (MAPS.status === "off" || q.length < 3) return common;
-  if (MAPS.cache.has(q)) return MAPS.cache.get(q);
+  if (MAPS.cache.has(key)) return MAPS.cache.get(key);
   if (searchDown()){ common.down = true; return common; }
+  const search = async area => ((await photonGet("api/?q=" + encodeURIComponent(q) + "&lat=30.3165&lon=78.0322&limit=10&lang=en" + area)).features || [])
+    .filter(f => !f.properties || !f.properties.countrycode || f.properties.countrycode === "IN")
+    .map(f => ({village:(f.properties || {}).osm_key === "place", place:photonPlace(f)})).filter(x => x.place)
+    .filter(x => !(x.village && first.some(s => near(s.place, x.place, 1))))   // the same village, from our own list
+    .map(x => ({name:x.place.name, addr:x.place.addr, place:x.place}));
   try {
-    const data = await photonGet("api/?q=" + encodeURIComponent(q) + "&lat=30.3165&lon=78.0322&limit=10&lang=en");
+    let found = far ? [] : await search(AROUND_HERE);
+    if (!found.length && !own.length) far = true;
+    if (far) found = await search("");
     setSearch("ok");
     const seen = {};
-    const found = (data.features || [])
-      .filter(f => !f.properties || !f.properties.countrycode || f.properties.countrycode === "IN")
-      .map(photonPlace).filter(Boolean)
-      .map(pl => ({name:pl.name, addr:pl.addr, place:pl}));
-    const items = commonList.slice(0, 2).concat(found).filter(it => { const k = it.name.toLowerCase() + "|" + it.addr.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 7);
+    const items = first.concat(found).filter(it => { const k = it.name.toLowerCase() + "|" + it.addr.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 7);
+    if (!far) items.push({name:"Search all of India", far:true});
     const res = {items:items, source:"osm", down:false};
-    MAPS.cache.set(q, res);
+    MAPS.cache.set(key, res);
     if (MAPS.cache.size > 50) MAPS.cache.delete(MAPS.cache.keys().next().value);  // keep the 50 newest searches
     return res;
   } catch(e){ setSearch("down"); common.down = true; return common; }
@@ -80,13 +93,15 @@ async function placeAt(lat, lng){
 }
 /* One address box. Its state is "empty", "chosen" (the text is the chosen place) or "typing" (text that isn't a chosen place yet).
    Only a chosen place counts: while typing, opts.get() is null, so the preview, the map and search ignore the box.
+   Tapping a box with a chosen place offers the common ones again and selects its words, so another place is one tap away or simply
+   typed over the old one (v57).
    Escape while typing puts back the last chosen place. */
 function picker(input, opts){
   const box = input.parentNode, list = document.createElement("ul");
   list.className = "pp-list"; list.id = input.id + "-list"; list.setAttribute("role", "listbox"); list.hidden = true; box.appendChild(list);
   input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false");
   input.setAttribute("aria-controls", list.id); input.setAttribute("autocomplete", "off");
-  let items = [], active = -1, ask = 0, timer = null, last = null, mode = "empty";
+  let items = [], active = -1, ask = 0, timer = null, last = null, mode = "empty", fresh = false;
   const paint = () => { const bad = mode === "typing" && document.activeElement !== input; input.classList.toggle("pp-bad", bad); input.setAttribute("aria-invalid", String(bad)); };
   const to = (m, place) => { const changed = m !== mode; mode = m; paint(); if (changed) opts.set(place); };
   const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };
@@ -96,27 +111,31 @@ function picker(input, opts){
     if (cur){ input.setAttribute("aria-activedescendant", cur.id); cur.scrollIntoView({block:"nearest"}); }
   };
   const draw = res => {
-    items = res.items; active = -1;
-    const q = input.value.trim();
-    let head = res.source === "loading" ? '<li class="pp-empty" role="presentation">Searching…</li>' : res.down ? '<li class="pp-empty" role="presentation">' + SEARCH_DOWN + '</li>' : "";
-    if (res.source === "common" && items.length) head += '<li class="pp-head" role="presentation">Common places</li>';
-    list.innerHTML = head +
-      items.map((it, i) => '<li role="option" id="' + list.id + '-' + i + '" data-i="' + i + '" aria-selected="false">' + ic("pin", 16) + '<span><b>' + esc(it.name) + '</b>' + (it.addr ? '<small>' + esc(it.addr) + '</small>' : '') + '</span></li>').join("") +
+    const was = items[active], q = input.value.trim();
+    items = res.items; active = was ? items.findIndex(x => x.name === was.name && x.addr === was.addr) : -1;   // the keyboard keeps its place
+    list.innerHTML = (res.source === "common" && items.length ? '<li class="pp-head" role="presentation">Common places</li>' : "") +
+      items.map((it, i) => '<li role="option" id="' + list.id + '-' + i + '" data-i="' + i + '" aria-selected="false">' + ic(it.far ? "search" : "pin", 16) + '<span><b>' + esc(it.name) + '</b>' + (it.addr ? '<small>' + esc(it.addr) + '</small>' : '') + '</span></li>').join("") +
+      (res.source === "loading" ? '<li class="pp-empty" role="presentation">' + (items.length ? "Searching more places…" : "Searching…") + '</li>' : res.down ? '<li class="pp-empty" role="presentation">' + SEARCH_DOWN + '</li>' : "") +
       (items.length || res.source === "loading" || res.down ? "" : '<li class="pp-empty" role="presentation">' + (MAPS.status === "off" ? "No common place matches." : q.length < 3 ? "Type at least 3 letters to search." : "No matches. Try a landmark or area name.") + '</li>') +
       (res.source === "osm" ? '<li class="pp-foot" role="presentation">Search by Photon · © OpenStreetMap contributors</li>' : "");
-    list.hidden = false; input.setAttribute("aria-expanded", "true");
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); if (active >= 0) mark();
   };
   const query = () => {
-    const my = ++ask, q = input.value.trim();
-    if (MAPS.status !== "off" && q.length >= 3 && !MAPS.cache.has(q) && !searchDown()) draw({items:[], source:"loading"});
+    const my = ++ask, q = mode === "chosen" ? "" : input.value.trim();
+    if (MAPS.status !== "off" && q.length >= 3 && !MAPS.cache.has(q) && !searchDown()) draw({items:ownPlaces(q), source:"loading"});
     placeSuggest(q).then(res => { if (my === ask && document.activeElement === input) draw(res); });
   };
   const choose = i => {
     const it = items[i]; if (!it) return;
+    if (it.far){
+      const my = ++ask; draw({items:[], source:"loading"});
+      placeSuggest(input.value, true).then(res => { if (my === ask && document.activeElement === input) draw(res); }); return;
+    }
     close(); ask++; last = Object.assign({}, it.place); input.value = last.name;
     mode = "chosen"; paint(); opts.set(Object.assign({}, last));
   };
-  input.addEventListener("focus", () => { paint(); query(); });
+  input.addEventListener("focus", () => { fresh = true; paint(); query(); });
+  input.addEventListener("click", () => { if (fresh && mode === "chosen") input.select(); fresh = false; });
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const cur = opts.get(); if (cur) last = cur;
@@ -155,8 +174,27 @@ function picker(input, opts){
     mode: () => mode
   };
 }
-/* The map on Start a pool: one pin for each end, drag to adjust. */
-const SMAP = {map:null, pins:{}, moves:{}};
+/* The map on Start a pool: one pin for each end, drag to adjust. On touch screens it's a still picture until "Move the pin" is tapped
+   (v57): a finger that only wanted to scroll on moved the map, or the pickup itself. */
+const SMAP = {map:null, pins:{}, moves:{}, open:false}, TOUCH = window.matchMedia("(pointer:coarse)");
+function mapTools(){
+  const ends = ["from", "to"].filter(k => startForm[k]), how = SMAP.open || !TOUCH.matches ? "enable" : "disable", pin = ends.length > 1 ? "pins" : "pin";
+  ["dragging", "touchZoom", "doubleClickZoom"].forEach(x => { if (SMAP.map && SMAP.map[x]) SMAP.map[x][how](); });
+  ends.forEach(k => { const m = SMAP.pins[k]; if (m && m.dragging) m.dragging[how](); });
+  paint($("#sMapTools"), (!TOUCH.matches ? "" : '<button class="btn btn-sm '+(SMAP.open ? "btn-primary" : "btn-ghost")+'" type="button" data-map="open">'+(SMAP.open ? "Done" : "Move the "+pin)+'</button>'+
+      (SMAP.open ? '<p>Drag '+(ends.length > 1 ? "a pin" : "the pin")+' to the exact spot. The map moves and zooms, too.</p>' : ""))+
+    ends.filter(k => startForm[k].moved && startForm[k].first).map(k => {
+      const p = startForm[k], m = kmBetween(p.first, p);
+      return '<p>'+(k === "from" ? "Pickup" : "Drop-off")+' moved '+(m < 1 ? Math.max(1, Math.round(m*100))*10+" m" : m.toFixed(1)+" km")+(p.locating ? "…" : p.name !== p.first.name ? ', and is now called “'+esc(p.name)+'”.' : '.')+' <button class="link-btn" type="button" data-map="'+k+'">Put it back</button></p>';
+    }).join(""));
+}
+$("#sMapTools").addEventListener("click", e => {
+  const b = e.target.closest("[data-map]"); if (!b) return;
+  const k = b.dataset.map;
+  if (k === "open"){ SMAP.open = !SMAP.open; mapTools(); return; }
+  SMAP.moves[k] = null; startForm[k] = startForm[k].first; syncPickers(); renderStart(); startMap(true);
+});
+if (window.IntersectionObserver) new IntersectionObserver(x => { if (SMAP.open && !x[0].isIntersecting){ SMAP.open = false; mapTools(); } }).observe($("#sMapBox"));   // scrolled on without "Done"
 async function startMap(fit){
   const boxEl = $("#sMapBox"), keys = ["from", "to"].filter(k => startForm[k]);
   if (!keys.length || !(await leafletReady())){ boxEl.hidden = true; return; }
@@ -184,6 +222,7 @@ async function startMap(fit){
     const pts = keys.map(k => [startForm[k].lat, startForm[k].lng]);
     if (pts.length === 1) SMAP.map.setView(pts[0], 15); else SMAP.map.fitBounds(pts, {padding:[48, 48]});
   }
+  mapTools();
 }
 /* A pin was dropped. A move of more than 1 km asks first; closing that question puts the pin back. */
 function pinDropped(k, mkr){
@@ -204,19 +243,19 @@ function pinDropped(k, mkr){
    While the lookup runs the place is "locating"; the newest drag wins. */
 async function movePin(k, spot){
   const cur = startForm[k]; if (!cur) return;
-  const origin = cur.origin || {lat:cur.lat, lng:cur.lng}, token = {};
+  const first = cur.first || cur, token = {};
   SMAP.moves[k] = token;
-  startForm[k] = Object.assign({}, cur, spot, {origin:origin, moved:true, locating:true});
+  startForm[k] = Object.assign({}, cur, spot, {first:first, moved:true, locating:true});
   renderStart();
   const found = await placeAt(spot.lat, spot.lng);
   if (SMAP.moves[k] !== token || !startForm[k]) return;
   const next = Object.assign({}, startForm[k], {locating:false});
   if (found){
     next.addr = ("Near " + [found.name, found.addr].filter(Boolean).join(", ")).slice(0, 300);
-    if (kmBetween(origin, spot) >= 0.3) next.name = found.name.slice(0, 120);
+    if (kmBetween(first, spot) >= 0.3) next.name = found.name.slice(0, 120);
   } else next.addr = "Address of the new spot not found.";
   next.key = mkPlace(next.name, "", 0, 0).key;
-  startForm[k] = next;
+  startForm[k] = next; PICK[k === "from" ? "sFrom" : "sTo"].sync(true);
   renderStart();
 }
 function placeFields(){

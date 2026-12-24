@@ -7,7 +7,7 @@ Don't edit them by hand: after adding an update, run the tool again.
 - **The site talks to Supabase with the public (publishable) key.** Every table in `public` has row security, so a visitor
   or student can only read or change what the rules below allow. Anything sensitive goes through "security definer"
   functions that check who is asking. The `private` schema can't be reached from the site at all.
-- **Who sees what** (update 18). A student sees every pool they're in, and the pools still to come unless someone in it
+- **Who sees what** (updates 18 and 19). Women-only pools show only to women. A student sees every pool they're in, and the pools still to come unless someone in it
   blocked them or was blocked by them (`pool_on_my_board`); and the names of hosts on that board, co-riders and people
   they blocked (`can_see_name`). Visitors only get `visitor_pools()`. A new table or function that shows a student's
   pool, name or number must keep to the same rules (`is_student`, `is_suspended`, `blocked_either_way`).
@@ -48,8 +48,8 @@ Row security: on. Rules: "Students see their own read state" (select, authentica
 Columns: `pool_id` uuid, `total` integer, `amounts` jsonb, `proposed_by` uuid, `accepted` uuid[], `updated_at` timestamptz, `version` integer
 Row security: on. Rules: "Members see their pool's fare plan" (select, authenticated)
 
-### `public.messages` (made in setup)
-Columns: `id` bigint, `pool_id` uuid, `user_id` uuid, `body` text, `created_at` timestamptz
+### `public.messages` (made in setup · changed in update 19)
+Columns: `id` bigint, `pool_id` uuid, `user_id` uuid, `body` text, `created_at` timestamptz, `ref` uuid
 Row security: on. Rules: "Members read their pool chat" (select, authenticated); "Members write in their pool chat" (insert, authenticated)
 
 ### `public.notifications` (made in update 5 · changed in update 6, update 10, update 11)
@@ -64,8 +64,8 @@ Row security: on. Rules: "Students remove their own alerts" (delete, authenticat
 Columns: `pool_id` uuid, `user_id` uuid, `share_phone` boolean, `joined_at` timestamptz, `reminded_at` timestamptz, `reminder_attempts` integer, `reminder_failed_at` timestamptz
 Row security: on. Rules: "Members see who is in their pools" (select, authenticated); "Students change their own sharing" (update, authenticated); "Students join as themselves" (insert, authenticated); "Students leave pools" (delete, authenticated)
 
-### `public.pools` (made in setup · changed in update 7)
-Columns: `id` uuid, `host_id` uuid, `direction` text, `campus` text, `hub` text, `departs_at` timestamptz, `cab` text, `seats` integer, `fare` integer, `bags` text, `note` text, `stops` text[], `trip_code` text, `women_only` boolean, `cancelled` boolean, `members_count` integer, `created_at` timestamptz, `from_name` text, `from_address` text, `from_lat` double precision, `from_lng` double precision, `to_name` text, `to_address` text, `to_lat` double precision, `to_lng` double precision
+### `public.pools` (made in setup · changed in update 7, update 19)
+Columns: `id` uuid, `host_id` uuid, `direction` text, `campus` text, `hub` text, `departs_at` timestamptz, `cab` text, `seats` integer, `fare` integer, `bags` text, `note` text, `stops` text[], `trip_code` text, `women_only` boolean, `cancelled` boolean, `members_count` integer, `created_at` timestamptz, `from_name` text, `from_address` text, `from_lat` double precision, `from_lng` double precision, `to_name` text, `to_address` text, `to_lat` double precision, `to_lng` double precision, `ref` uuid
 Row security: on. Rules: "Hosts edit their own pools" (update, authenticated); "Students see open pools and their own" (select, authenticated); "Students start their own pools" (insert, authenticated)
 
 ### `public.profile_private` (made in setup · changed in update 2, update 8, update 9)
@@ -95,8 +95,8 @@ Row security: on. No rules: only functions reach it.
 ### `private.admins` (made in update 15)
 Columns: `user_id` uuid, `added_at` timestamptz
 
-### `private.email_worker` (made in update 8 · changed in update 9)
-Columns: `id` boolean, `secret` text, `url` text, `joins_since` timestamptz, `worker_version` integer
+### `private.email_worker` (made in update 8 · changed in update 9, update 19)
+Columns: `id` boolean, `secret` text, `url` text, `joins_since` timestamptz, `worker_version` integer, `cancels_since` timestamptz
 
 ### `private.gender_changes` (made in update 18)
 Columns: `id` bigint, `user_id` uuid, `at` timestamptz
@@ -125,7 +125,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.admin_overview()` → jsonb | signed-in students | yes | The numbers at the top, the weekly chart, popular routes and the health check. | update 15 |
 | `public.admin_pools(p_tab text, p_search text)` → jsonb | signed-in students | yes | Every pool with its host and riders: 'up' = coming up, anything else = past and cancelled. Pools are deleted 30 days after the trip; older ones come from the ride history (kept 400 days). | update 15 |
 | `public.admin_remove_pool(p_pool uuid, p_reason text)` → void | signed-in students | yes | Remove a pool that breaks the rules. Its riders, the host too, get a notice (on_pool_cancelled). | update 15 |
-| `public.admin_reports(p_status text)` → jsonb | signed-in students | yes | Reports with one status ('new', 'reviewed' or 'resolved'), newest first. | update 15 |
+| `public.admin_reports(p_status text)` → jsonb | signed-in students | yes | Reports with one status, newest first (same as update 15, plus the id of the student who sent it, for "Copy email"). | update 19 |
 | `public.admin_set_report(p_id bigint, p_status text, p_note text)` → void | signed-in students | yes | Mark a report reviewed or resolved (or new again), and keep a note on it. | update 15 |
 | `public.admin_students(p_search text)` → jsonb | signed-in students | yes | Admin page, Students (same as update 15, plus how often the gender was changed and when last). | update 18 |
 | `public.admin_suspend(p_user uuid, p_on boolean)` → void | signed-in students | yes | Suspend a student: their upcoming pools are cancelled (riders are told), they leave other people's upcoming pools (each host is told a seat is open), and they get one notice. Lifting the suspension doesn't bring… | update 18 |
@@ -142,11 +142,11 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.clean_words(p_text text)` → text | server only | no | One line of text without invisible or direction-changing characters. (The two joiners Hindi and emoji need stay.) | update 18 |
 | `public.cleanup_old_data()` → void | server only | yes | The nightly clean-up (same as update 17, plus the dates of gender changes older than reportKeepDays). | update 18 |
 | `public.create_profile(p_name text, p_campus text, p_gender text, p_adult boolean)` → void | anyone | yes | Sign-up (same as setup, but an email with a "+" part is refused: it is the same mailbox as the one without it). | update 18 |
-| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 18 |
+| `public.db_features()` → jsonb | anyone | yes | The app's feature check reports this update | update 19 |
 | `public.email_kick()` → void | server only | yes | The timer runs this every minute. It wakes the email function only when something is waiting. | update 8 |
 | `public.email_queue_release(p_secret text, p_notifications bigint[], p_reminders jsonb)` → void | server only | yes | The email function calls this when Resend says no: those emails go back in the queue (alert and join emails by notice id, reminders by pool + student). | update 11 |
-| `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | Same as update 9, with the retry rules, and reminders now say whose they are (so a failed one can be put back). | update 11 |
-| `public.email_work_waiting()` → boolean | server only | yes | What is waiting to be emailed (now skips what failed too often, and waits before trying again) | update 11 |
+| `public.email_queue_take(p_secret text, p_version integer)` → jsonb | server only | yes | The email function takes its work here (same as update 11, plus these for version 3 of the function). | update 19 |
+| `public.email_work_waiting()` → boolean | server only | yes | Is anything waiting to be emailed? (Same as update 11, plus these.) | update 19 |
 | `public.guard_gender_change()` → trigger | trigger only | yes | Someone in an upcoming women-only pool can't switch until they leave it (same as update 5), and each change leaves its date. | update 18 |
 | `public.guard_member_delete()` → trigger | trigger only | yes | Hosts cancel instead of leaving | update 3 |
 | `public.guard_pool_update()` → trigger | trigger only | no | Cancelled pools stay cancelled (same as update 1) | update 2 |
@@ -174,13 +174,14 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `public.on_member_removed()` → trigger | trigger only | yes | Someone left a pool, was removed from it, or was suspended (then the host hears that a seat is open, not why). | update 18 |
 | `public.on_pool_cancelled()` → trigger | trigger only | yes | A pool was cancelled: by its host, by the site owner (admin_remove_pool), or because its host was suspended (admin_suspend). | update 18 |
 | `public.on_pool_posted()` → trigger | trigger only | yes | A new pool that starts and ends near an alert's places (same as update 14, but not for a suspended student, and not when one of the two blocked the other). | update 18 |
+| `public.on_report_sent()` → trigger | trigger only | yes | Tells everyone on the admin list. Always the same words: a report can hold any text, and a phone shows a notice on its locked screen. If the notice can't be written, the report itself still arrives. | update 19 |
 | `public.place_lat(p text)` → double precision | anyone | no | Approximate map points of the old fixed places. | update 7 |
 | `public.place_lng(p text)` → double precision | anyone | no |  | update 7 |
 | `public.place_name(p text)` → text | anyone | no | Readable names for notifications. | update 5 |
 | `public.plain_words(p_text text)` → text | server only | no | The same, and nothing a phone or mail app would turn into a link: "site.com" becomes "site. com". | update 18 |
 | `public.pool_chat_open(p_pool uuid)` → boolean | signed-in students | yes | Same rule as update 3, now reading the window from chat_grace(). | update 5 |
 | `public.pool_contacts(p_pool uuid)` → setof record | signed-in students | yes | A co-rider's number shows when you both share, you have added your own number, the pool's chat is still open, neither of you blocked the other and you aren't suspended. | update 18 |
-| `public.pool_on_my_board(p_pool uuid)` → boolean | signed-in students | yes | An upcoming pool on this student's board: not cancelled, its host isn't suspended, and nobody in it has blocked them or is blocked by them (the same check as when joining). A suspended student sees only the pools… | update 18 |
+| `public.pool_on_my_board(p_pool uuid)` → boolean | signed-in students | yes | An upcoming pool on this student's board (same as update 18, but a women-only one only for a woman). The rule of the pools table and the one for names (can_see_name) both ask this, so the host's name goes with the pool. | update 19 |
 | `public.pool_route(p pools)` → text | server only | no | Readable route for notices (same as update 7, but plain words, and long place names are shortened). | update 18 |
 | `public.pools_fill_route()` → trigger | trigger only | no | Checks every new pool. A pool posted by an older copy of the app (still open in someone's browser) also gets the new fields filled in the same way. | update 7 |
 | `public.propose_fare_plan(p_pool uuid, p_total integer, p_amounts jsonb)` → void | signed-in students | yes | Proposing a fare plan (same as update 7, but only while the ride is in My rides, and not while suspended). | update 18 |
@@ -239,6 +240,7 @@ Who can call (with the site's public key): **anyone** (also signed-out visitors)
 | `profiles_clean_name` | `public.profiles` | before insert or update | `public.clean_profile_name` | update 18 |
 | `reports_limit` | `public.reports` | before insert | `public.limit_reports` | update 7 |
 | `reports_stamp_review` | `public.reports` | before update | `public.stamp_report_review` | update 3 |
+| `reports_tell_owner` | `public.reports` | after insert | `public.on_report_sent` | update 19 |
 
 ## Timers (pg_cron, times in UTC)
 

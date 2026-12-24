@@ -18,15 +18,21 @@ function rowEnd(r, which){
   const e = legacyEnds(r.direction, r.campus, r.hub)[which === "from" ? 0 : 1];
   return e || {name:"Unknown place", addr:"", lat:0, lng:0, key:null};
 }
-/* Common places: suggested when the box is empty, and the only choices when Google Maps is off. Map points are approximate. */
+/* Common places: suggested when the box is empty, and the only choices when the map is off. Where students live, then where they
+   go; the villages by the campus are here because the address search hardly knows them (v57). Map points from OpenStreetMap. */
 const SPOTS = PLACE_KEYS.map(placeFromKey).concat([
-  {name:"Clock Tower (Ghanta Ghar)", addr:"Rajpur Road, Dehradun", lat:30.3245, lng:78.0416, key:null},
-  {name:"Prem Nagar", addr:"Prem Nagar, Dehradun", lat:30.3360, lng:77.9590, key:null},
-  {name:"Mussoorie", addr:"Mussoorie, Uttarakhand", lat:30.4598, lng:78.0644, key:null},
-  {name:"Rishikesh", addr:"Rishikesh, Uttarakhand", lat:30.0869, lng:78.2676, key:null},
-  {name:"Haridwar railway station", addr:"Haridwar, Uttarakhand", lat:29.9473, lng:78.1600, key:null}
-]);
-const SPOT_ALIAS = {bidholi:"upes energy acres", kandholi:"upes kandholi knowledge acres", isbt:"bus stand", rail:"train", airport:"dehradun flight ded"};
+  ["Prem Nagar", "Premnagar, Dehradun", 30.3352, 77.9640], ["Pondha", "Paundha village, near UPES", 30.3779, 77.9779], ["Nanda ki Chowki", "Chakrata Road, Dehradun", 30.3437, 77.9532],
+  ["Bidholi village", "Bidholi, near UPES", 30.3904, 77.9675], ["Clock Tower (Ghanta Ghar)", "Rajpur Road, Dehradun", 30.3245, 78.0416], ["Mussoorie", "Mussoorie, Uttarakhand", 30.4598, 78.0644],
+  ["Rishikesh", "Rishikesh, Uttarakhand", 30.0869, 78.2676], ["Haridwar railway station", "Haridwar, Uttarakhand", 29.9473, 78.1600],
+  ["Sudhowala", "Chakrata Road, Dehradun", 30.3440, 77.9340], ["Jhajra", "Chakrata Road, Dehradun", 30.3445, 77.9143], ["Manduwala", "Vikasnagar Road, Dehradun", 30.3786, 77.9384], ["Selaqui", "Chakrata Road, Dehradun", 30.3660, 77.8570],
+  ["Ballupur Chowk", "GMS Road, Dehradun", 30.3333, 78.0107], ["Pacific Mall", "Rajpur Road, Dehradun", 30.3663, 78.0705], ["Clement Town", "Clement Town, Dehradun", 30.2613, 78.0120],
+  ["Delhi, Kashmere Gate ISBT", "Kashmere Gate, Delhi", 28.6687, 77.2304], ["Delhi airport, Terminal 3", "Indira Gandhi International Airport", 28.5549, 77.0842]
+].map(s => ({name:s[0], addr:s[1], lat:s[2], lng:s[3], key:null})));
+const SPOTS_SHOWN = 13;   // in an empty box; the others come up while typing
+/* Other words and spellings students type for them. */
+const SPOT_ALIAS = {bidholi:"upes energy acres", kandholi:"upes kandholi knowledge acres", isbt:"bus stand", rail:"train", airport:"dehradun flight ded",
+  "Pondha":"poundha ponda paunda", "Nanda ki Chowki":"nanda chowki nandaki chauki chouki", "Sudhowala":"suddhowala sudhonwala sudowala sudhuwala", "Jhajra":"jhanjra jajra", "Manduwala":"mandowala",
+  "Selaqui":"selakui sela qui", "Ballupur Chowk":"balupur ballupur", "Clement Town":"clementown graphic era", "Delhi, Kashmere Gate ISBT":"kashmiri gate bus new delhi", "Delhi airport, Terminal 3":"igi t3 new delhi"};
 function spot(prefix){ return Object.assign({}, SPOTS.find(s => s.name.indexOf(prefix) === 0)); }
 function kmBetween(a, b){
   const r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
@@ -52,8 +58,7 @@ function distOf(p){ return (p.from && p.to) ? roadKm(p.from, p.to) : 0; }
 function co2For(p, n){ return Math.max(0, n-1) * distOf(p) * EF[p.cab]; }
 function co2Full(p){ return co2For(p, CABS[p.cab].seats); }
 function co2Now(p){ return co2For(p, p.members.length); }
-function myCo2(p){ const n = p.members.length; return n>1 ? distOf(p)*EF[p.cab]*(1-1/n) : 0; }
-function kg(x){ return (x<10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-IN"))+" kg"; }
+function kg(x){ return (x<10 ? x.toFixed(1) : commas(x))+" kg"; }
 const COLORS = ["#E0E7FF","#FCE7F3","#DCFCE7","#FEF3C7","#E0F2FE","#EDE9FE"];  /* soft tints, dark initials (v35) */
 
 const users = {
@@ -78,7 +83,7 @@ function nm(id){ if (id==="me") return "You"; const u = users[id]; return u ? u.
 function firstName(id){ return id==="me" ? (me ? me.name.split(" ")[0] : "You") : nm(id).split(" ")[0]; }
 function initials(name){ const p = String(name).trim().split(/\s+/); return ((p[0]||"")[0]||"").toUpperCase() + ((p[1]||"")[0]||"").toUpperCase(); }
 function colorFor(id){ let h=0; for (let i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))>>>0; return COLORS[h%COLORS.length]; }
-function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+esc(initials(n))+'</span>'; }
+function avatar(id, cls){ const u = U(id); const n = u ? u.name : "?"; return '<span class="avatar '+(cls||"")+'" style="background:'+colorFor(id==="me"?"me-x":id)+'" aria-hidden="true">'+(n === "UPES student" || n === "Co-rider" ? ic("user",14) : esc(initials(n)))+'</span>'; }
 
 function roundUp10(ms){ const d = new Date(ms); d.setSeconds(0,0); d.setMinutes(Math.ceil(d.getMinutes()/10)*10); return d; }
 const now0 = Date.now();

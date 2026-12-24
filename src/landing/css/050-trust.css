@@ -13,7 +13,10 @@
   .fact:nth-child(n+3){border-top:1px solid var(--line)}
 }
 @media (max-width:560px){
-  .trust-grid{grid-template-columns:minmax(0,1fr)}
-  .fact{padding:18px 0}
-  .fact + .fact{border-left:0;border-top:1px solid var(--line)}
+  /* on phones only the four names, two by two: the Safety part below says the rest */
+  .fact,.fact:first-child,.fact:nth-child(3){align-items:center;gap:10px;padding:16px 0}
+  .fact:nth-child(even){border-left:0;padding-left:12px}
+  .fact div{min-width:0}
+  .fact b{font-size:.9rem;line-height:1.3;overflow-wrap:anywhere}
+  .fact span{display:none}
 }

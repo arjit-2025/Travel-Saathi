@@ -1,0 +1,11 @@
+/* ---------- Easy to tap (v40) ----------
+   On phones and touch screens everything you tap is at least 40 px high (as in the app, 172-touch). Loaded last. */
+@media (max-width:860px),(pointer:coarse){
+  .btn-sm,.icon-btn{height:42px}
+  .icon-btn{width:42px}
+  .brand{min-height:42px}
+  .chip{height:40px}
+  .foot-cols a{padding:9px 0;min-width:42px}
+  .foot-cols b{margin-bottom:4px}
+  .cc-mail{padding:6px 0}
+}

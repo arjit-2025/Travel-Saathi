@@ -9,6 +9,14 @@
 .thx-list b{display:block;font-size:.93rem}
 .thx-list small{display:block;color:var(--ink-3);font-size:.78rem}
 .thx-done{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;background:var(--green-tint);color:var(--green-ink);font-weight:700;font-size:.88rem}
+/* folded into one line at the top of the pool chat */
+.thx.fold{margin:0 0 10px;padding:0 14px}
+.thx.fold summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.thx.fold summary::-webkit-details-marker{display:none}
+.thx.fold summary .ic{color:var(--brand-ink);flex:none}
+.thx.fold summary span{margin-left:auto;font-weight:700;color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+.thx.fold[open]{padding-bottom:14px}
+.thx.fold[open] summary span{visibility:hidden}
 .thx-who{display:flex;gap:12px;align-items:center;margin:0 0 12px}
 .thx-who b{display:block}
 .thx-who small{color:var(--ink-2);font-size:.86rem}
@@ -18,7 +26,8 @@
 .thx-chips .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
 .thx-note{margin:0 0 14px;color:var(--ink-2);font-size:.86rem}
 .thx-me{display:flex;gap:14px;align-items:center;margin-top:12px}
+#pfStats:empty + #pfThanks .thx-me{margin-top:0}
 .thx-me .thx-big{font-size:1.65rem;font-weight:650;letter-spacing:-.03em;line-height:1.1}
 .thx-me small{display:block;color:var(--ink-2);font-size:.86rem;line-height:1.4}
 .thx-me > span{width:42px;height:42px;flex:none;border-radius:12px;background:var(--brand-tint);color:var(--brand-ink);display:grid;place-items:center;border:2px solid var(--edge)}
-.summary .thx-host{display:flex;align-items:center;gap:6px;color:var(--green-ink);font-weight:700}
+.thx-host{display:flex;align-items:center;gap:6px;color:var(--green-ink);font-weight:700}

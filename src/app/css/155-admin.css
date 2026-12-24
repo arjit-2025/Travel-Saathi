@@ -11,6 +11,12 @@
 .adm-err{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .adm-none{color:var(--ink-2)}
 #admGlance{grid-template-columns:repeat(4,minmax(0,1fr))}
+#admGlance .stat{font:inherit;text-align:left;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start}
+[id^="adm"]{scroll-margin-top:84px}
+.adm-ok{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:12px 16px;border:2px solid var(--edge);border-radius:14px;font:inherit;font-size:.94rem;text-align:left;background:var(--green-tint);color:var(--green-ink)}
+.adm-ok.warn{background:var(--yellow-tint);color:var(--yellow-ink);cursor:pointer}
+.adm-ok .ic{flex:none}
+.adm-entry .adm-wants{display:inline;color:var(--red-ink)}
 #admGlance .stat em{display:block;font-style:normal;font-size:.84rem;font-weight:650;color:var(--ink-2);margin-top:6px}
 #admGlance .stat.adm-hot{background:var(--brand-tint)}
 #admGlance .stat.adm-hot b,#admGlance .stat.adm-hot .si{color:var(--brand-ink)}
@@ -35,7 +41,8 @@
 .adm-chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
 .adm-chart b{font-size:.78rem;font-weight:700;color:var(--ink-2)}
 .adm-chart span{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--cobalt);border:2px solid var(--edge)}
-.adm-chart small{font-size:.7rem;color:var(--ink-3);font-weight:600;white-space:nowrap}
+.adm-chart small{font-size:.75rem;letter-spacing:-.02em;color:var(--ink-3);font-weight:600;white-space:nowrap}
+@media (max-width:359px){.adm-chart div:nth-child(even) small{visibility:hidden}}
 .adm-bars{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 .adm-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;font-size:.9rem;align-items:center}
 .adm-bar b{font-weight:700}
@@ -61,7 +68,7 @@
 .adm-never{display:flex;gap:10px;align-items:center;margin-top:30px;padding:14px 16px;border-radius:14px;background:var(--bg-2);color:var(--ink-2);font-size:.92rem}
 /* All pools: host and riders */
 .adm-poolsbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.adm-poolsbar .adm-search{flex:1;min-width:220px;margin:0}
+.adm-poolsbar .adm-search{flex:1;min-width:min(220px,100%);margin:0}
 .adm-pool{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
 .adm-pool:first-child{border-top:0;padding-top:6px}
 .adm-ptime b{display:block;font-size:1rem;font-weight:800;line-height:1.15;white-space:nowrap}
@@ -79,7 +86,7 @@
 .adm-riders li{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:3px 12px 3px 4px;border-radius:999px;background:var(--surface);
   border:1.5px solid var(--edge);font-size:.88rem;font-weight:650;line-height:1.2}
 .adm-riders li.host{background:var(--brand-tint)}
-.adm-riders .adm-av{width:28px;height:28px;font-size:.66rem;border-width:1.5px}
+.adm-riders .adm-av{width:28px;height:28px;font-size:.75rem;letter-spacing:-.03em;border-width:1.5px}
 .adm-riders small{font-weight:600;color:var(--ink-3);font-size:.76rem}
 .adm-pfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .adm-replink{color:var(--red-ink);font-weight:700;font-size:.88rem;display:inline-flex;align-items:center;gap:6px}

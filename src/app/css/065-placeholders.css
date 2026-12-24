@@ -1,0 +1,26 @@
+/* ---------- Placeholders while the board loads (v56, 085-placeholders.js) ---------- */
+.ghost{pointer-events:none}
+.ghost i{display:block;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.pcard.ghost{animation:none}
+.ghost .g1{width:52%;height:46px}
+.ghost .g2{height:78px}
+.ghost .g3{width:70%;height:20px}
+.ghost .g4{height:36px;margin-top:11px}
+@media (min-width:1024px){#exploreGrid > .ghost:nth-child(4){display:none}}   /* one row on a laptop */
+.start-promo.ghost{background:var(--surface);gap:12px}
+.start-promo.ghost .g1{height:30px}
+.start-promo.ghost .g2{width:78%;height:20px}
+.start-promo.ghost .g3{width:48%;height:20px}
+.start-promo.ghost .g4{align-self:stretch}
+.panel.ghost{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.ghost.rows i{height:52px;border-radius:12px;margin-bottom:8px}
+.me-chip.ghost i{width:28px;height:28px;margin:1px;border-radius:50%}
+/* before the app's code has arrived: the icons' and the Sign in button's places, so nothing moves when they come */
+.nav a:not([data-ic-done])::before,.women-pill:not([data-ic-done])::before{content:"";width:17px;height:17px}
+.tabbar a:not([data-ic-done])::before{content:"";width:23px;height:23px}
+.home-search .hs-ic{width:20px;height:20px}
+#meSlot:empty{min-width:76px}
+/* a link to another page of the app: Home, which is written into the page, waits until the app has read the address */
+html.elsewhere main{visibility:hidden}
+@media (prefers-reduced-motion: no-preference){.ghost i{animation:ghost 1s ease-in-out infinite alternate}}
+@keyframes ghost{from{opacity:1}to{opacity:.45}}

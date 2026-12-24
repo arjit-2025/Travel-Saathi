@@ -42,10 +42,13 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 .chip[aria-pressed="true"],.chip[aria-selected="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
 .inp{border:2px solid var(--edge);background:var(--surface)}
 .inp:focus{border-color:var(--edge);box-shadow:3px 3px 0 var(--brand);outline:none}
+.field-error + .inp,.field-error + div .inp{border-color:var(--red)}
+.field-error + .inp:focus,.field-error + div .inp:focus{box-shadow:3px 3px 0 var(--red)}
+.field-error + .consent input{outline:2px solid var(--red);outline-offset:1px}
 
 /* cards: cream, chunky navy outline, hard shadow */
 .pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,.start-promo,
-.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg{border:2px solid var(--edge);box-shadow:4px 4px 0 var(--hard)}
+.book-banner,.home-search,.route-box,.bell-menu,.aris-pop-card,dialog{border:2px solid var(--edge);box-shadow:4px 4px 0 var(--hard)}
 .pcard{transition:transform .15s ease,box-shadow .15s ease}
 .pcard:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--hard)}
 .pc-when b,.pc-price b{font-weight:800;font-stretch:88%}
@@ -76,34 +79,35 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
 @media (prefers-color-scheme: dark){
   :where(:root:not([data-theme="light"])) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
-  .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
+  .start-promo,.book-banner,.home-search,.route-box,.bell-menu,.inp,.date-pick,.chip,.btn-ghost,
+  .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
-  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
+  .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never,.thx){
-    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);--sky:var(--box-brand-ink);color:var(--ink);color-scheme:light}
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx){
+    --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
 :where(:root[data-theme="dark"]) :where(
   .nav a,.pcard,.stat,.toggle-card,.form-card,.panel,.chat-panel,.ride,.trip,.cab-opt,.ct-card,.empty-state,.sos-box,
-  .start-promo,.book-banner,.return-banner,.home-search,.route-box,.bell-menu,.dlg,.inp,.date-pick,.chip,.btn-ghost,
-  .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.cab-tag,.chat-body,
+  .start-promo,.book-banner,.home-search,.route-box,.bell-menu,.inp,.date-pick,.chip,.btn-ghost,
+  .btn-soft,.icon-btn,.me-chip,.tabbar,.wrap-entry,.seg,.aris-pop-card,.aris-pop-x,.btn-danger,.chat-body,
   .contact-row,.date-chips button,.dlg-x,.fare-box,.host-card,.kv,.map,.msg .bubble,.nav a[aria-current="page"],
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
-  .push-hint,.qchip,.ride-route,.ride-route .rt-dot,.rt-time,.seg button[aria-pressed="true"],
+  .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.verified,.adm-only,.adm-never,.thx){
-  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);--sky:var(--box-brand-ink);color:var(--ink);color-scheme:light}
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx){
+  --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 
 /* ---------- Motion (only when the phone hasn't asked for less motion) ---------- */
 @media (prefers-reduced-motion: no-preference){
   .hl::before{transform:rotate(-2deg) scaleX(0);animation:tsMark .7s .35s cubic-bezier(.6,0,.2,1) forwards}
   .view.enter{animation:tsViewIn .38s cubic-bezier(.2,.8,.2,1)}
-  .pcard{animation:tsPop .5s cubic-bezier(.2,.9,.25,1.2) both}
-  .next-ride{animation:tsStamp .6s .15s cubic-bezier(.2,.9,.25,1.25) both}
+  /* "backwards", not "both": a finished entrance that holds on to its last picture keeps a card from lifting under the mouse */
+  .pcard{animation:tsPop .5s cubic-bezier(.2,.9,.25,1.2) backwards}
+  .next-ride{animation:tsStamp .6s .15s cubic-bezier(.2,.9,.25,1.25) backwards}
   .tabbar a.start-tab .ic{animation:tsNudge 5s ease-in-out 2.5s infinite}
   .pc-seats.low,.nr-tag{animation:tsPulse 1.8s ease-in-out infinite}
   .home-main::before{animation:tsSpin 40s linear infinite}

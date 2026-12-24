@@ -3,12 +3,14 @@
 
     tools\\.venv\\Scripts\\python tools\\test.py              run every check
     tools\\.venv\\Scripts\\python tools\\test.py wrap home    run only checks whose name contains "wrap" or "home"
+    tools\\.venv\\Scripts\\python tools\\test.py 2/3          run the second of three equal parts (GitHub runs them side by side)
     tools\\.venv\\Scripts\\python tools\\test.py --shots      also save screenshots of the main pages (phone and laptop)
 
-App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html.
-Home page checks (the scroll story) are written below in Python. Results: "ok" or "FAIL" per check.
+App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html; the ones about how the app opens
+and behaves on the real site are in tools/tests/live-scenarios.js. The checks of the home page, the security headers, wrong
+addresses and the www address are written below in Python. Results: "ok" or "FAIL" per check.
 """
-import base64, functools, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request
+import base64, functools, hashlib, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -39,43 +41,102 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "closeWrap", "wrapStats", "demoRides", "wrapGo",
                   "celebrateFull", "closeArisPop", "checkNewlyFull", "dialogBusy", "openDialog", "closeDialog", "isDeparted",
                   "free", "findPool", "isMember", "myPools", "loadMyRides", "syncPickers", "renderProfile",
-                  "renderExplore", "toast", "makeStory", "makeWrapImage", "tickLeftWords", "poolCard", "liveLoad", "liveSendCode",
+                  "renderExplore", "toast", "makeStory", "makeWrapImage", "redraw", "sendMsg", "poolCard", "liveLoad", "liveSendCode",
                   "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
-                  "initLive", "requireSignIn", "liveAfterAuth", "paintLook", "makeClient", "openSafety", "openContacts", "leavePool", "openSharedPool"]
-HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "sharedReady"]
+                  "initLive", "requireSignIn", "liveAfterAuth", "paintLook", "makeClient", "openSafety", "openContacts", "leavePool", "openSharedPool", "liveRefresh",
+                  "openNotify", "sharePool", "signOut", "liveErr", "openPool"]
+HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "CHAT", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
 RUNNER = r'''<script>
 (async function(){
-  const name = new URLSearchParams(location.search).get("s");
+  const name = new URLSearchParams(location.search).get("s"), live = (window.__LIVE__ || {})[name];
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (ready, ms) => { const end = Date.now() + (ms || 5000); for (;;){ if (ready()) return true; if (Date.now() > end) return false; await wait(20); } };
+  // everything is drawn and no entrance or other one-time movement is under way: places and sizes can be measured
+  const still = async () => { const drawn = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await drawn(); await until(() => !document.getAnimations().some(a => a.playState === "running" && a.effect.getComputedTiming().endTime !== Infinity)); await drawn(); };
+  const helpers = {wait: wait, until: until, still: still};
   const R = window.__R = {};   // read by tools/test.py when a check runs out of time
   try {
     for (let i = 0; i < 80 && !window.__ts; i++) await wait(100);
     const T = window.__ts; if (!T) throw new Error("the test hook was not found in the app");
+    if (live){ await live.run(T, R, helpers, window.__net); window.__DONE = JSON.stringify(R); return; }
     await wait(600);
     const fn = (window.__SCENARIOS__ || {})[name]; if (!fn) throw new Error("unknown check " + name);
-    await fn(T, R, {wait: wait});
+    await fn(T, R, helpers);
   } catch (e) { R.error = String(e && e.stack || e); }
-  document.title = "RESULT " + JSON.stringify(R);
+  window.__DONE = JSON.stringify(R);
 })();
 </script>
 '''
 
 
-def make_test_copy(folder):
-    t = (SITE / "app.html").read_bytes().decode("utf-8")
-    t = re.sub(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase/[^>]*></script>', "", t)   # no real database
-    t = t.replace('<script defer src="/_vercel/insights/script.js"></script>', "")
-    t = t.replace('LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";').replace('const MAP_MODE = "osm";', 'const MAP_MODE = "off";')
+def hook():
     parts = ['get %s(){ return typeof %s === "function" ? %s : undefined; }' % (n, n, n) for n in HOOK_FUNCTIONS]
     parts += ['get %s(){ return typeof %s !== "undefined" ? %s : undefined; }, set %s(v){ %s = v; }' % (n, n, n, n, n) for n in HOOK_VARIABLES]
-    hook = "window.__ts = {" + ", ".join(parts) + "};"
+    return "window.__ts = {" + ", ".join(parts) + "};"
+
+
+def swap(text, old, new):
+    if text.count(old) != 1:
+        sys.exit("test: site/app.html should have this exactly once: " + old)
+    return text.replace(old, new)
+
+
+def make_live_copy(folder):
+    """live.html: the page as it is on the real site, with the pretend network of live-scenarios.js at the very top. The Supabase
+    library is a line of our own, with its own fingerprint, at the addresses the check picked."""
+    scen = (ROOT / "tools" / "tests" / "live-scenarios.js").read_bytes().decode("utf-8")
+    t = (SITE / "app.html").read_bytes().decode("utf-8").replace('<script defer src="/_vercel/insights/script.js"></script>', "")
+    t = swap(t, 'const MAP_MODE = "osm";', 'const MAP_MODE = "off";')
+    t = swap(t, re.search(r'const LIBRARY = \[.*?\];', t, re.S).group(0), "const LIBRARY = window.__net.library;")
+    t = swap(t, re.search(r'const LIBRARY_MARK = ".*?";', t).group(0), 'const LIBRARY_MARK = "sha384-%s";' % base64.b64encode(hashlib.sha384(LIBRARY).digest()).decode())
+    t = swap(t, "\ninitLive();", "\n" + hook() + "\ninitLive();")   # here from the first moment, not only once the start is over
+    t = HOOK_LINE.sub("", t, count=1)
+    t = swap(t, "<head>", "<head><script>\n" + scen + "\n</script>")
+    (folder / "live.html").write_bytes(t.replace("</body>", RUNNER + "</body>", 1).encode("utf-8"))
+    return re.findall(r"^\s*L\.([\w$]+)\s*=", scen, re.M)
+
+
+LIBRARY = b"window.supabase = window.__net.sdk;\n"
+
+
+def serve_live(folder):
+    """The live copy over http, with the library at /lib/here.js, nothing at /lib/missing.js, and no answer at /lib/never.js."""
+    class Site(http.server.SimpleHTTPRequestHandler):
+        # as Vercel sends it: the checks stand before the page's own <meta charset>, and without this a busy computer read "’" as "â€™"
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".html": "text/html; charset=utf-8"}
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/lib/never.js":
+                time.sleep(60)
+                return
+            if path != "/lib/here.js":
+                return super().do_GET()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Content-Length", str(len(LIBRARY)))
+            self.end_headers()
+            self.wfile.write(LIBRARY)
+
+        def log_message(self, *a):
+            pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=str(folder)))
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def make_test_copy(folder):
+    t = (SITE / "app.html").read_bytes().decode("utf-8")
+    t = t.replace('<script defer src="/_vercel/insights/script.js"></script>', "")
+    t = t.replace('LIVE_FALLBACK = "error";', 'LIVE_FALLBACK = "demo";').replace('const MAP_MODE = "osm";', 'const MAP_MODE = "off";')   # sample data: nothing outside is asked
     if not HOOK_LINE.search(t):
         sys.exit("test: the test hook line (window.__ts, in src/app/js/490-live-startup.js) was not found")
-    t = HOOK_LINE.sub(lambda m: hook, t, count=1)
+    t = HOOK_LINE.sub(lambda m: hook(), t, count=1)
     scen = (ROOT / "tools" / "tests" / "app-scenarios.js").read_bytes().decode("utf-8")
     t = t.replace("</body>", "<script>\n" + READABLE + "\n" + scen + "\n</script>\n" + RUNNER + "</body>", 1)
     (folder / "test.html").write_bytes(t.encode("utf-8"))
@@ -193,13 +254,56 @@ def tell_github(title, words):
         print("::error title=%s::%s" % (title, words.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")))
 
 
+# The size of the screen comes from the end of a check's name; a "Narrow" one runs twice, on the narrowest phones still in use and
+# at the most common width of an Android phone.
+SIZES = {"Laptop": [(1280, 800)], "Narrow": [(320, 640), (360, 670)]}
+
+
+def run_check(b, url, name):
+    """Opens the page of one check, at each of its sizes, and waits for the result."""
+    sizes = next((s for end, s in SIZES.items() if name.endswith(end)), [(390, 844)])
+    return all([run_at(b, url, name if len(sizes) == 1 else "%s-%d" % (name, w), w, h) for w, h in sizes])
+
+
+def run_at(b, url, name, w, h):
+    p = b.page(url, w, h)
+    done = None
+    for _ in range(150):
+        time.sleep(0.2)
+        done = p.ev("window.__DONE")
+        if done:
+            break
+    if done:
+        res = json.loads(done)
+    else:   # out of time: say how far it got
+        res = p.ev("window.__R") or {}
+        res["error"] = "out of time after: %s" % (", ".join(res) or "nothing")
+    good = report(name, res, p.errors)
+    p.close()
+    return good
+
+
 def report(name, res, errors):
-    bad = [k for k, v in res.items() if v is False or k == "error"]
+    bad = [k for k, v in res.items() if v is False or k == "error"] + ["page errors"] * bool(errors)
     print(("FAIL  " if bad else "ok    ") + name + "  " + json.dumps(res, ensure_ascii=False)[:600] + (("  page errors: %s" % errors) if errors else ""))
     if bad:
         why = {k: v for k, v in res.items() if v is not True}
         tell_github(name + " failed", json.dumps(why, ensure_ascii=False)[:1500] + (("  page errors: %s" % errors) if errors else ""))
     return not bad
+
+
+# what on the home page is smaller than 40 by 40 px to tap; links in the middle of a sentence don't count (in the app: tapTargets)
+SMALL_TO_TAP = """(function(){
+  var css = document.createElement("style"); css.textContent = "*{content-visibility:visible!important}"; document.head.appendChild(css);
+  var small = [], seen = 0;
+  document.querySelectorAll("a[href],button,input,select,summary").forEach(function(e){
+    var r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || c.display === "inline" || c.visibility === "hidden") return;
+    seen++; if (r.width < 39.5 || r.height < 39.5) small.push((e.textContent.trim() || e.getAttribute("aria-label") || e.tagName).slice(0, 24) + " " + Math.round(r.width) + "x" + Math.round(r.height));
+  });
+  css.remove(); return seen < 20 ? "only " + seen + " things to tap were found" : small.join("; ");
+})()"""
+HOME_CHECKS = ("storyLaptop", "storyPhone", "storyStill", "homeSearchBack", "homeSections", "homeNarrow", "homeReadable")
+HEADER_CHECKS = ("headersApp", "headersHome", "wrongAddress", "wwwMovesOn")
 
 
 def landing_checks(b, folder, wanted):
@@ -210,7 +314,7 @@ def landing_checks(b, folder, wanted):
       return {cls:s.className, active:a?a.querySelector('h3').textContent:null, lit:document.querySelectorAll('.sr-pin.lit').length,
               cta:getComputedStyle(document.querySelector('.story-cta')).opacity};})()"""
     to = "(function(p){var s=document.getElementById('how');var top=s.getBoundingClientRect().top+scrollY;window.scrollTo({top:top+p*(s.offsetHeight-innerHeight),behavior:'instant'});return 1})(%s)"
-    if any(w in "storyLaptop" for w in wanted) or not wanted:
+    if "storyLaptop" in wanted:
         p = b.page(url, 1280, 800); p.wait_loaded()
         R = {}
         for frac, key in [(0.1, "step1"), (0.42, "step2"), (0.62, "step3"), (0.95, "arrived")]:
@@ -228,7 +332,7 @@ def landing_checks(b, folder, wanted):
             else:
                 R["arrivedAndCheering"] = "is-arrived" in s["cls"] and "is-cheer" in s["cls"] and s["cta"] == "1"
         results.append(report("storyLaptop", R, p.errors)); p.close()
-    if any(w in "storyPhone" for w in wanted) or not wanted:
+    if "storyPhone" in wanted:
         p = b.page(url, 390, 844); p.wait_loaded()
         R = {}
         p.ev("(function(){var t=document.querySelector('.story-track');var r=t.getBoundingClientRect();window.scrollTo({top:r.top+scrollY+340-0.55*innerHeight,behavior:'instant'});return 1})()")
@@ -241,12 +345,12 @@ def landing_checks(b, folder, wanted):
         s = p.ev(story)
         R["endSceneCheers"] = "is-arrived" in s["cls"] and "is-cheer" in s["cls"]
         results.append(report("storyPhone", R, p.errors)); p.close()
-    if any(w in "storyStill" for w in wanted) or not wanted:
+    if "storyStill" in wanted:
         p = b.page(url, 1280, 800, reduce=True); p.wait_loaded()
         s = p.ev(story)
         R = {"finishedPicture": "is-static" in s["cls"] and "is-live" not in s["cls"] and s["cta"] == "1"}
         results.append(report("storyStill", R, p.errors)); p.close()
-    if any(w in "homeSearchBack" for w in wanted) or not wanted:
+    if "homeSearchBack" in wanted:
         # v39: a browser that reloads the home page on Back puts the student's picks back into the boxes;
         # the Search link must match the boxes, whatever they show. (Pages opened from files are always reloaded.)
         p = b.page(url, 1280, 800); p.wait_loaded()
@@ -257,7 +361,36 @@ def landing_checks(b, folder, wanted):
                  'w=document.getElementById("hsWhen").value; return document.getElementById("hsGo").getAttribute("href")'
                  '.slice(-("#find-"+f+"-"+t+(w?"-"+w:"")).length) === "#find-"+f+"-"+t+(w?"-"+w:"");})()')
         results.append(report("homeSearchBack", {"linkMatchesBoxes": p.ev(match)}, p.errors)); p.close()
-    if any(w in "homeReadable" for w in wanted) or not wanted:
+    if "homeSections" in wanted:
+        # v40: on phones, what is far down the page is measured only when someone gets near it. Links to it must still arrive
+        # there, and the page mustn't grow or shrink much while it's read.
+        R, errors, end = {}, [], "scrollTo({top:1e6,behavior:'instant'});1"
+        there = "(function(){var r=document.querySelector('#%s h2').getBoundingClientRect();return r.top>60&&r.bottom<innerHeight*.75;})()"
+        for part in ("safety", "routes", "faq"):
+            p = b.page(url + "#" + part, 390, 844); p.wait_loaded(); time.sleep(1.2)
+            R["opensAt_" + part] = p.ev(there % part); errors += p.errors; p.close()
+        p = b.page(url, 390, 844); p.wait_loaded(); long = p.ev("document.documentElement.scrollHeight")
+        p.ev(end); time.sleep(0.5)
+        for part in ("faq", "safety", "how"):
+            p.ev("document.querySelector('footer a[href=\"#%s\"]').click();1" % part); time.sleep(1.4)
+            R["footerTo_" + part] = p.ev(there % part); p.ev(end); time.sleep(0.4)
+        R["sameLength"] = abs(p.ev("document.documentElement.scrollHeight") - long) < 0.08 * long
+        errors += p.errors; p.close()
+        results.append(report("homeSections", R, errors))
+    if "homeNarrow" in wanted:
+        # v41: nothing sticks out on a small phone, also not when its owner reads with letters half as big again; and everything
+        # is easy to tap
+        R, errors = {}, []
+        for w in (320, 360):
+            p = b.page(url, w, 640, reduce=True); p.wait_loaded(); wide = "document.documentElement.scrollWidth-document.documentElement.clientWidth"
+            R["fits%d" % w] = p.ev(wide) <= 0
+            small = p.ev(SMALL_TO_TAP); R["easyToTap%d" % w] = small == ""
+            if small:
+                R["small%d" % w] = small
+            p.ev("(function(){var e=[].slice.call(document.querySelectorAll('body *')).filter(function(x){return !x.closest('svg')}),s=e.map(function(x){return parseFloat(getComputedStyle(x).fontSize)});e.forEach(function(x,i){x.style.fontSize=s[i]*1.5+'px'})})();1")
+            time.sleep(0.2); R["largeText%d" % w] = p.ev(wide) <= 0; errors += p.errors; p.close()
+        results.append(report("homeNarrow", R, errors))
+    if "homeReadable" in wanted:
         # v37: no words too faint for what is behind them (dark mode once hid the route cards' place names)
         R, errors = {}, []
         for w, h in ((1280, 800), (390, 844)):
@@ -279,7 +412,7 @@ def header_checks(b, wanted):
     scripts, may load the libraries they use, and refuses everything else. The other checks open files, without headers, so
     they can't notice a script that the headers refuse, which would leave the live site blank."""
     results = []
-    names = [n for n in ("headersApp", "headersHome") if not wanted or any(w.lower() in n.lower() for w in wanted)]
+    names = [n for n in HEADER_CHECKS if n in wanted]
     if not names:
         return results
     extra = [(h["key"], h["value"]) for h in json.loads((SITE / "vercel.json").read_bytes().decode("utf-8"))["headers"][0]["headers"]]
@@ -290,10 +423,21 @@ def header_checks(b, wanted):
                 self.send_header(k, v)
             super().end_headers()
 
+        def send_error(self, code, message=None, explain=None):   # an address that doesn't exist
+            if code != 404:
+                return super().send_error(code, message, explain)
+            page = (SITE / "404.html").read_bytes()
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+
         def log_message(self, *a):
             pass
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(AsVercel, directory=str(SITE)))
     server.daemon_threads = True
+    server.handle_error = lambda *a: None   # a page that moves on stops its downloads halfway: nothing to report
     threading.Thread(target=server.serve_forever, daemon=True).start()
     listen = 'window.__no = []; addEventListener("securitypolicyviolation", function(e){ window.__no.push(e.effectiveDirective + " " + e.blockedURI); });'
     # adds one script or style from an address: "refused" by the headers, or "allowed" (loaded, or only the network failed)
@@ -309,6 +453,12 @@ def header_checks(b, wanted):
       await new Promise(function(r){ setTimeout(r, 600); }); d.remove(); return window.__ran === undefined; })()'''
     try:
         for name in names:
+            if name == "wrongAddress":
+                results.append(wrong_address(b, server.server_port, listen))
+                continue
+            if name == "wwwMovesOn":
+                results.append(www_moves_on(b, server.server_port))
+                continue
             page = "app.html" if name == "headersApp" else "index.html"
             p = b.page("about:blank", 390, 844)
             p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
@@ -324,15 +474,54 @@ def header_checks(b, wanted):
             R = {"scriptsRun": p.ev(ran) is True, "nothingRefused": p.ev("window.__no") == []}
             if not R["nothingRefused"]:
                 R["refused"] = " | ".join(p.ev("window.__no") or ["the listener did not run"])[:400]
-            files = sorted(set(re.findall(r"https://(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)/[^\s\"'<>]+?\.(?:js|css)(?=[\"'?])", (SITE / page).read_bytes().decode("utf-8"))))
+            files = sorted(set(re.findall(r"https://(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)/[^\s\"'<>]+?\.(?:js|css)(?=[\"'?])", (SITE / page).read_bytes().decode("utf-8"))))
             R["librariesAllowed"] = all(p.ev(load % json.dumps(f)) == "allowed" for f in files)
             R["otherFilesRefused"] = all(p.ev(load % json.dumps(f)) == "refused" for f in (
-                "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js", "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js", "https://example.com/x.js"))
+                "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js", "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js", "https://unpkg.com/jquery@3.7.1/dist/jquery.min.js", "https://example.com/x.js"))
             R["typedCodeRefused"] = p.ev(attack) is True
             results.append(report(name, R, p.errors)); p.close()
     finally:
         server.shutdown()
     return results
+
+
+def wrong_address(b, port, listen):
+    """404.html, for an address that doesn't exist (v56): it fits every screen, is easy to read in light and dark, and leads back."""
+    R, errors = {}, []
+    for w, h in ((320, 640), (390, 844), (1280, 800)):
+        for dark in (False, True):
+            p = b.page("about:blank", w, h, dark=dark)
+            p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+            p.call("Page.navigate", url="http://127.0.0.1:%d/no/such-page" % port); p.wait_loaded()
+            p.ev(READABLE + "; 1")
+            size = "%s%d" % ("dark" if dark else "light", w)
+            R[size] = p.ev("window.__readable(document.body)") == [] and p.ev(
+                "document.querySelector('img').naturalWidth > 0 && window.__no.length === 0 && document.documentElement.scrollWidth <= document.documentElement.clientWidth && "
+                "Array.from(document.querySelectorAll('h1, p, a')).every(function(e){ return e.getBoundingClientRect().right <= document.documentElement.clientWidth - 16; })") is True
+            if w == 390 and not dark:
+                R["says404"] = p.ev("fetch(location.href).then(function(r){ return r.status; })") == 404
+                R["leadsBack"] = p.ev("Promise.all(['/', '/app.html'].map(function(a){ var e = document.querySelector('.go a[href=\"' + a + '\"]'); "
+                                      "return e ? fetch(e.href).then(function(r){ return r.status; }) : 0; })).then(String)") == "200,200"
+                R["easyToTap"] = p.ev("Array.from(document.querySelectorAll('a')).every(function(a){ return a.getBoundingClientRect().height >= 40; })") is True
+            errors += p.errors; p.close()
+    return report("wrongAddress", R, errors)
+
+
+def www_moves_on(b, port):
+    """www.travelsaathi.site shows the same site, but the browser keeps a separate sign-in for it (v56): whoever isn't signed in
+    there moves on to the main address, to the same page. Someone who is stays, so nobody loses anything."""
+    R, errors = {}, []
+    www, main = "http://www.travelsaathi.site:%d" % port, "http://travelsaathi.site:%d" % port
+    for name, page in (("app", "/app.html#find"), ("home", "/?from=poster#faq")):
+        p = b.page(www + page, 390, 844); p.wait_loaded()
+        R[name + "MovesOn"] = p.ev("location.href") == main + page
+        p.call("Page.navigate", url=www + "/robots.txt"); p.wait_loaded()
+        R[name + "Kept"] = p.ev("localStorage.setItem('sb-test-auth-token', '{}'); location.hostname") == "www.travelsaathi.site"
+        p.call("Page.navigate", url=www + page); p.wait_loaded()
+        R[name + "SignedInStays"] = p.ev("location.href") == www + page
+        p.ev("localStorage.clear(); 1")
+        errors += p.errors; p.close()
+    return report("wwwMovesOn", R, errors)
 
 
 SIGN_IN = ('window.__ts.finishSignIn({name:"Test Student", email:"test.student@stu.upes.ac.in", campus:"bidholi", gender:"%s", '
@@ -396,29 +585,38 @@ def screenshots(b, folder):
 
 
 def main():
+    odd = [x for x in sys.argv[1:] if x.startswith("-") and x != "--shots"]
+    if odd:   # a slip of the finger shouldn't start every check
+        print(__doc__ if set(odd) <= {"--help", "-h"} else "test: no option %s (see --help)" % odd[0])
+        return 0 if set(odd) <= {"--help", "-h"} else 2
     args = [x for x in sys.argv[1:] if not x.startswith("--")]
+    part = next((x for x in args if re.fullmatch(r"\d+/\d+", x)), None)
+    if part:
+        args.remove(part)
+        nth, parts = map(int, part.split("/"))
+        if not 1 <= nth <= parts:
+            print("test: there is no part " + part)
+            return 2
     folder = pathlib.Path(tempfile.mkdtemp(prefix="ts-test-"))
     b, ok = None, []
     try:
-        names = make_test_copy(folder)
-        chosen = [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
-        b = Browser(["--host-resolver-rules=MAP *.supabase.co ~NOTFOUND"])   # no check ever reaches the real database
+        picked = lambda names: [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
+        kinds = [picked(make_test_copy(folder)), picked(make_live_copy(folder)), picked(HOME_CHECKS + HEADER_CHECKS)]
+        if part:   # every third check, for example, so that each part has its share of the long ones
+            mine = sum(kinds, [])[nth - 1::parts]
+            kinds = [[n for n in names if n in mine] for names in kinds]
+        chosen, live, pages = kinds
+        # no check ever reaches the real database, and travelsaathi.site is this computer
+        b = Browser(["--host-resolver-rules=MAP *.supabase.co ~NOTFOUND,MAP www.travelsaathi.site 127.0.0.1,MAP travelsaathi.site 127.0.0.1"])
         for n in chosen:
-            p = b.page((folder / "test.html").as_uri() + "?s=" + n + "#explore", *((1280, 800) if n.endswith("Laptop") else (390, 844)))
-            title = ""
-            for _ in range(150):
-                time.sleep(0.2)
-                title = p.ev("document.title") or ""
-                if title.startswith("RESULT"):
-                    break
-            if title.startswith("RESULT"):
-                res = json.loads(title[7:])
-            else:   # out of time: say how far it got
-                res = p.ev("window.__R") or {}
-                res["error"] = "out of time after: %s (page title: %s)" % (", ".join(res) or "nothing", title[:80])
-            ok.append(report(n, res, p.errors)); p.close()
-        ok += landing_checks(b, folder, args)
-        ok += header_checks(b, args)
+            ok.append(run_check(b, (folder / "test.html").as_uri() + "?s=" + n + "#explore", n))
+        if live:
+            server = serve_live(folder)
+            for n in live:
+                ok.append(run_check(b, "http://127.0.0.1:%d/live.html?s=%s#explore" % (server.server_port, n), n))
+            server.shutdown()
+        ok += landing_checks(b, folder, pages)
+        ok += header_checks(b, pages)
         if "--shots" in sys.argv:
             screenshots(b, folder)
     finally:
@@ -426,7 +624,7 @@ def main():
             b.close()
         shutil.rmtree(folder, ignore_errors=True)
     print()
-    print("ALL %d CHECKS PASSED" % len(ok) if all(ok) else "%d OF %d CHECKS FAILED" % (ok.count(False), len(ok)))
+    print(("ALL %d CHECKS PASSED" % len(ok) if all(ok) else "%d OF %d CHECKS FAILED" % (ok.count(False), len(ok))) + (" (part %s)" % part if part else ""))
     return 0 if all(ok) else 1
 
 

@@ -1,8 +1,10 @@
 /* Travel Saathi app checks, run by tools/test.py in a demo-mode copy of site/app.html in headless Edge or Chrome.
-   Each scenario gets T (the app's insides, see HOOK_NAMES in tools/test.py), R (put results here: true = good) and helpers.
+   Each scenario gets T (the app's insides, see HOOK_FUNCTIONS in tools/test.py), R (put results here: true = good) and helpers.
    Name every result so that true means "works": a false value or a thrown error fails the scenario.
-   Never count on the computer being fast or slow enough: hold things back and release them in order (see shareClosedEarly).
-   They run on a phone-sized page (390 x 844); one whose name ends in "Laptop" gets 1280 x 800.
+   Never count on the computer being fast or slow enough: hold things back and release them in order (see shareClosedEarly), wait
+   with h.until(() => …), and before measuring a place or a size with h.still().
+   They run on a phone-sized page (390 x 844); one whose name ends in "Laptop" gets 1280 x 800, and in "Narrow" runs twice, at
+   320 x 640 and 360 x 670.
    To add a check for a new feature: add a scenario here, then run  tools\.venv\Scripts\python tools\test.py <name> */
 (function(){
   const S = window.__SCENARIOS__ = window.__SCENARIOS__ || {};
@@ -201,19 +203,25 @@
       T.closeDialog();
     } finally { URL.createObjectURL = make; HTMLCanvasElement.prototype.toBlob = draw; }
   };
-  /* "Left 5 min ago" moves with the clock without redrawing the page. */
-  S.timeWords = async (T, R, h) => {
-    const gone = T.pools.find(x => !x.cancelled && T.isDeparted(x));
-    R.departedPool = !!gone; if (!gone) return;
-    const box = document.createElement("div"); box.innerHTML = T.poolCard(gone, {}); document.body.appendChild(box);
-    const el = box.querySelector("[data-left]");
-    R.cardsMarked = !!el;
-    if (el){
-      el.dataset.left = String(Date.now() - 3 * 3600000);
-      T.tickLeftWords();
-      R.wordsMoved = el.textContent === "Left 3 h ago";
-    }
-    box.remove();
+  /* A refresh writes only what changed: every other card stays the very same element, and the keyboard keeps its place. */
+  S.keepsStill = async (T, R, h) => {
+    signIn(T); T.go("find"); await h.wait(300);
+    const cards = () => Array.from(document.querySelectorAll("#findGrid .pcard")), before = cards(), join = '#findGrid [data-act="join"]';
+    R.enoughCards = before.length >= 5;
+    T.redraw(); T.redraw();
+    R.nothingRedrawn = cards().length === before.length && cards().every((c, i) => c === before[i]);
+    const btn = Array.from(document.querySelectorAll(join))[1], p = T.findPool(btn.dataset.id), i = before.indexOf(btn.closest(".pcard"));
+    btn.focus(); p.fare = 4321; T.redraw();
+    const after = cards();
+    R.onlyTheChangedOne = after.length === before.length && after.every((c, k) => (c === before[k]) === (k !== i));
+    R.newWords = /4,321/.test(after[i].textContent) && after[i].classList.contains("still");
+    R.keyboardStays = document.activeElement !== btn && document.activeElement === after[i].querySelector('[data-act="join"]');
+    const other = T.pools.find(x => x !== p && after.some(c => c.dataset.card === x.id)), gone = after.find(c => c.dataset.card === other.id);
+    other.cancelled = true; T.redraw();
+    R.onlyOneGoes = !gone.isConnected && after.filter(c => c !== gone).every(c => c.isConnected) && document.activeElement.isConnected && document.activeElement !== document.body;
+    // the page's own parts: the bell, the tab bar, the filters
+    const parts = () => [document.querySelector("#bellBtn svg"), document.querySelector('.tabbar a[href="#find"]'), document.querySelector('#fCab [data-cab="suv"]')], was = parts();
+    T.redraw(); R.partsStay = parts().every((x, k) => x && x === was[k]);
   };
 
   /* ---------- the calmer look (v40) ---------- */
@@ -230,7 +238,7 @@
     T.go("explore"); await h.wait(300);
     const cards = [...document.querySelectorAll("#exploreGrid .pcard")].filter(c => c.offsetParent !== null);  // on a phone: up to 4 show
     R.atMostFour = cards.length > 0 && cards.length <= 4;
-    R.ownPoolNotRepeated = !document.getElementById("card-" + id) && !!document.querySelector("#homeSide .next-ride");
+    R.ownPoolNotRepeated = !document.querySelector('[data-card="' + id + '"]') && !!document.querySelector("#homeSide .next-ride");
     R.seeAllPools = !!document.querySelector('.see-all[href="#find"]');
   };
   /* The bell (v50): a notice opens its page when tapped and is marked as read. */
@@ -244,6 +252,25 @@
     item.click(); await h.wait(300);
     R.opensItsPage = T.state.view === "rides" && document.getElementById("bellMenu").hidden;
     R.markedRead = T.state.notifs[0].read === true;
+  };
+  /* The bell's list, Saathi Wrapped and "Pool full!" close with Escape. While one of the last two covers the page, the keyboard can't
+     get behind it; afterwards it's back where it was. */
+  S.overlayKeyboard = async (T, R, h) => {
+    const el = s => document.querySelector(s), esc = x => x.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true})), at = () => document.activeElement;
+    signIn(T); T.go("explore"); el("#bellBtn").click(); const open = !el("#bellMenu").hidden; esc(document.body); R.bell = open && el("#bellMenu").hidden && at() === el("#bellBtn");
+    T.go("profile"); await h.until(() => el("[data-wrap-open]")); const card = el("[data-wrap-open]"); card.focus(); card.click();
+    R.wrappedAlone = at() === el("#wrapView") && el("main").inert && el("#tabNav").inert && !el("#toasts").inert && !el("#dlg").inert && !el("#wrapView").inert;
+    esc(el("#wrapView")); R.wrappedBack = !el("#wrapView") && !el("main").inert && at() === card;
+    await h.wait(400); T.celebrateFull(T.pools.find(p => !T.isDeparted(p))); await h.until(() => at().matches("[data-aris-go]"));
+    R.arisAlone = at().matches("[data-aris-go]") && el("main").inert; esc(at()); R.arisBack = el("#arisPop").hidden && !el("main").inert && at() === card;
+  };
+  /* "See them" on Start a pool shows every pool on that train, whatever was picked on Search before. */
+  S.sameTrain = async (T, R, h) => {
+    signIn(T); const p = T.pools.find(x => x.code && !T.isDeparted(x) && x.cab !== "suv"); R.sample = !!p; if (!p) return;
+    Object.assign(T.state.find, {cab:"suv", women:false}); T.go("start"); await h.wait(100);
+    const i = document.querySelector("#sTrip"); i.value = p.code; i.dispatchEvent(new Event("input", {bubbles:true}));
+    document.querySelector('[data-act="seeCode"]').click(); await h.wait(200);
+    R.listed = T.state.view === "find" && !!document.querySelector('#findGrid [data-id="' + p.id + '"]');
   };
   /* The admin page in the demo (v51): the Profile card, the six parts, and its buttons working on made-up examples. */
   S.adminDemo = async (T, R, h) => {
@@ -284,11 +311,8 @@
     const sb = {rpc(fn){ asked.push(fn); return Promise.resolve({data:fn === "is_admin" ? false : null, error:null}); },
                 from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
                         then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
-    T.LIVE.on = true; T.LIVE.uid = "student-1"; T.LIVE.sb = sb; T.LIVE.features = {version:14};
+    T.LIVE.on = true; T.LIVE.uid = "student-1"; T.LIVE.sb = sb;
     signIn(T); await T.liveAdminCheck();
-    R.noCheckBeforeUpdate = asked.length === 0 && T.state.isAdmin === false;
-    T.LIVE.features = {version:15, admin:true};
-    await T.liveAdminCheck();
     R.studentIsNotAdmin = asked.join() === "is_admin" && T.state.isAdmin === false;
     T.go("profile"); await h.wait(300);
     R.noCardForStudent = !document.querySelector(".adm-entry");
@@ -306,16 +330,17 @@
       admin_overview:{students:120, studentsNew:7, poolsPosted:12, poolsOpen:3, shared:5, riders:14, reportsNew:1, oldestReport:iso(-7200000),
         weeks:[0,1,2,3,4,5,6,7].map(i => ({week:new Date(now - (7 - i)*7*86400000).toISOString().slice(0, 10), shared:i})),
         routesTotal:10, routes:[{from:"Bidholi campus", to:"ISBT Dehradun", pools:6}], busy:[{dow:5, hour:16, pools:4}],
-        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:18}},
+        health:{emailsToday:3, emailsFailed:0, pushToday:2, pushFailed:0, devices:9, cleanupAt:iso(-3600000), unfinished:1, version:19}},
       admin_reports:[{id:7, created_at:iso(-7200000), status:"new", reason:"Didn’t show up", details:"<b>We</b> waited", note:null, about:"s-1",
-        about_name:"Kabir <N>", about_suspended:false, reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
+        about_name:"Kabir <N>", about_suspended:false, reporter:"s-2", reporter_name:"Riya S.", pool:"p-1", from_name:"Bidholi campus", to_name:"ISBT Dehradun",
         departs_at:iso(-3600000), nth:2}],
       admin_pools:[{id:"p-1", departs_at:iso(86400000), created_at:iso(-86400000), from_name:"Bidholi campus", to_name:"ISBT Dehradun", seats:4,
         riders_count:2, women_only:false, cancelled:false, archived:false, host:"s-2", reports:0,
         riders:[{id:"s-2", name:"Riya S.", joined:iso(-86400000), host:true}, {id:"s-1", name:"Kabir N.", joined:iso(-3600000), host:false}]}],
-      admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, gender_changes:2, gender_changed_at:"2026-12-12T08:00:00Z", suspended_since:null}]
+      admin_students:[{id:"s-1", name:"Kabir N.", campus:"bidholi", created_at:iso(-20*86400000), pools:3, hosted:0, reports:2, blocked_by:1, gender_changes:2, gender_changed_at:"2026-12-12T08:00:00Z", suspended_since:null}],
+      admin_email:"someone@stu.upes.ac.in"
     };
-    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:18, admin:true, safety:true};
+    T.LIVE.on = true; T.LIVE.uid = "owner-1"; T.LIVE.features = {version:19, admin:true, safety:true};
     T.LIVE.sb = {rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); },
                  from(){ const q = {select(){ return q; }, eq(){ return q; }, in(){ return q; }, order(){ return q; }, limit(){ return q; }, maybeSingle(){ return q; },
                          then(f, r){ return Promise.resolve({data:[], error:null}).then(f, r); }}; return q; }};
@@ -328,7 +353,11 @@
     R.repeatReport = !!rep && /2nd report in 30 days about Kabir/.test(rep.textContent);
     const riders = [...document.querySelectorAll("#admPoolRows .adm-riders li")].map(li => li.textContent);
     R.hostThenRiders = riders.length === 2 && /Riya S\..*host/.test(riders[0]) && /Kabir N\..*joined/.test(riders[1]);
-    R.health = document.querySelectorAll("#admHealthList .adm-dot.ok").length === 5;
+    R.health = !document.querySelector("#admHealthList .adm-dot.warn, #admHealthList .adm-dot.bad") && document.querySelectorAll("#admHealthList .adm-dot.ok").length >= 5;
+    R.oneLineSaysIt = /everything works/.test(document.getElementById("admOk").textContent);
+// v57, and next to the report the way to write to both
+    const mails = [...rep.querySelectorAll('[data-adm="email"]')]; R.bothEmails = mails.map(b => b.dataset.user).sort().join() === "s-1,s-2"; mails.find(b => b.dataset.user === "s-2").click(); await h.wait(100);
+    R.writesToTheReporter = calls.some(c => c[0] === "admin_email" && c[1].p_user === "s-2"); T.closeDialog();
     rep.querySelector('[data-adm="status"][data-v="reviewed"]').click(); await h.wait(300);
     R.markReviewedCalls = calls.some(c => c[0] === "admin_set_report" && c[1].p_id === 7 && c[1].p_status === "reviewed" && c[1].p_note === null);
     document.querySelector('#admPoolRows [data-adm="remove"]').click(); await h.wait(200);
@@ -340,6 +369,9 @@
     document.getElementById("admSuspendGo").click(); await h.wait(300);
     R.suspendCalls = calls.some(c => c[0] === "admin_suspend" && c[1].p_user === "s-1" && c[1].p_on === true);
     R.noChatOrPhone = !calls.some(c => /message|phone|contact/i.test(c[0])) && !/\+91/.test(body.textContent);
+    const F = T.LIVE.features, remind = () => document.getElementById("prRemind").closest("label").textContent; T.LIVE.features = Object.assign({cancelEmails:false}, F); T.go("profile"); await h.wait(60); R.reminderOnly = remind() === "Email me a reminder before my trips";
+    T.go("admin"); R.oldEmailFunction = await h.until(() => /Needs a look: Emails/.test(document.getElementById("admOk").textContent)) && /newest send-emails\.ts/.test(document.getElementById("admHealthList").textContent);
+    T.LIVE.features = Object.assign({cancelEmails:true}, F); T.go("profile"); await h.wait(60); R.cancelledToo = remind() === "Email me a reminder before my trips, and when one is cancelled";
   };
   /* Search: Today and Tomorrow are chips; tapping one again goes back to any day. No route map, no Search button. */
   S.findDays = async (T, R, h) => {
@@ -419,7 +451,7 @@
     c = card();
     R.trainAfterSignIn = !!c.querySelector(".arrival");
     R.hostNameAfterSignIn = !!c.querySelector(".host b");
-    R.trainSearchWorksAfterSignIn = !!document.getElementById("card-" + p.id) && !document.querySelector('#findGrid [data-act="signin"]');
+    R.trainSearchWorksAfterSignIn = !!document.querySelector('#findGrid [data-card="' + p.id + '"]') && !document.querySelector('#findGrid [data-act="signin"]');
   };
   /* Loading the live board signed out after update 14, with a pretend server: the app reads visitor_pools(), whose rows
      have no host, address, note or train number, and draws them. Visitors never try the pools table, even without the
@@ -557,18 +589,12 @@
     const data = {my_thanks:{count:3, kinds:{fair:2, on_time:1}, sent:[{pool:"p-9", to:"s-2"}]}, thanks_counts:{"s-2":5}};
     let refuse = false;
     const rpc = (fn, args) => { calls.push([fn, args]);
-      if (refuse && fn === "thank_rider") return Promise.resolve({data:null, error:{message:"Thanks can only be sent in the first 7 days after a ride."}});
+      if (refuse && fn === "thank_rider") return Promise.resolve({data:null, error:{code:"P0001", message:"Thanks can only be sent in the first 7 days after a ride."}});
       return Promise.resolve({data:fn in data ? data[fn] : null, error:null}); };
-    T.LIVE.on = true; T.LIVE.uid = "student-1"; T.LIVE.features = {version:16};
+    T.LIVE.on = true; T.LIVE.uid = "student-1";
     T.LIVE.sb = {rpc:rpc};
     signIn(T);
     const past = T.pools.find(p => T.isMember(p) && T.isDeparted(p) && !p.cancelled);
-    await T.liveThanksLoad(["s-2"], true);
-    T.go("profile"); await h.wait(300);
-    R.hiddenBeforeUpdate = thanksCalls().length === 0 && !T.canThank(past) && !document.querySelector(".thx-me") && T.thanksLine("s-2") === "";
-    T.go("privacy"); await h.wait(200);
-    R.policyWaits = !/Thanks after a ride/.test(document.getElementById("privacyBody").textContent);
-    T.LIVE.features = {version:17, thanks:true};
     await T.liveThanksLoad(["s-2"], true);
     R.loads = thanksCalls().map(c => c[0]).join() === "my_thanks,thanks_counts" && JSON.stringify(thanksCalls()[1][1]) === JSON.stringify({p_users:["s-2"]});
     R.counted = T.state.thanks.count === 3 && T.state.thanks.counts["s-2"] === 5 && T.state.thanks.sent["p-9:s-2"] === true;
@@ -707,7 +733,10 @@
     R.cobaltHome = css(document.querySelector(".home-main"), "backgroundColor") === "rgb(31, 75, 255)";
     R.orangeLogo = css(document.querySelector(".topbar .brand-mark"), "backgroundColor") === "rgb(255, 129, 51)";
     R.markedWord = !!document.querySelector("#exploreTitle .hl");
+    const hangs = sel => Math.abs(document.querySelector(sel).getBoundingClientRect().top - document.getElementById("notes").getBoundingClientRect().bottom) < 1;
+    scrollTo(0, 0); await h.still(); R.homeUnderTheBar = hangs(".home-main");
     T.go("find"); await h.wait(250);
+    scrollTo(0, 0); await h.still(); R.searchUnderTheBar = hangs(".search-panel");
     R.cobaltSearch = css(document.querySelector('[data-view="find"] .search-panel'), "backgroundColor") === "rgb(31, 75, 255)";
     const card = document.querySelector("#findGrid .pcard");
     R.creamCards = css(card, "backgroundColor") === "rgb(255, 251, 245)";
@@ -752,8 +781,8 @@
     // she changes her profile to Woman: the look comes at once, with its switch and its message
     await change("woman");
     note("followsProfile", on() && saved() === "blush" && page() === "rgb(252, 238, 242)" && bars() === "#FCEEF2 #1F0A17" && pressed("blush"));
-    await h.wait(1200);
-    const classic = [...document.querySelectorAll("#toasts button")].find(b => b.textContent === "Use classic");
+    const offer = () => [...document.querySelectorAll("#toasts button")].find(b => b.textContent === "Use classic"); await h.until(offer, 9000);   // after "Signed in" and "Profile saved" have gone
+    const classic = offer(); note("oneMessageAtATime", $("#toasts").children.length === 1);
     note("toldOnce", !!classic && /blush look/.test($("#toasts").textContent) && localStorage.getItem("ts-look-told") === "1");
     if (classic) classic.click(); await h.wait(700);
     note("classicFromMessage", !on() && saved() === "classic" && page() === SAND && bars() === USUAL_BARS && pressed("classic"));
@@ -770,12 +799,12 @@
     note("cardsStayLight", css(card, "backgroundColor") === "rgb(255, 251, 252)" && css(card, "color") === "rgb(10, 16, 51)");
     root.setAttribute("data-theme", "light");
     // the next visit opens in the look, and loading keeps it until the profile is there
-    const opener = document.body.querySelector("script");   // the small one at the very top of the page (shell.html)
+    const opener = [...document.head.querySelectorAll("script")].find(s => /const OPENING/.test(s.textContent));   // 005-opening, in the page's head
     root.removeAttribute("data-look"); new Function(opener.textContent)();
     note("opensInIt", on() && root.classList.contains("booting"));
-    const her = T.me; T.me = null; T.paintLook();
-    note("loadingKeepsIt", on() && saved() === "blush");
-    T.me = her; root.classList.remove("booting"); T.paintLook();
+    const her = T.me; T.me = null; T.OPENING.saved = true; T.paintLook();
+    note("loadingKeepsIt", on() && saved() === "blush" && bars() === "#FCEEF2 #1F0A17");
+    T.me = her; T.OPENING.saved = false; root.classList.remove("booting"); T.paintLook();
     await prefs(); await change("man");
     note("endsWithProfile", !on() && saved() === null && !$("[data-look-set]"));
     await change("woman"); $("#pfSignOut").click(); await h.wait(700);
@@ -827,7 +856,7 @@
         return k === "then" ? (f, r) => Promise.resolve({data:one ? (!how.newcomer && riya[name]) || null : [], error:null}).then(f, r)
                             : () => { if (k === "maybeSingle" || k === "single") one = true; return q; }; }}); return q; };
       return {from:table, realtime:rt,
-        channel(name){ const c = {on(){ return c; }, subscribe(){ listening.add(name); return c; }, unsubscribe(){ listening.delete(name); }}; return c; },
+        channel(name){ const c = {name, on(){ return c; }, subscribe(){ listening.add(name); return c; }}; return c; }, removeChannel(c){ listening.delete(c.name); return Promise.resolve("ok"); },
         rpc(fn, args){ calls.push([fn, args]); return Promise.resolve({data:fn === "db_features" ? {version:18, safety:true} : [], error:null}); },
         auth:{
           getSession(){ const v = store.getItem(KEY); return Promise.resolve({data:{session:v ? JSON.parse(v) : null}, error:null}); },
@@ -879,7 +908,7 @@
     const asHer = [...fake.listening]; fake.rt.accessTokenValue = "x";   // the live connection keeps her sign-in, as the real one does
     await T.liveSignOut(); await h.wait(100);
     R.nothingLeftInPage = !hers.test(seen()) && !document.getElementById("dlg").open;
-    R.listensAfresh = asHer.length === 3 && fake.listening.size === 3 && !asHer.some(n => fake.listening.has(n)) && fake.rt.accessTokenValue === null;
+    R.stopsListening = asHer.length === 3 && !fake.listening.size && fake.rt.accessTokenValue === null;
     R.everyPieceGone = Object.keys(localStorage).every(k => !/^sb-/.test(k));
   };
   /* "Use another email" at sign-up ends that sign-in, but the pool typed before it stays: it's the same person. The library
@@ -957,7 +986,7 @@
   /* Women-only pools aren't shown to visitors. The filter and a shared link say to sign in, and the link opens after that. */
   S.womenOnlyVisitors = async (T, R, h) => {
     const women = T.pools.filter(p => p.women && !p.cancelled && !T.isDeparted(p));
-    const shown = () => women.some(p => !!document.getElementById("card-" + p.id)) || document.querySelectorAll("main .pcard.women").length > 0;
+    const shown = () => women.some(p => !!document.querySelector('[data-card="' + p.id + '"]')) || document.querySelectorAll("main .pcard.women").length > 0;
     R.someExist = women.length > 0;
     T.go("explore"); await h.wait(200); R.notOnHome = !shown();
     T.go("find"); await h.wait(200); R.notInSearch = !shown() && document.querySelectorAll("#findGrid .pcard").length > 0;
@@ -966,8 +995,8 @@
     document.getElementById("fWomen").click();
     // the shared link
     const body = () => document.getElementById("dlgBody"), dlg = document.getElementById("dlg"), si = document.getElementById("dlgSignin");
-    T.sharedReady = true; T.sharedPool = women[0].id; T.openSharedPool(); await h.wait(100);
-    R.linkSaysSignIn = dlg.open && /Sign in with your UPES email to see it/.test(body().textContent) && !body().querySelector(".pcard");
+    T.sharedPool = women[0].id; T.openSharedPool(); await h.wait(100);
+    R.linkSaysSignIn = dlg.open && /If it’s a women-only pool, it shows once you sign in/.test(body().textContent) && !!body().querySelector('a[href="#find"]') && !body().querySelector(".pcard");
     document.getElementById("sharedIn").click(); await h.wait(100);
     R.opensSignIn = si.open && !dlg.open;
     signIn(T, "woman"); await h.wait(500);
@@ -976,6 +1005,443 @@
     R.womenSeeThem = women.every(p => T.pools.includes(p)) && document.querySelectorAll("#findGrid .pcard").length >= women.length;
     // a link to a pool that isn't there, for someone signed in
     T.sharedPool = "00000000-0000-4000-8000-000000000000"; T.openSharedPool(); await h.wait(100);
-    R.goneSaysSo = !dlg.open && /isn’t on the board any more/.test(document.getElementById("toasts").textContent);
+    R.goneSaysSo = dlg.open && /isn’t open any more/.test(document.getElementById("dlgTitle").textContent) && !!body().querySelector('a[href="#find"]');
+  };
+
+  /* ---------- easier to read, tap and type (v56) ---------- */
+  const one = s => document.querySelector(s), all = s => Array.from(document.querySelectorAll(s));
+  /* On the screen: not hidden, and with a size. Where: its place on the page, null when it isn't there. */
+  const onScreen = e => { if (!e || e.closest("[hidden]")) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden"; };
+  const where = s => { const e = all(s).find(onScreen); return e ? e.getBoundingClientRect().top + scrollY : null; };
+  const called = e => (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + String(e.className).split(" ")[0]) + " “" + (e.innerText || e.getAttribute("aria-label") || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 24) + "”";
+  const joined = T => { const p = T.pools.find(x => !x.cancelled && !T.isDeparted(x) && !x.women && T.free(x) > 1 && !x.members.includes("me")); p.members.push("me"); T.state.boardPool = p.id; return p; };
+  const press = (e, key) => e.dispatchEvent(new KeyboardEvent("keydown", {key:key, bubbles:true, cancelable:true}));
+  const PAGES = ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact"];
+  const screenWide = () => document.documentElement.clientWidth;   // not innerWidth: a phone zooms out when a page is too wide, and innerWidth grows with it
+
+  /* No page is wider than a narrow phone, and nothing in the top bar overlaps. On the pool cards the seats, the price and the day
+     are whole, inside the card. */
+  S.pagesNarrow = async (T, R, h) => {
+    const wide = [], cut = [];
+    const topBar = who => { const a = one(".topbar .brand").getBoundingClientRect(), z = one(".top-end").getBoundingClientRect(); if (a.right > z.left + 1 || z.right > screenWide() - 8) cut.push("top bar, " + who + ": the name ends at " + Math.round(a.right) + ", the buttons are at " + Math.round(z.left) + " to " + Math.round(z.right)); };
+    for (const who of ["visitor", "student"]){
+      if (who === "student"){ signIn(T, "woman"); joined(T); }
+      topBar(who);
+      for (const v of PAGES){
+        T.go(v); await h.wait(120);
+        const w = document.documentElement.scrollWidth; if (w > screenWide()) wide.push(v + ", " + who + ": " + w + " px");
+        all(".doc-table-wrap").filter(onScreen).forEach(e => { if (e.scrollWidth > e.clientWidth + 1) wide.push(v + ": its table is " + e.scrollWidth + " px in " + e.clientWidth); });
+        all(".pc-seats, .pc-price, .pc-rel, .pc-foot .btn").filter(onScreen).forEach(e => {
+          const card = e.closest(".pcard, .ride, .next-ride");
+          if (e.scrollWidth > e.clientWidth + 1 || card && e.getBoundingClientRect().right > card.getBoundingClientRect().right - 8) cut.push(v + ", " + who + ": " + called(e));
+        });
+      }
+    }
+    T.signOut(); T.LIVE.on = true; T.LIVE.uid = "s-1"; T.redraw(); R.signUpButton = /Sign up/.test(one("#signInTop").textContent); topBar("half signed up"); T.LIVE.on = false; T.LIVE.uid = null;
+    R.nonePageWider = !wide.length; R.cardsWhole = !cut.length; R.looked = all(".pc-seats").length > 5;
+    if (wide.length || cut.length) R.where = wide.concat(cut).slice(0, 8).join("; ");
+  };
+  /* Everything to tap is at least 40 by 40 pixels on a phone; links in the middle of a sentence don't count. The sizes are all in
+     172-touch.css. */
+  S.tapTargets = async (T, R, h) => {
+    const small = {}; let seen = 0;
+    const look = async place => {
+      one("#docNote").hidden = false; await h.wait(150);
+      const box = all("dialog[open]").pop() || document.body;
+      box.querySelectorAll("a[href], button, input, select, textarea, summary").forEach(e => {
+        if (!onScreen(e) || e.disabled || getComputedStyle(e).display === "inline") return;
+        const r = (/checkbox|radio/.test(e.type) && e.closest("label") || e).getBoundingClientRect(); seen++;
+        if (r.width < 39.5 || r.height < 39.5) small[called(e)] = place + " " + Math.round(r.width) + "x" + Math.round(r.height);
+      });
+    };
+    for (const v of PAGES){ T.go(v); await look(v + ", visitor"); }
+    T.requireSignIn(null); await look("sign-in box"); one("#dlgSignin").close();
+    signIn(T, "woman"); const p = joined(T);
+    for (const v of PAGES.concat("admin")){ T.go(v); await look(v); }
+    T.go("find"); T.state.find.date = "2030-01-01"; T.renderView(); await look("search with a date"); T.state.find.date = "";
+    T.go("start"); one("#sStop").value = "Prem Nagar"; one("#sStopAdd").click(); await look("start with a stop"); R.stopAdded = !!one("#sStops [data-stop]");
+    T.go("board"); for (const tab of ["split", "trip"]){ one('[data-btab="' + tab + '"]').click(); await look("chat, " + tab); }
+    T.go("rides"); one('[data-rtab="history"]').click(); await look("rides, history");
+    T.go("profile"); one("#pfEdit").click(); await look("profile, form"); one('[data-ptab="history"]').click(); await look("profile, history");
+    for (const [name, open] of [["join box", () => T.joinPool(T.pools.find(x => !T.isDeparted(x) && T.free(x) && !T.isMember(x)))], ["share box", () => T.sharePool(p)], ["alerts box", () => T.openNotify()],
+      ["contacts box", () => T.openContacts(p)], ["safety box", () => T.openSafety(p)], ["leave box", () => T.leavePool(p)]]){ open(); await look(name); R[name.replace(" ", "")] = one("#dlg").open; T.closeDialog(); }
+    one("#bellBtn").click(); await look("notifications");
+    R.lookedAtMany = seen > 250; R.allBigEnough = !Object.keys(small).length;
+    if (!R.allBigEnough) R.small = Object.keys(small).slice(0, 12).map(k => k + " in " + small[k]).join("; ");
+  };
+  /* In one column the pools come first and the invitation to start one after them. A ride of your own comes before everything. */
+  S.homeOrder = async (T, R, h) => {
+    T.go("explore"); await h.wait(150);
+    const pool = "#exploreGrid .pcard", last = () => { const c = all(pool).filter(onScreen).pop(); return c.getBoundingClientRect().top + scrollY; };
+    R.poolsOnFirstScreen = where(pool) != null && where(pool) < innerHeight - 200 && where("#homeSide .start-promo") == null;
+    R.invitationAfter = where("#homeEnd .start-promo") > last();
+    signIn(T); T.go("explore"); await h.wait(100); R.sameForStudents = where("#homeSide > *") == null && where("#homeEnd .start-promo") > last();
+    joined(T); T.redraw(); await h.wait(100);
+    R.rideFirst = where("#homeSide .next-ride") != null && where("#homeSide .next-ride") < where(pool) && where("#homeEnd .start-promo") == null;
+    T.pools.forEach(p => { p.cancelled = true; }); T.redraw(); await h.wait(100);
+    R.oneButtonWithoutPools = where(pool) == null && all('[data-view="explore"] a[href="#start"]').filter(onScreen).length === 1;
+  };
+  S.homeOrderLaptop = async (T, R, h) => {
+    T.go("explore"); await h.wait(150);
+    R.invitationBeside = where("#homeSide .start-promo") != null && where("#homeSide .start-promo") < where("#exploreGrid .pcard") && where("#homeEnd .start-promo") == null;
+    signIn(T); joined(T); T.redraw(); await h.wait(100); R.rideBeside = where("#homeSide .next-ride") != null && where("#homeEnd .start-promo") == null;
+  };
+  /* Search shows a whole pool without scrolling, on a laptop a whole row; a visitor's Home on a phone too. (The demo's own line isn't on the live site.) */
+  const wholePool = async (T, R, h) => {
+    all("#notes > *").forEach(n => { n.hidden = true; });
+    const end = () => onScreen(one(".tabbar")) ? one(".tabbar").getBoundingClientRect().top : innerHeight, seen = [];
+    const whole = async (page, grid) => { T.go(page); scrollTo(0, 0); await h.still(); const r = one(grid + " .pcard").getBoundingClientRect(); seen.push(page + ": " + Math.round(r.bottom) + " of " + Math.round(end())); return r.top > 0 && r.bottom <= end(); };
+    if (innerWidth < 600) R.onHome = await whole("explore", "#exploreGrid");
+    signIn(T); R.onSearch = await whole("find", "#findGrid"); R.where = "the first pool ends at, " + seen.join(", ");
+  };
+  S.searchFirstScreen = wholePool;
+  S.searchFirstScreenLaptop = wholePool;
+  /* The bell belongs to students. The menu and the tab bar keep their links, so the keyboard keeps its place. */
+  S.menuStays = async (T, R, h) => {
+    const bell = () => onScreen(one("#bellBtn"));
+    R.noBellForVisitors = !bell(); signIn(T); await h.wait(50); R.bellForStudents = bell();
+    T.go("explore"); await h.wait(100);
+    const links = () => all("#topNav a, #tabNav a"), before = links(), find = before.find(a => a.hash === "#find" && onScreen(a)), now = () => links().filter(a => a.getAttribute("aria-current") === "page").map(a => a.hash);
+    find.focus(); T.redraw(); T.redraw(); R.keyboardStays = document.activeElement === find;
+    R.oneIsCurrent = now().length === 2 && now().every(x => x === "#explore");
+    T.go("find"); await h.wait(100); R.currentMoves = now().length === 2 && now().every(x => x === "#find");
+    R.sameLinks = before.length >= 9 && links().every((a, i) => a === before[i]);
+    T.go("rides"); await h.wait(50); T.signOut(); await h.wait(100); R.goneAgain = !bell();
+  };
+  /* The whole chat fits between the top bar and the tab bar, message box included: nobody has to scroll the page to write. */
+  S.chatNarrow = async (T, R, h) => {
+    signIn(T); all("[data-demo]").forEach(e => { e.hidden = true; });   // the line about sample data isn't on the live site
+    const p = joined(T); for (let i = 0; i < 30; i++) p.messages.push({type:"msg", from:p.host, text:"Message " + i, at:new Date(Date.now() - (30 - i)*60000)});
+    T.go("board"); await h.still();
+    const y = s => one(s).getBoundingClientRect(), bar = y(".tabbar").top, last = all("#chatLog .msg").pop().getBoundingClientRect();
+    R.atTheTop = scrollY === 0;
+    R.messageBoxInSight = y("#composer").bottom <= bar; if (innerHeight >= 660) R.readsAFewMessages = y("#chatLog").height >= 200;
+    R.newestInSight = last.top >= y("#chatLog").top && last.bottom <= y("#chatLog").bottom + 1;
+    one("#docNote").hidden = false; await h.still(); R.alsoWithNewTerms = y("#composer").bottom <= bar; one("#docNote").hidden = true;
+    R.titleForScreenReaders = one("#boardTitle").textContent === "Pool chat" && getComputedStyle(one("#boardTitle")).display !== "none";
+    one('[data-btab="trip"]').click(); await h.wait(50); R.tripIsATab = /Trip details/.test(one("#boardTabBody").textContent) && !onScreen(one("#sbTrip"));
+    p.members = p.members.filter(m => m !== "me"); T.pools.forEach(x => { if (T.isMember(x)) x.cancelled = true; }); T.renderView(); await h.wait(50);
+    R.titleWithoutAPool = !!where("#boardTitle") && one("#boardTitle").getBoundingClientRect().width > 60;
+  };
+  /* It also fits with lines under the top bar (lost connection, new terms), and a toast never covers what one writes with. */
+  const chatRoom = async (T, R, h) => {
+    signIn(T); joined(T); T.go("board"); await h.still();
+    const y = s => one(s).getBoundingClientRect(), end = () => onScreen(one(".tabbar")) ? y(".tabbar").top : innerHeight, fits = () => scrollY === 0 && y("#composer").bottom <= end();
+    const above = () => { const t = all(".toast").pop().getBoundingClientRect(); return t.height > 30 && t.top > 0 && t.bottom <= y(".quick").top; };
+    all("[data-demo]").forEach(e => { e.hidden = true; }); await h.still(); R.alone = fits(); const room = y(".chat-panel").height;
+    one("#docNote").hidden = false; await h.still(); R.withNewTerms = fits() && y(".chat-panel").height < room;
+    one("#netNote").hidden = false; one("#netNote p").textContent = "Connection lost. This is the last board we loaded; we’ll keep trying."; await h.still(); R.withBoth = fits();
+    one("#docNote").hidden = one("#netNote").hidden = true; await h.still(); R.roomComesBack = y(".chat-panel").height === room;
+    T.toast("You joined the pool. Say hi to your co-riders."); await h.still(); R.toastAbove = above();
+    T.go("explore"); await h.still(); T.toast("Elsewhere it’s at the bottom."); await h.still();
+    R.atTheBottom = end() - all(".toast").pop().getBoundingClientRect().bottom < 40;
+    T.go("board"); await h.still(); R.movesAlong = above();   // said a moment before the chat opened, as when joining
+  };
+  S.chatRoom = chatRoom;
+  S.chatRoomLaptop = chatRoom;
+
+  /* ---------- a very full board, as before a long weekend (v56): what isn't near the screen waits, and nothing is missing ---------- */
+  const fullBoard = async (T, R, h) => {
+    const some = T.pools.filter(p => !T.isDeparted(p) && !p.women).slice(0, 4), seen = c => c.querySelector(".pc-when").checkVisibility({contentVisibilityAuto:true});
+    for (let i = 0; i < 200; i++) T.pools.push(Object.assign({}, some[i % 4], {id:"full" + i, time:new Date(Date.now() + (i + 1)*45*60000), messages:[], plan:null}));
+    T.go("find"); await h.still();
+    const cards = () => Array.from(document.querySelectorAll("#findGrid .pcard")), all = cards(), far = all[all.length - 9], page = document.documentElement, long = page.scrollHeight;
+    R.allThere = all.length > 200; R.nearIsDrawn = seen(all[0]); R.farWaits = !seen(far);
+    R.onlyTheFirstComeIn = all.filter(c => getComputedStyle(c).animationName !== "none").length === 12;
+    all[0].style.transform = "translate(-2px, -2px)"; await h.still(); R.canLift = / -2, -2\)$/.test(getComputedStyle(all[0]).transform); all[0].style.transform = "";
+    const real = Date.prototype.toLocaleDateString; let asked = 0;   // slow on a phone: a refresh must not ask for every card
+    Date.prototype.toLocaleDateString = function(){ asked++; return real.apply(this, arguments); };
+    T.redraw(); Date.prototype.toLocaleDateString = real;
+    R.wordsOnce = asked === 0; R.nothingRedrawn = cards().every((c, i) => c === all[i]);
+    for (let y = 0; y < long; y += 1500){ scrollTo({top:y, behavior:"instant"}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    R.sameLength = Math.abs(page.scrollHeight - long) < .06*long;
+    far.scrollIntoView({block:"center", behavior:"instant"}); await h.still();
+    R.farIsDrawn = seen(far) && far.getBoundingClientRect().height > 200;
+    far.querySelector(".pc-act button, .pc-foot button").click(); await h.wait(400);
+    R.farWorks = T.dialogBusy();
+  };
+  S.fullBoard = fullBoard;
+  S.fullBoardLaptop = fullBoard;
+  /* Tabs work with the arrow keys, Home and End, and only the chosen one is in the Tab order. The cab types do, too. */
+  S.arrowKeys = async (T, R, h) => {
+    signIn(T); joined(T);
+    for (const [view, attr] of [["rides", "rtab"], ["board", "btab"], ["profile", "ptab"]]){
+      T.go(view); await h.wait(100);
+      const tabs = () => all('[data-view="' + view + '"] [role="tab"]').filter(onScreen), chosen = () => tabs().filter(t => t.getAttribute("aria-selected") === "true"), at = () => tabs().indexOf(document.activeElement);
+      const right = i => at() === i && chosen().length === 1 && chosen()[0] === document.activeElement && tabs().every((t, k) => t.tabIndex === (k === i ? 0 : -1)) && one("#" + tabs()[i].getAttribute("aria-controls")).getAttribute("aria-labelledby") === tabs()[i].id;
+      const n = tabs().length; tabs()[0].focus();
+      press(document.activeElement, "ArrowRight"); const a = right(1);
+      press(document.activeElement, "End"); const b = right(n - 1);
+      press(document.activeElement, "ArrowRight"); const c = right(0);
+      press(document.activeElement, "ArrowLeft"); const d = right(n - 1);
+      press(document.activeElement, "Home"); R[view] = n >= 2 && a && b && c && d && right(0);
+    }
+    T.go("start"); await h.wait(100);
+    const cabs = () => all('#sCab [role="radio"]'), on = () => cabs().findIndex(c => c.getAttribute("aria-checked") === "true"), was = on();
+    cabs()[was].focus(); press(document.activeElement, "ArrowRight");
+    R.cabs = cabs().length === 3 && on() === (was + 1) % 3 && document.activeElement === cabs()[on()];
+  };
+  /* The emergency contact saved in Profile has a call button in the Safety centre, as Profile and the home page promise. */
+  S.emergencyContact = async (T, R, h) => {
+    signIn(T); const p = joined(T), calls = () => { T.openSafety(p); const c = all("#dlgBody .sos-calls a").map(a => a.getAttribute("href") + " " + a.textContent.trim()); return c; };
+    const first = calls(); R.publicNumbers = first.length === 2 && /^tel:112 /.test(first[0]) && /^tel:181 Call 181 Women/.test(first[1]);
+    one("#sosAdd").click(); await h.wait(400); R.leadsToTheForm = T.state.view === "profile" && !one("#dlg").open && document.activeElement === one("#sosName");
+    const add = (n, ph) => { one("#sosName").value = n; one("#sosPhone").value = ph; one("#sosForm").requestSubmit(); };
+    add("Mom", "12345"); await h.wait(50); R.wrongNumberStays = !T.me.emergency && one("#sosPhone").value === "12345" && document.activeElement === one("#sosPhone");
+    add("Mom <b>", "98765 43210"); await h.wait(50);
+    R.saved = T.me.emergency.name === "Mom <b>" && T.me.emergency.phone === "+91 98765 43210" && !one("#sosForm") && !!one('#pfSos a[href="tel:+919876543210"]');
+    const then = calls(); R.thirdButton = then.length === 3 && then[2] === "tel:+919876543210 Call Mom <b> Your emergency contact" && !one("#sosAdd"); T.closeDialog();
+    one("#sosRemove").click(); await h.wait(50); R.removed = !T.me.emergency && !!one("#sosForm") && calls().length === 2; T.closeDialog();
+    add("Home", "0135 277 0137"); await h.wait(50); R.landline = T.me.emergency.phone === "01352770137" && calls()[2] === "tel:01352770137 Call Home Your emergency contact";
+  };
+  /* A message can be read while a box is open: it lies on top of the box, not behind it. */
+  /* A pop-up box on a small phone: one outline all the way round, only its words scroll, and nothing sticks out at the side. */
+  const boxShape = async (T, R, h) => {
+    signIn(T); const box = document.querySelector("#dlg"), p = T.pools.find(x => !T.isDeparted(x) && T.free(x) && !x.women); if (!T.isMember(p)) p.members.push("me");
+    for (const [name, open] of [["safety", () => T.openSafety(p)], ["contacts", () => T.openContacts(p)], ["alerts", () => T.openNotify()], ["share", () => T.sharePool(p)]]){
+      open(); await h.still(); const css = getComputedStyle(box), r = box.getBoundingClientRect(), words = document.querySelector("#dlgBody");
+      R[name] = css.borderTopWidth === "2px" && css.boxShadow !== "none" && getComputedStyle(box.firstElementChild).borderTopWidth === "0px" && box.scrollHeight === box.clientHeight &&
+        r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= screenWide() && words.scrollWidth <= words.clientWidth;
+      T.closeDialog();
+    }
+    T.openContacts(p); const row = document.querySelector(".contact-row"), name = row.querySelector(".who b"); row.querySelector(".lock").lastChild.textContent = "Share yours to see theirs"; await h.still();   // the longest words there
+    const inside = () => [...row.querySelectorAll("*")].every(x => x.getBoundingClientRect().right <= row.getBoundingClientRect().right - 8);
+    R.nameOnOneLine = name.offsetHeight < 26 && inside();
+    name.textContent = "Venkatanarasimharajuvaripeta Subrahmanyam"; await h.still(); R.longNameStaysInside = inside() && name.getBoundingClientRect().right <= row.querySelector(".lock").getBoundingClientRect().left;
+  };
+  /* A name may have 30 letters and a place 120, in one word too: they break, and nothing runs out of its card or makes the page wider. */
+  const longWords = async (T, R, h) => {
+    signIn(T); const mine = T.pools.filter(x => !T.isDeparted(x) && !T.isMember(x) && T.free(x) && !x.women).slice(0, 2); mine.forEach(p => p.members.push("me"));
+    Object.values(T.users).forEach((u, i) => { u.name = "Venkatanarasimharajuvaripeta" + "ABCDEFGHIJ"[i % 10]; }); T.me.name = "Venkatanarasimharajuvaripetaxy";
+    T.pools.forEach(p => { p.from = Object.assign({}, p.from, {name:"Dr. Syama Prasad Mookerjee Advanced Medical Sciences Hospital Main Gate"}); p.to = Object.assign({}, p.to, {name:"Venkatanarasimharajuvaripetajunctionrailwaystation"}); });
+    // words further right than the nearest box with an edge or a colour, unless they end in "…" or can be scrolled to
+    const outside = () => {
+      const all = document.createTreeWalker(document.querySelector("dialog[open]") || document.body, NodeFilter.SHOW_TEXT), bad = []; let n;
+      while ((n = all.nextNode())){
+        const at = n.parentElement; if (!n.textContent.trim() || !at.offsetParent || at.closest("script,style,select,svg,.sr,.sr-only,.lbl,.stack,.page-title")) continue;
+        const r = document.createRange(); r.selectNodeContents(n); const right = Math.max(0, ...[...r.getClientRects()].map(q => q.right));
+        for (let e = at; e && e !== document.body; e = e.parentElement){
+          const c = getComputedStyle(e), cuts = c.overflowX !== "visible"; if (cuts && (c.textOverflow === "ellipsis" || /auto|scroll/.test(c.overflowX))) break;
+          if ((cuts || parseFloat(c.borderRightWidth) || c.backgroundColor !== "rgba(0, 0, 0, 0)") && right > e.getBoundingClientRect().right + 1){ bad.push(n.textContent.trim().slice(0, 24) + " in ." + e.className); break; }
+          if (cuts) break;
+        }
+      }
+      const w = document.documentElement.scrollWidth; return w > screenWide() ? bad.concat("the page is " + w + " wide") : bad;
+    };
+    const look = async name => { await h.still(); const bad = outside(); R[name] = !bad.length; if (bad.length) R.where = (R.where || []).concat(name + ": " + bad.slice(0, 3).join(", ")); };
+    for (const v of ["explore", "find", "start", "rides", "board", "profile", "admin"]){ T.go(v); await h.until(() => T.state.view === v); T.redraw(); await look(v); }
+    T.go("board"); await h.until(() => T.state.view === "board"); for (const tab of ["trip", "split"]){ T.state.boardTab = tab; T.redraw(); await look(tab); } T.state.boardTab = "chat";
+    T.go("rides"); await h.until(() => T.state.view === "rides"); T.state.ridesTab = "history"; T.redraw(); await look("history");
+    T.toast(T.users[mine[0].host].name + " joined your pool to Venkatanarasimharajuvaripetajunctionrailwaystation.", {label:"Open chat", fn:() => 1}); await look("note");
+    for (const [name, open] of [["join", () => T.joinPool(T.pools.find(x => !T.isDeparted(x) && !T.isMember(x) && T.free(x) && !x.women))], ["contacts", () => T.openContacts(mine[0])], ["safety", () => T.openSafety(mine[0])], ["leave", () => T.leavePool(mine[0])]]){ open(); await look(name); T.closeDialog(); }
+  };
+  S.wordsNarrow = longWords;
+  S.wordsLaptop = longWords;
+  /* The fare plan on small phones: every name whole, "Host" and "Agreed" under it, and no button that proposes the same plan again. */
+  S.planNarrow = async (T, R, h) => {
+    signIn(T); const p = T.pools.find(x => !T.isDeparted(x) && !x.women && x.members.length === 3 && T.free(x)); p.members.push("me"); const all = p.members.slice(), others = all.filter(m => m !== "me");
+    p.plan = {total:800, amounts:Object.fromEntries(all.map(m => [m, 200])), by:others[0], accepted:others.slice()};
+    T.state.boardPool = p.id; T.state.boardTab = "split"; T.go("board"); T.redraw(); await h.still();
+    const rows = () => [...document.querySelectorAll(".split-row")], seen = x => !!x && x.offsetParent !== null, whole = x => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().right <= x.closest(".split-row").querySelector(".money").getBoundingClientRect().left;
+    R.namesWhole = rows().length === 4 && rows().every(r => whole(r.querySelector(".who > div")) && r.querySelector(".who b").offsetHeight < 26);
+    R.agreedShown = rows().filter(r => seen(r.querySelector(".agreed-tag"))).length === 3 && rows().filter(r => seen(r.querySelector(".sp-host"))).length === 1 && rows().every(r => r.offsetHeight < 72);
+    const post = document.querySelector("#spPost"), type = (v, who) => { const i = document.querySelector('[data-amt="' + (who || "me") + '"]'); i.value = v; i.dispatchEvent(new Event("input", {bubbles:true})); };
+    R.nothingToPropose = !seen(post) && !!document.querySelector("#spAgree"); type("150"); R.changedCanBeProposed = seen(post) && !document.querySelector("#spAgree") && /850|add up/i.test(document.querySelector("#spStatus").textContent);
+    type("200.5"); type("199.5", others[0]); R.halfRupees = /add up to ₹801, but the total is ₹800/.test(document.querySelector("#spStatus").textContent); type("200", others[0]);
+    type("200"); R.sameAgain = !seen(post) && !!document.querySelector("#spAgree"); document.querySelector("#spAgree").click(); await h.wait(60);
+    R.allAgreed = /Everyone agreed/.test(document.querySelector("#spNote").textContent) && !seen(document.querySelector("#spPost"));
+  };
+  S.boxNarrow = boxShape;
+  S.boxLaptop = boxShape;
+  /* The QR library's address doesn't answer: the story picture comes all the same, with the link in words. */
+  S.storyPatience = async (T, R, h) => {
+    const real = window.setTimeout, add = document.head.appendChild; let asked = 0; delete window.qrcode;
+    document.head.appendChild = function(x){ if (/qrcode/.test(x.src || "")){ asked++; return x; } return add.call(this, x); };
+    window.setTimeout = (f, t, ...a) => real(f, t === 6000 ? 300 : t, ...a);
+    const p = T.pools.find(x => !T.isDeparted(x)); let got = null; T.makeStory(p).then(b => { got = b; });
+    R.comesAnyway = await h.until(() => got && got.size > 1000, 5000) && asked === 1 && !window.qrcode;
+    window.setTimeout = real; document.head.appendChild = add;
+  };
+  /* A women-only pool isn't open to everyone who scans its code (N10); and the same words never stand there twice. */
+  S.shareWomenOnly = async (T, R, h) => {
+    signIn(T, "woman"); const says = p => { T.sharePool(p); const t = one("#dlgBody").textContent; T.closeDialog(); return t; };
+    R.womenOnly = /and women students can join after signing in/.test(says(T.pools.find(p => p.women && !T.isDeparted(p)))); R.theOthers = /and students can join after signing in/.test(says(T.pools.find(p => !p.women && !T.isDeparted(p))));
+    T.toast("The same words."); T.toast("The same words."); R.onlyOnce = all("#toasts .toast").filter(t => t.textContent === "The same words.").length === 1;
+  };
+  S.toastOverBox = async (T, R, h) => {
+    const readable = async () => { await h.still(); const t = one("#toasts .toast"); if (!t) return false; const r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return t.contains(hit) && r.bottom <= innerHeight; };
+    signIn(T); T.openDialog("Test box", "<p>" + "Hello. ".repeat(900) + "</p>"); T.toast("Can you read this?"); R.overTheBox = await readable();
+    T.closeDialog(); await h.wait(50); R.stillThere = await readable();
+    T.signOut(); T.requireSignIn(null); T.toast("And this?"); R.overSignIn = await readable(); one("#dlgSignin").close();
+  };
+  /* ---------- found by picking v56 apart (v57) ---------- */
+  const wrongAt = s => { const e = one(s + "-error"); return e && onScreen(e) && document.activeElement === one(s) ? e.textContent : ""; }, type = (s, v) => { one(s).value = v; one(s).dispatchEvent(new Event("input", {bubbles:true})); };
+  const pick = async (h, s, n) => { one(s).focus(); one(s).dispatchEvent(new Event("focus")); await h.until(() => one(s + '-list [data-i="' + n + '"]')); one(s + '-list [data-i="' + n + '"]').click(); await h.wait(30); };
+  /* What's missing on Start a pool stands at its field, which gets the cursor, and a visitor hears it before being asked to sign in.
+     A day or time that nobody picked is never posted: for the way back both start empty. */
+  S.startFields = async (T, R, h) => {
+    const post = () => one("#startForm").requestSubmit(), day = n => { const d = new Date(Date.now() + n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    T.go("start"); await h.wait(100); post(); R.pickup = /Pick where you start/.test(wrongAt("#sFrom")) && !one("#dlgSignin").open;
+    await pick(h, "#sFrom", 0); R.goesOnceChosen = !one("#sFrom-error"); post(); R.dropOff = /Pick where you’re going/.test(wrongAt("#sTo"));
+    await pick(h, "#sTo", 0); post(); R.samePlace = /same place/.test(wrongAt("#sTo")); await pick(h, "#sTo", 2);
+    const good = one("#sDate").value; one("#sDate").value = day(-1); post(); R.dayHasPassed = /has passed/.test(wrongAt("#sDate")); one("#sDate").value = good; one("#sDate").dispatchEvent(new Event("change", {bubbles:true})); R.goesOnceChanged = !one("#sDate-error");
+    post(); R.thenSignIn = one("#dlgSignin").open && /your pool goes on the board/.test(one("#siSay").textContent); one("#dlgSignin").close(); await h.wait(50);
+    signIn(T); T.go("start"); const p = joined(T); Object.assign(p, {from:Object.assign({}, T.startForm.from), to:Object.assign({}, T.startForm.to)}); T.go("rides"); await h.wait(100);
+    one('#ridesList [data-act="return"][data-id="' + p.id + '"]').click(); await h.wait(100);
+    R.wayBack = one("#sFrom").value === p.to.name && one("#sTo").value === p.from.name; R.nothingMadeUp = !one("#sDate").value && !one("#sTime").value && all("#startForm .field.ask").length === 2;
+    post(); R.asksTheDay = /Pick the day/.test(wrongAt("#sDate")); type("#sDate", day(3)); post(); R.asksTheTime = /Pick the time/.test(wrongAt("#sTime")); const n = T.pools.length; type("#sTime", "10:30"); post(); await h.wait(100);
+    R.thenPosted = T.pools.length === n + 1 && T.pools[n].time.getHours() === 10;
+  };
+  /* "Start this pool" on an empty search takes the search along: both places and the day. The time is still theirs to pick. */
+  S.startFromSearch = async (T, R, h) => {
+    signIn(T); const places = T.pools.map(p => p.to).concat(T.pools.map(p => p.from)), at = k => places.find(p => p.key === k), d = new Date(Date.now() + 40 * 86400000), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    Object.assign(T.state.find, {from:at("isbt"), to:at("airport"), date:day}); T.go("find"); await h.wait(100); const start = one('#findGrid [data-act="startFromFind"]'); R.nothingThere = !!start; if (!start) return;
+    start.click(); await h.wait(150); R.placesTaken = T.state.view === "start" && one("#sFrom").value === at("isbt").name && one("#sTo").value === at("airport").name;
+    R.dayTaken = one("#sDate").value === day; R.timeAsked = !one("#sTime").value && all("#startForm .field.ask").length === 1; one("#startForm").requestSubmit(); R.saysSo = /Pick the time/.test(wrongAt("#sTime"));
+  };
+  /* The sign-in box: the ending of the address needn't be typed, six digits are checked without a tap, and what's wrong stands at its field. */
+  S.signInFields = async (T, R, h) => {
+    const ending = () => onScreen(one(".ending span")), email = () => one("#siEmailForm").requestSubmit(), done = () => one("#siProfileForm").requestSubmit();
+    T.requireSignIn(null); await h.wait(80); R.endingShows = ending(); email(); R.empty = /before @stu/.test(wrongAt("#siEmail"));
+    type("#siEmail", "someone@gmail.com"); R.goesWhenTyping = !one("#siEmail-error") && !ending(); email(); R.otherAddress = /UPES student email/.test(wrongAt("#siEmail"));
+    type("#siEmail", "riya.s"); email(); await h.wait(80); R.endingAdded = one("#siEmail").value === "riya.s@stu.upes.ac.in" && !one("#siCodeForm").hidden && /riya\.s@stu\.upes\.ac\.in/.test(one("#siCodeHint").textContent);
+    type("#siCode", "12 34 5"); await h.wait(300); R.waitsForSix = one("#siCode").value === "12345" && !one("#siCodeForm").hidden; one("#siCodeForm").requestSubmit(); R.tooShort = /6 digits/.test(wrongAt("#siCode"));
+    type("#siCode", "123456"); R.checkedByItself = await h.until(() => !one("#siProfileForm").hidden); await h.wait(80);
+    type("#siName", ""); done(); R.name = /Add the name/.test(wrongAt("#siName")); type("#siName", "Riya S."); done(); R.phone = /mobile number/.test(wrongAt("#siPhone")); type("#siPhone", "90000 00000"); done(); R.agree = /Tick this/.test(wrongAt("#siAgree"));
+    one("#siAgree").click(); R.goesWhenTicked = !one("#siAgree-error"); done(); R.signedIn = !!T.me && !one("#dlgSignin").open;
+  };
+  /* The last step fits a common phone without scrolling: "Finish" used to be cut off. */
+  S.signUpNarrow = async (T, R, h) => {
+    T.requireSignIn(null); type("#siEmail", "a.very.long.name.112233@stu.upes.ac.in"); one("#siEmailForm").requestSubmit(); type("#siCode", "123456"); await h.until(() => !one("#siProfileForm").hidden);
+    one("#siWho").textContent = "Signing up as a.very.long.name.112233@stu.upes.ac.in."; await h.still(); const box = one("#dlgSignin .dlg-body"), end = one("#siProfileForm button[type=submit]").getBoundingClientRect();
+    if (screenWide() >= 360) R.fits = box.scrollHeight <= box.clientHeight + 1 && end.bottom <= innerHeight; R.noWider = box.scrollWidth <= box.clientWidth + 1;
+    const g = one("#siGender"), c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(g); c.font = s.fontWeight + " " + s.fontSize + " " + s.fontFamily; const room = g.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), need = c.measureText("Prefer not to say").width;
+    R.choiceReadable = need <= room + 1; if (!R.choiceReadable || R.fits === false) R.sizes = [box.scrollHeight, box.clientHeight, Math.round(need), Math.round(room)].join(" ");
+  };
+  /* The offer to post the way back belongs to the chat it came up in: it never covers another page or stands in a box. */
+  S.wayBackOffer = async (T, R, h) => {
+    const offer = () => all("#chatLog .return-line").length;   // a line among the messages since v57: as a toast it covered the message box
+    signIn(T); const list = T.pools.filter(x => !T.isDeparted(x) && !x.women && T.free(x) > 1 && !T.isMember(x) && x.from.key === "bidholi"), join = async p => { T.joinPool(p); one("#confirmJoin").click(); await h.wait(100); }; R.sample = list.length > 1; if (!R.sample) return;
+    await join(list[0]); R.comesUp = await h.until(() => offer() === 1) && T.state.view === "board" && !/Coming back/.test(one("#toasts").textContent);
+    await join(list[1]); R.onlyTheNewest = offer() === 1; one("#chatLog .return-line button").click(); await h.until(() => T.state.view === "start"); await h.wait(60);
+    R.fillsInTheWay = one("#sFrom").value === list[1].to.name && one("#sTo").value === list[1].from.name && !one("#sDate").value;
+  };
+  /* A pool that leaves within an hour and a half says how soon, and its riders are told to book, full or not. The price is what each
+     pays with every seat taken, and says so until they are. */
+  S.leavesSoon = async (T, R, h) => {
+    signIn(T); const p = T.pools.find(x => !T.isDeparted(x) && !x.women && T.free(x) > 1 && !T.isMember(x) && x.members.length > 1 && x.fare); R.sample = !!p; if (!p) return;
+    p.time = new Date(Date.now() + 25 * 60000 - 5000); T.go("find"); await h.wait(100); const card = () => one('#findGrid [data-card="' + p.id + '"]').textContent;
+    R.saysHowSoon = /in 25 min/.test(card()); R.ifFull = /each if full/.test(card());
+    p.members.push("me"); T.go("rides"); await h.wait(100); const mine = one('#ridesList [data-act="board"][data-id="' + p.id + '"]').closest(".ride"); R.timeToBook = /You leave in 25 min: time to book the cab/.test(mine.textContent);
+    T.go("explore"); await h.wait(100); R.numbersOneTapAway = /Leaves in 25 min/.test(one("#homeSide").textContent) && !!one('#homeSide [data-act="contacts"]');
+    while (T.free(p) > 0) p.members.push("zz" + p.members.length); T.go("find"); await h.wait(100); T.go("rides"); await h.wait(100); R.full = /Pool complete/.test(one("#ridesList").textContent) && /each(?! if full)/.test(T.poolCard(p));
+  };
+  /* Every page has its own name in the browser's tab, after the number of unread notices. */
+  S.tabNames = async (T, R, h) => {
+    const names = []; for (const v of PAGES.concat("admin")){ T.go(v); await h.wait(60); names.push(document.title); }
+    R.allDifferent = new Set(names).size === names.length && names.every(n => n.includes("Travel Saathi"));
+    signIn(T); T.state.notifs.length = 0; T.go("rides"); await h.wait(60); R.saysThePage = document.title === "My rides | Travel Saathi";
+    T.state.notifs.unshift({text:"Aman joined your pool.", at:new Date(), read:false, view:"board", pool:null}); T.redraw(); R.countsUnread = document.title === "(1) My rides | Travel Saathi";
+    one("#bellBtn").click(); one("#bellMenu [data-n]").click(); await h.wait(100); R.goesWhenRead = document.title === "Pool chat | Travel Saathi";
+    T.go("explore"); await h.wait(60); R.homeAsBefore = document.title === names[0];
+    if (!R.allDifferent || !R.goesWhenRead) R.saw = names.concat(document.title).join(" / ");
+  };
+
+  /* ---------- what the draft got wrong (v57) ---------- */
+  const isoOf = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), dlgText = () => one("#dlg").open ? one("#dlgBody").innerText.replace(/\s+/g, " ") : "";
+  const others = T => T.pools.filter(x => !x.cancelled && !T.isDeparted(x) && !x.women && T.free(x) > 1 && !T.isMember(x) && x.host !== "me");
+  /* The box to join tells everything the host wrote, warns when it leaves soon or clashes with another ride, and its button is always on the screen. */
+  S.joinFacts = async (T, R, h) => {
+    signIn(T); const [p, q, r] = others(T); Object.assign(p, {time:new Date(Date.now() + 25 * 60000 - 3000), note:"Two bags max <b>please</b>", stops:["Prem Nagar", "Ballupur Chowk"], arrival:"Arriving on 12056"});
+    const warns = () => all("#dlgBody .join-warn").map(x => x.textContent); T.joinPool(p); const facts = one("#dlgBody .join-facts").innerText;
+    R.tellsEverything = [T.users[p.host].name.split(" ")[0], "Prem Nagar, Ballupur Chowk", "12056", "Two bags max <b>please</b>", "seats free"].every(w => facts.includes(w)) && /in total|agree on it/.test(facts) && !one("#dlgBody .join-facts b");
+    R.leavesSoon = warns().length === 1 && /It leaves in 25 min\. Can you be at/.test(warns()[0]);
+    T.closeDialog(); q.members.push("me"); q.time = new Date(+p.time + 3600000); T.joinPool(p); R.alreadyInOne = warns().length === 2 && warns()[1].includes("already in a pool to " + q.to.name);
+    T.closeDialog(); p.time = new Date(Date.now() + 40 * 3600000); T.joinPool(p); R.quietOtherwise = !warns().length;
+    one("#joinShare").click(); one("#confirmJoin").click(); await h.wait(60); R.numberIfAsked = p.shareMe === true; T.closeDialog(); r.time = new Date(Date.now() + 60 * 3600000); T.joinPool(r); one("#confirmJoin").click(); await h.wait(60); R.elseNot = r.shareMe === false;
+  };
+  /* The button says for which day the pool is posted, and a stop that was typed but not added counts. */
+  S.publishSaysDay = async (T, R, h) => {
+    signIn(T); T.go("start"); await h.wait(60); await pick(h, "#sFrom", 0); await pick(h, "#sTo", 2); type("#sDate", isoOf(new Date(Date.now() + 86400000))); type("#sTime", "04:30");
+    R.saysWhen = one('#startForm [type="submit"]').textContent.trim() === "Publish for tomorrow, 4:30 am"; one("#sStop").value = "Prem Nagar"; const n = T.pools.length;
+    one("#sShare").click(); one("#startForm").requestSubmit(); await h.wait(80); const p = T.pools[n]; R.typedStopCounts = !!p && p.stops.join() === "Prem Nagar"; R.numberShared = !!p && p.shareMe === true;
+  };
+  /* The women-only button hides every other pool: Home and Search say so, with the way back. */
+  S.womenModeSaysSo = async (T, R, h) => {
+    signIn(T, "woman"); T.go("explore"); await h.wait(60); R.quietAtFirst = one("#homeMode").hidden; one("#womenBtn").click(); await h.wait(60);
+    const says = s => !one(s).hidden && /Only women-only pools are showing/.test(one(s).textContent); R.onHome = says("#homeMode"); T.go("find"); await h.wait(60); R.inSearch = says("#findMode");
+    T.pools.forEach(p => { if (p.women) p.cancelled = true; }); T.redraw(); await h.wait(60); R.emptyCountsTheOthers = /No women-only pools right now/.test(one("#findGrid").textContent) && /But \d+ other pools? (is|are) open/.test(one("#findGrid").textContent);
+    one('#findGrid [data-act="allPools"]').click(); await h.wait(60); R.oneTapBack = one("#findMode").hidden && all("#findGrid .pcard").length > 0;
+  };
+  /* Only women students see women-only pools, whatever an older database still sends. */
+  S.womenOnlyForWomen = async (T, R, h) => {
+    const w = T.pools.find(p => p.women && !p.cancelled && !T.isDeparted(p)); R.sample = !!w; signIn(T, "man"); const seen = () => !!one('[data-card="' + w.id + '"]') || all("main .pcard.women").length > 0;
+    T.go("explore"); await h.wait(60); R.notOnHome = !seen(); T.go("find"); await h.wait(60); R.notInSearch = !seen() && all("#findGrid .pcard").length > 0;
+    T.openPool(w.id, "A pool"); R.linkTellsNothing = /isn’t open any more/.test(one("#dlgTitle").textContent) && !dlgText().includes(T.users[w.host].name.split(" ")[0]) && !one("#dlg .pcard.women"); T.closeDialog();
+    signIn(T, "woman"); T.go("find"); await h.wait(60); R.womenDo = !!one('#findGrid [data-card="' + w.id + '"]');
+  };
+  /* The host cancels: the riders keep the pool, why, and what to do now, until they hide it. */
+  S.cancelledPool = async (T, R, h) => {
+    signIn(T); const [p, like, mine] = others(T); T.pools.forEach(x => { if (x !== p) x.members = x.members.filter(m => m !== "me"); });
+    p.members.push("me"); p.time = new Date(Date.now() + 26 * 3600000); Object.assign(like, {from:Object.assign({}, p.from), to:Object.assign({}, p.to), time:new Date(+p.time)}); T.pools.forEach(x => { if (x !== p && x !== like) x.time = new Date(+p.time + 72 * 3600000); });
+    p.messages.push({type:"msg", from:p.host, text:"I have to cancel: my <b>train</b> isn’t running", at:new Date()}); p.cancelled = true; mine.host = "me"; mine.members = ["me", "u1"]; mine.cancelled = true;
+    const card = () => { const c = all(".ride.gone").filter(e => e.offsetParent); return c.length === 1 ? c[0] : null; }, tap = async a => { card().querySelector('[data-act="' + a + '"]').click(); await h.wait(80); };
+    T.go("explore"); await h.wait(80); R.onHome = !!card(); T.go("rides"); await h.wait(80); R.inMyRides = !!card() && /This pool was cancelled/.test(card().textContent);   // one only: not the one I cancelled myself
+    R.saysWhy = card().textContent.includes("“my <b>train</b> isn’t running”") && card().querySelectorAll(".gone-why b").length === 1; R.otherPools = /See 1 pool that day/.test(card().textContent);
+    await tap("findLike"); R.searchFilledIn = T.state.view === "find" && one("#fFrom").value === p.from.name && one("#fTo").value === p.to.name && T.state.find.date === isoOf(p.time) && !!one('#findGrid [data-card="' + like.id + '"]');
+    T.go("rides"); await h.wait(80); await tap("board"); R.chatToRead = T.state.view === "board" && /my <b>train<\/b> isn’t running/.test(one("#chatLog").textContent) && !one("#chatInput");
+    p.time = new Date(Date.now() + 50 * 60000); p.stops = ["Prem Nagar"]; T.go("rides"); await h.wait(80); await tap("startLike");   // the same time today, not the two hours from now that an empty form starts with
+    R.startsAgain = T.state.view === "start" && one("#sDate").value === isoOf(p.time) && one("#sTime").value === String(p.time.getHours()).padStart(2, "0") + ":" + String(p.time.getMinutes()).padStart(2, "0") && T.startForm.stops.join() === "Prem Nagar";
+    T.go("rides"); await h.wait(80); await tap("hidePool"); T.redraw(); R.hides = !card() && localStorage.getItem("ts-hidden").includes(p.id); T.go("explore"); await h.wait(80); R.staysHidden = !card();
+  };
+  /* Fare plan and Trip are part of the page: nothing scrolls inside them. */
+  S.joinBoxNarrow = async (T, R, h) => {   // on a small phone the box is longer than the screen: its button stays in reach
+    signIn(T); const [p, q] = others(T), soon = Date.now() + 25 * 60000; Object.assign(p, {time:new Date(soon), note:"Two bags max please, and I’d like to stop for five minutes at the chemist in Prem Nagar", stops:["Prem Nagar", "Ballupur Chowk"], arrival:"Arriving on 12056"}); q.members.push("me"); q.time = new Date(soon + 3600000);
+    T.joinPool(p); await h.wait(60); await h.still(); const b = one("#confirmJoin"), at = b.getBoundingClientRect(), box = one("#dlgBody"); R.longerThanTheScreen = box.scrollHeight > box.clientHeight + 40;
+    R.buttonOnTheScreen = at.bottom <= innerHeight && b.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)); if (!R.buttonOnTheScreen) R.saw = Math.round(at.bottom) + " of " + innerHeight;
+    box.scrollTop = 9999; await h.wait(60); const last = all("#dlgBody > :not(.dlg-foot)").pop().getBoundingClientRect(); R.nothingBehindIt = last.bottom <= one("#dlgBody .dlg-foot").getBoundingClientRect().top + 1;
+  };
+  S.chatTabsFit = async (T, R, h) => {
+    signIn(T); joined(T); const inside = () => all('[data-view="board"] *').filter(e => e.offsetParent && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(e => e.id || e.className).join();
+    for (const t of ["split", "trip"]){ T.state.boardTab = t; T.go("board"); T.redraw(); await h.wait(60); await h.still(); const panel = one(".chat-panel"); R[t] = !inside() && panel.scrollHeight <= panel.clientHeight + 1 && document.documentElement.scrollHeight > innerHeight; if (!R[t]) R[t + "Saw"] = inside() + " " + document.documentElement.scrollHeight; }
+  };
+  /* Phones set to large letters (150%): every page still fits the screen. */
+  S.largeTextNarrow = async (T, R, h) => {
+    signIn(T); joined(T); const wide = [], bigger = () => { const e = all("body *").filter(x => !x.closest("svg") && !x.dataset.big), size = e.map(x => parseFloat(getComputedStyle(x).fontSize)); e.forEach((x, i) => { x.dataset.big = 1; x.style.fontSize = size[i] * 1.5 + "px"; }); };
+    for (const v of ["explore", "find", "start", "rides", "board", "profile"]){ T.go(v); await h.wait(80); bigger(); await h.wait(30); const w = Math.max(document.documentElement.scrollWidth, ...all(".topbar *").filter(x => x.offsetParent && !x.closest(".brand")).map(x => Math.ceil(x.getBoundingClientRect().right))); if (w > screenWide()) wide.push(v + " " + w); }
+    const f = one("#fFrom").parentNode.getBoundingClientRect(); T.go("find"); await h.wait(60); const l = one('label[for="fFrom"]').getBoundingClientRect(), i = one("#fFrom").getBoundingClientRect(); R.labelBesideField = l.right <= i.left + 1;
+    R.fits = !wide.length; if (wide.length) R.saw = wide.join();
+  };
+  /* Every page has one name, in the menu on laptops and in the tab bar on phones. */
+  S.oneNameLaptop = async (T, R, h) => { const tabs = all("#tabNav a").map(a => (a.getAttribute("aria-label") || a.querySelector("span").textContent) + a.hash).join(); R.same = all("#topNav a").map(a => a.querySelector(".lbl").textContent + a.hash).join() === tabs; if (!R.same) R.saw = tabs; };
+  /* The map on Start is a still picture under a finger until "Move the pin" is tapped; a move says what it changed and can be taken back. */
+  S.mapStill = async (T, R, h) => {
+    const layer = () => ({on(){ return this; }, addTo(){ return this; }, remove(){}}), hand = on => ({on:on, enable(){ this.on = true; }, disable(){ this.on = false; }}), maps = [], pins = [];
+    window.L = {map(){ const m = Object.assign(layer(), {setView(){ return m; }, fitBounds(){}, invalidateSize(){}, dragging:hand(true), touchZoom:hand(true), doubleClickZoom:hand(true)}); maps.push(m); return m; }, tileLayer:layer, divIcon:x => x,
+      marker(at, o){ const k = Object.assign(layer(), {at:{lat:at[0], lng:at[1]}, dragging:hand(o.draggable), does:{}, on(e, f){ this.does[e] = f; return this; }, getLatLng(){ return this.at; }, setLatLng(p){ this.at = {lat:p[0], lng:p[1]}; }}); pins.push(k); return k; }};
+    window.fetch = () => Promise.resolve(new Response(JSON.stringify({features:[{geometry:{coordinates:[77.97, 30.42]}, properties:{name:"Forest Road", city:"Dehradun", countrycode:"IN"}}]})));
+    Object.defineProperty(T.TOUCH, "matches", {value:true, configurable:true}); T.MAPS.status = "on"; signIn(T); T.go("start"); await h.wait(60); await pick(h, "#sFrom", 0); const was = Object.assign({}, T.startForm.from), says = () => one("#sMapTools").innerText.replace(/\s+/g, " "), button = () => one('#sMapTools [data-map="open"]');
+    R.sample = await h.until(() => pins.length === 1 && !one("#sMapBox").hidden); const free = () => [maps[0].dragging.on, maps[0].touchZoom.on, pins[0].dragging.on].join();
+    R.still = free() === "false,false,false" && button().textContent === "Move the pin"; await h.wait(60); one("#sMapBox").scrollIntoView({block:"center"}); await h.wait(60); button().click(); R.opens = free() === "true,true,true" && button().textContent === "Done";
+    pins[0].at = {lat:was.lat + 0.0045, lng:was.lng}; pins[0].does.dragend(); R.saysWhat = await h.until(() => /Pickup moved 500 m, and is now called “Forest Road”/.test(says())) && one("#sFrom").value === "Forest Road";
+    one('#sMapTools [data-map="from"]').click(); await h.wait(60); R.backAgain = one("#sFrom").value === was.name && T.startForm.from.lat === was.lat && !/moved/.test(says()); button().click(); R.stillAgain = free() === "false,false,false";
+    Object.defineProperty(T.TOUCH, "matches", {value:false, configurable:true}); T.renderView(); await h.wait(60); R.freeWithAMouse = free() === "true,true,true" && !button();
+  };
+  /* Our own places stay in the list while the search is asked, villages are found in every spelling, and far away only comes last. */
+  S.addressList = async (T, R, h) => {
+    const asked = []; let give = null; const place = (name, lat, lng, more) => ({geometry:{coordinates:[lng, lat]}, properties:Object.assign({name:name, countrycode:"IN", osm_key:"highway"}, more)});
+    window.fetch = u => { asked.push(String(u)); return give ? Promise.resolve(new Response(JSON.stringify({features:give(/bbox/.test(u))}))) : new Promise(() => {}); };
+    T.MAPS.status = "on"; signIn(T); T.go("start"); await h.wait(60); const box = one("#sFrom"), list = () => all("#sFrom-list li").map(l => (l.querySelector("b") || l).textContent), typed = async (w, ready) => { box.focus(); type("#sFrom", ""); await h.until(() => list()[0] === "Common places"); type("#sFrom", w); return h.until(ready); };
+    R.ownStay = await typed("bidholi", () => asked.length === 1 && list().length > 1) && list()[0] === "Bidholi campus" && list().pop() === "Searching more places…"; R.nearFirst = /bbox=77\.5,29\.7,78\.7,30\.8/.test(asked[0]);
+    give = near => near ? [place("Paundha", 30.378, 77.978, {osm_key:"place"}), place("Paundha Road", 30.379, 77.977)] : [place("Pondha", 18.5, 73.9, {osm_key:"place", state:"Maharashtra"})]; const missed = [], far = () => list().includes("Search all of India");
+    for (const w of ["pondha", "Poundha", "paunda", "ponda"]) if (!(await typed(w, far)) || list()[0] !== "Pondha") missed.push(w + ": " + list()[0]); R.everySpelling = !missed.length; if (missed.length) R.saw = missed.join();
+    R.onlyOnce = !list().includes("Paundha") && list().includes("Paundha Road"); all("#sFrom-list [data-i]").pop().click(); R.farLast = await h.until(() => /^Pondha/.test(list()[1] || "") && !far()) && !/bbox/.test(asked[asked.length - 1]);
+    give = near => near ? [] : [place("Zirakpur", 30.64, 76.82)]; R.farByItself = await typed("zirak", () => list()[0] === "Zirakpur");
+  };
+  /* You share your number and someone else doesn't: one tap asks for it in the chat. */
+  S.askNumber = async (T, R, h) => {
+    signIn(T); const p = joined(T); p.shareMe = true; p.members.forEach(m => { if (m !== "me") T.users[m] = Object.assign({}, T.users[m], {share:true}); }); T.openContacts(p); R.notWhenAllShare = !one("#askNumber"); T.closeDialog();
+    T.users[p.host].share = false; p.shareMe = false; T.openContacts(p); R.notBeforeYou = !one("#askNumber"); T.closeDialog(); p.shareMe = true; T.openContacts(p); R.offers = /Waiting for them/.test(dlgText()) && !!one("#askNumber");
+    one("#askNumber").click(); await h.wait(80); const last = p.messages.filter(m => m.type === "msg" && m.from === "me").pop(); R.asksInTheChat = T.state.view === "board" && T.state.boardPool === p.id && !one("#dlg").open && !!last && /share your number/.test(last.text) && one("#chatLog").textContent.includes(last.text);
   };
 })();

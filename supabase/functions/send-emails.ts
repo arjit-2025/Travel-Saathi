@@ -1,9 +1,11 @@
-// Supabase Edge Function: send-emails   (Travel Saathi, updates 8, 9 and 11, fixed 7 Dec 2026)
+// Supabase Edge Function: send-emails   (Travel Saathi, updates 8, 9, 11 and 19)
 //
-// Sends three kinds of email through Resend:
+// Sends four kinds of email through Resend:
 //   1. Alert emails: a new pool matches a student's "Get notified" alert.
 //   2. Trip reminders: about 2 hours before a pool leaves, to each member.
 //   3. Join emails: someone joined a pool you host (needs update 9).
+//   4. Cancel emails: a ride is off for you, because the host cancelled it or
+//      took you out, or the site owner removed it (needs update 19).
 //
 // The database timer (supabase-update-8.sql) calls this function once a
 // minute, only when something is waiting. The database decides what to send
@@ -37,6 +39,7 @@ type Reminder = {
   to_name: string; departs: string; is_host: boolean; seats: number; members: number; riders: string[];
 };
 type Join = { id: number; to: string; name: string | null; body: string; pool: string; to_name: string; free: number };
+type Cancel = { id: number; to: string; name: string | null; kind: string; body: string };
 type Email = { from: string; to: string[]; subject: string; html: string; text: string };
 // Each email remembers what it was for, so a failed one can go back in the queue.
 type Job = { email: Email; notice?: number; reminder?: { pool: string; user: string } };
@@ -96,7 +99,7 @@ function reminderEmail(r: Reminder) {
     ? `https://www.google.com/maps/search/?api=1&query=${r.from_lat},${r.from_lng}` : "";
   const alone = r.riders.length === 0;
   const route = `${r.from_name} → ${r.to_name}`;
-  const footer = `You get this because you're in this pool. To stop trip reminders, turn off “Email me a reminder before my trips” in Profile.`;
+  const footer = `You get this because you're in this pool. To stop trip reminders, turn off “Email me a reminder before my trips, and when one is cancelled” in Profile.`;
 
   const riders = alone
     ? `<p style="margin:0;font-size:15px;line-height:1.5"><b>No one has joined yet.</b> Share your pool in your hostel or batch WhatsApp group to fill seats: <a href="${esc(link)}" style="color:${C.brandText}">${esc(link)}</a></p>`
@@ -150,6 +153,30 @@ function joinEmail(j: Join) {
   };
 }
 
+function cancelEmail(c: Cancel) {
+  // The database writes the notice as "The host cancelled the pool <from> → <to> (Thu 24 Dec, 04:30 am)."
+  const day = (c.body.match(/\([A-Z][a-z]{2} \d{2} [A-Z][a-z]{2}, \d{2}:\d{2} [ap]m\)/gi) ?? []).pop()?.slice(1, -1) ?? "";
+  const out = c.kind === "removed";
+  const title = out ? "You’re no longer in this cab pool" : "Your cab pool was cancelled";
+  const next = c.body.startsWith("The host cancelled")
+    ? "If the host said why, you’ll find it in the app, together with other pools that day."
+    : "You can look for another pool in the app, or start one yourself.";
+  // A cancelled pool stands in My rides with its reason and other pools; one you were taken out of doesn't.
+  const link = `${SITE}/app.html${out ? "#find" : "#rides"}`;
+  const footer = `You get this because you were in this pool on Travel Saathi. To stop emails about your trips, turn off “Email me a reminder before my trips, and when one is cancelled” in Profile.`;
+  return {
+    from: FROM,
+    to: [c.to],
+    subject: (out ? "You’re no longer in a cab pool" : "Cancelled: your cab pool") + (day ? ` on ${day}` : ""),
+    html: shell(title,
+      `<p style="margin:0 0 8px;font-size:16px;line-height:1.5">Hi ${esc(firstName(c.name))},</p>` +
+      `<p style="margin:0;font-size:16px;line-height:1.5"><b>${esc(c.body)}</b></p>` +
+      `<p style="margin:12px 0 0;font-size:15px;line-height:1.5">${next}</p>` +
+      button(link, out ? "Find another pool" : "See your options"), footer),
+    text: `Hi ${firstName(c.name)},\n\n${c.body}\n\n${next}\n\n${out ? "Find another pool" : "See your options"}: ${link}\n\n${footer}`,
+  };
+}
+
 // How long to wait for Resend before a batch counts as failed.
 const RESEND_TIMEOUT_MS = 20000;
 
@@ -160,8 +187,8 @@ Deno.serve(async (req) => {
   if (!RESEND_API_KEY) return new Response("RESEND_API_KEY is not set", { status: 500 });
 
   // The database checks the secret, marks the emails as sent and returns them.
-  // p_version 2 = this function can also send join emails (update 9).
-  const { data, error } = await db.rpc("email_queue_take", { p_secret: secret, p_version: 2 });
+  // p_version 2 = this function can also send join emails (update 9), 3 = cancel emails too (update 19).
+  const { data, error } = await db.rpc("email_queue_take", { p_secret: secret, p_version: 3 });
   if (error) {
     const bad = /not allowed/.test(error.message);
     return new Response(bad ? "forbidden" : "database error: " + error.message, { status: bad ? 403 : 500 });
@@ -170,7 +197,8 @@ Deno.serve(async (req) => {
   const alerts: Alert[] = (data?.alerts ?? []).filter((a: Alert) => a && a.to);
   const reminders: Reminder[] = (data?.reminders ?? []).filter((r: Reminder) => r && r.to);
   const joins: Join[] = (data?.joins ?? []).filter((j: Join) => j && j.to);
-  if (!alerts.length && !reminders.length && !joins.length) return new Response("nothing to send");
+  const cancels: Cancel[] = (data?.cancels ?? []).filter((c: Cancel) => c && c.to);
+  if (!alerts.length && !reminders.length && !joins.length && !cancels.length) return new Response("nothing to send");
 
   // From here on, whatever happens, an email Resend didn't accept goes back in the queue.
   type Ride = { pool: string; user: string };
@@ -185,6 +213,7 @@ Deno.serve(async (req) => {
 
   try {
     const jobs: Job[] = [
+      ...cancels.map((c): Job => ({ email: cancelEmail(c), notice: c.id })),   // first: someone may be about to leave for the pickup
       ...joins.map((j): Job => ({ email: joinEmail(j), notice: j.id })),
       ...alerts.map((a): Job => ({ email: alertEmail(a), notice: a.id })),
       ...reminders.map((r): Job => ({ email: reminderEmail(r), reminder: { pool: r.pool, user: r.user } })),
@@ -218,7 +247,7 @@ Deno.serve(async (req) => {
     );
 
     const sentCount = jobs.length - failedJobs.length;
-    console.log(`sent ${sentCount} of ${jobs.length}: ${joins.length} join email(s), ${alerts.length} alert email(s), ${reminders.length} reminder(s)` +
+    console.log(`sent ${sentCount} of ${jobs.length}: ${cancels.length} cancel email(s), ${joins.length} join email(s), ${alerts.length} alert email(s), ${reminders.length} reminder(s)` +
       (failedJobs.length ? `; ${failedJobs.length} failed and will be tried again` : ""));
     return failedJobs.length ? new Response(`Resend error for ${failedJobs.length} email(s)`, { status: 502 }) : new Response(`sent ${sentCount}`);
   } catch (e) {
@@ -226,7 +255,7 @@ Deno.serve(async (req) => {
     console.error("unexpected error, putting unsent emails back in the queue:", String(e));
     try {
       await putBack(
-        [...joins.map((j) => j.id), ...alerts.map((a) => a.id)].filter((id) => !accepted.has(noticeKey(id))),
+        [...cancels.map((c) => c.id), ...joins.map((j) => j.id), ...alerts.map((a) => a.id)].filter((id) => !accepted.has(noticeKey(id))),
         reminders.map((r): Ride => ({ pool: r.pool, user: r.user })).filter((r) => !accepted.has(rideKey(r))),
       );
     } catch (e2) {

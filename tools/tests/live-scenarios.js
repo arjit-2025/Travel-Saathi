@@ -1,0 +1,978 @@
+/* Travel Saathi start-up checks (v56): how the app opens on the real site. tools/test.py runs each one in a copy of
+   site/app.html that starts the way travelsaathi.site does (no sample pools), with a pretend database and a pretend Supabase
+   library. Nothing is answered until the check says so: every moment of the start can be looked at, however fast or slow the
+   computer is.
+     L.<name> = {before(net), run(T, R, h, net)}   "before" runs at the very top of the page, before the app's own code.
+     net.library           the two addresses the app gets for the library: /lib/here.js, /lib/missing.js (not there) or
+                           /lib/never.js (no answer)
+     net.session           who is signed in on this device: {id, email}, or null
+     net.listening         the live channels that are open now
+     net.asked             every question so far, in order: {what, early, detail, done}
+     net.on(what, answer)  answers this question from now on, also the ones already waiting: a value, or a function of the question
+     net.off(what)         keeps the answers back again
+     An answer that throws is an error with the database's own words (code P0001); fault(code, words) throws any other one.
+     net.dead = true       every question fails, as without internet
+   R.name = true means "works" and false fails the check, like in app-scenarios.js. */
+(function(){
+  const L = window.__LIVE__ = {};
+
+  /* ---------- the pretend network ---------- */
+  const asked = [], answers = {}, seen = {};
+  const settle = q => {
+    if (q.done) return;
+    if (net.dead){ q.done = true; q.no("TypeError: Failed to fetch"); return; }
+    if (!(q.what in answers)) return;
+    q.done = true;
+    try { const a = answers[q.what]; q.yes(typeof a === "function" ? a(q) : a); } catch(e){ q.no(e.message, e.more); }
+  };
+  const ask = (what, detail, early) => new Promise((yes, no) => { const q = {what, detail, early:!!early, done:false, yes, no:(m, more) => no(Object.assign(new Error(m), {more:more}))}; asked.push(q); settle(q); });
+  const net = window.__net = {asked, seen, library:["/lib/here.js", "/lib/missing.js"], session:null, dead:false, listening:[],
+    on(what, a){ answers[what] = a; asked.filter(q => q.what === what).forEach(settle); }, off(what){ delete answers[what]; },
+    count:what => asked.filter(q => q.what === what).length, waiting:what => asked.filter(q => q.what === what && !q.done).length};
+  net.on("getSession", () => ({session:net.session ? {user:net.session} : null}));
+  // the questions the app asks before the library is there (005-opening)
+  window.fetch = url => { const m = /\/rest\/v1\/rpc\/(\w+)\?apikey=/.exec(String(url));
+    return m ? ask(m[1], null, true).then(d => new Response(JSON.stringify(d), {status:200}), e => { throw new TypeError(e.message); }) : Promise.reject(new TypeError("Failed to fetch")); };
+  // supabase-js answers with {data, error} and never throws; /lib/here.js puts this in its place
+  const told = p => p.then(d => ({data:d, error:null}), e => ({data:null, error:Object.assign({message:e.message, code:"P0001"}, e.more)}));
+  const from = table => { const ops = [], q = new Proxy({}, {get(_, k){
+    if (k === "then") return (f, r) => { const verb = ["insert", "update", "upsert", "delete"].find(v => ops.some(o => o[0] === v)); return told(ask(table + (verb ? "." + verb : ""), ops)).then(f, r); };
+    return (...a) => { ops.push([k, a]); return q; }; }}); return q; };
+  net.sdk = {createClient:() => ({from, rpc:(fn, args) => told(ask(fn, args)), realtime:{},
+    channel(name){ const c = {name, on:() => c, subscribe(f){ net.listening.push(c); if (f) setTimeout(() => f("SUBSCRIBED"), 0); return c; }}; return c; },
+    removeChannel(c){ net.listening = net.listening.filter(x => x !== c); return Promise.resolve("ok"); },
+    auth:{getSession:() => told(ask("getSession")), onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; },
+      signInWithOtp:x => told(ask("signInWithOtp", x)), verifyOtp:x => told(ask("verifyOtp", x)), signOut:() => told(ask("signOut"))}})};
+  // what was on the page at any moment, however short
+  new MutationObserver(() => {
+    if (!net.boardGiven && cards()) seen.madeUpPools = true;
+    if (document.getElementById("signInTop")) seen.signInButton = true;
+    if (document.body && document.documentElement.getAttribute("data-look") !== "blush") seen.usualLook = true;
+    if (Array.from(document.querySelectorAll("[data-demo]")).some(e => !e.hidden)) seen.demoNote = true;
+  }).observe(document, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden", "data-look"]});
+
+  /* ---------- helpers ---------- */
+  const $ = s => document.querySelector(s), text = s => { const e = $(s); return e ? e.textContent.replace(/\s+/g, " ") : ""; };
+  const cards = () => document.querySelectorAll("#exploreGrid .pcard:not(.ghost)").length, ghosts = s => document.querySelectorAll(s + " .ghost").length;
+  const note = () => $("#netNote").hidden ? "" : text("#netNote"), booting = () => document.documentElement.classList.contains("booting");
+  const id = n => "0000000" + n + "-0000-4000-8000-000000000000", iso = h => new Date(Date.now() + h * 3600000).toISOString();
+  const ME = {id:"bbbbbbbb-0000-4000-8000-000000000002", email:"riya.s@stu.upes.ac.in"}, AMAN = "aaaaaaaa-0000-4000-8000-000000000001";
+  const row = (n, h, more) => Object.assign({id:id(n), departs_at:iso(h), created_at:iso(-20), direction:"out", campus:"bidholi", hub:"isbt", cab:"sedan", seats:4, fare:600, bags:"one", women_only:false, stops:[],
+    members_count:1, from_name:"Bidholi campus", from_lat:30.42, from_lng:77.97, to_name:"ISBT Dehradun", to_lat:30.29, to_lng:78}, more);
+  const theirs = (n, h, more) => row(n, h, Object.assign({host_id:AMAN, host:{name:"Aman K."}, note:"", trip_code:"", cancelled:false, from_address:"UPES", to_address:"ISBT"}, more));
+  const withMe = (n, h, more) => theirs(n, h, Object.assign({members_count:2, riders:[{user_id:AMAN, joined_at:iso(-9), who:{name:"Aman K."}}, {user_id:ME.id, joined_at:iso(-8), who:{name:"Riya S."}}], messages:[], chat_reads:[], fare_plans:null}, more));
+  const single = q => (q.detail || []).some(o => o[0] === "maybeSingle");
+  /* The database, from the student's side: the pools still to come, and the ones the student is in. */
+  const student = (net, board, mine, gender) => {
+    net.on("profiles", q => single(q) ? {name:"Riya S.", campus:"bidholi"} : []);
+    net.on("profile_private", {email:ME.email, gender:gender || "other", phone:"+91 90000 00000", share_default:false});
+    net.on("pools", () => { net.boardGiven = true; return board; }); net.on("pool_members", () => mine.map(p => ({pools:p})));
+    net.on("blocks", []); net.on("notifications", []); net.on("db_features", {version:18}); net.on("is_admin", false);
+    net.on("my_thanks", {count:0, kinds:{}, sent:[]}); net.on("thanks_counts", {}); net.on("my_rides", []);
+  };
+  const visitors = (net, rows) => { net.on("db_features", {version:18}); net.on("visitor_pools", () => { net.boardGiven = true; return rows; }); };
+  const signedIn = net => { net.session = ME; localStorage.setItem("sb-test-auth-token", "{}"); localStorage.setItem("ts-push-ask-" + ME.id, String(Date.now())); };
+  /* The app gives up on an answer after 20 seconds; here sooner, so that nobody has to wait. */
+  const limit = ms => { const real = window.setTimeout; window.setTimeout = (f, t, ...a) => real(f, t === 20000 ? ms : t, ...a); };
+  const typeInto = (s, v) => { const e = $(s); e.value = v; e.dispatchEvent(new Event("input", {bubbles:true})); };
+
+  /* ---------- a visitor ---------- */
+  /* The first address for the library never answers, and neither does the question about the database's version. */
+  L.openVisitor = {
+    before(net){ net.library = ["/lib/never.js", "/lib/here.js"]; },
+    async run(T, R, h, net){
+      R.pageShows = getComputedStyle($("main")).visibility === "visible" && /Where are you going/.test(text("#exploreTitle")) && !!$("#signInTop");
+      R.placeholders = ghosts("#exploreGrid") >= 3 && !cards();
+      R.asksAtOnce = net.asked.map(q => q.what + q.early).sort().join() === "db_featurestrue,visitor_poolstrue";
+      net.on("visitor_pools", () => { net.boardGiven = true; return [row(1, 5), row(2, 9)]; });
+      R.poolsWithoutLibrary = await h.until(() => cards() === 2) && !window.supabase;
+      R.hostsNotShown = !/Aman/.test(text("#exploreGrid")) && /Hosted by a UPES student/.test(text("#exploreGrid"));
+      R.secondAddress = await h.until(() => !!window.supabase, 7000);
+      R.live = await h.until(() => !booting() && T.LIVE.mode === "live" && !!T.LIVE.sb) && !note();
+      R.versionAskedOnce = net.count("db_features") === 1;
+      R.nothingMadeUp = !net.seen.madeUpPools && !net.seen.demoNote;
+    }
+  };
+  /* A 3G line: a visitor's page and pools go first, the font and the library follow. A student's board needs the library, so with
+     a sign-in saved here nothing waits. */
+  const onSlowLine = net => { Object.defineProperty(navigator, "connection", {value:{effectiveType:"3g"}});
+    const add = document.head.appendChild; net.added = [];   // what the app adds to the head, and whether the page was there by then
+    document.head.appendChild = e => { net.added.push(e.tagName + (document.readyState === "loading" ? " early" : " after the page") + (e.fetchPriority === "high" ? ", important" : "")); return add.call(document.head, e); }; };
+  L.openSlowLine = {
+    before(net){ onSlowLine(net); visitors(net, [row(1, 5), row(2, 9)]); },
+    async run(T, R, h, net){
+      R.pageFirst = await h.until(() => net.added.length === 2) && net.added.sort().join() === "LINK after the page,SCRIPT after the page";
+      R.poolsAskedAtOnce = net.asked.filter(q => q.early).map(q => q.what).sort().join() === "db_features,visitor_pools";
+      R.live = await h.until(() => cards() === 2 && T.LIVE.mode === "live" && !!T.LIVE.sb && !booting());
+    }
+  };
+  L.openSlowLineStudent = {
+    before(net){ onSlowLine(net); signedIn(net); student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]); },
+    async run(T, R, h, net){
+      R.nothingWaits = net.added.sort().join() === "LINK early,SCRIPT early, important";
+      R.ownBoard = await h.until(() => !!$("#homeSide .next-ride") && cards() === 1 && T.LIVE.mode === "live");
+    }
+  };
+  /* Neither address has the library: the board shows, says that it can't refresh, and carries on by itself later. */
+  L.openNoLibrary = {
+    before(net){ net.library = ["/lib/missing.js", "/lib/missing.js?2"]; visitors(net, [row(1, 5), row(2, 9)]); },
+    async run(T, R, h, net){
+      window.__same = true;
+      R.board = await h.until(() => cards() === 2);
+      R.saysSo = await h.until(() => /Connection lost/.test(note())) && cards() === 2 && !booting();
+      net.library[0] = "/lib/here.js";
+      R.backByItself = await h.until(() => T.LIVE.mode === "live", 9000) && !note() && /Back online/.test(text("#toasts")) && window.__same === true;
+    }
+  };
+  /* No internet at all: no sample pools, a button that tries again, and nothing the student typed gets lost. */
+  L.openOffline = {
+    before(net){ net.dead = true; },
+    async run(T, R, h, net){
+      window.__same = true;
+      R.saysSo = await h.until(() => /Can’t connect right now/.test(text("#exploreGrid")) && /Can’t reach the Travel Saathi server/.test(note()));
+      R.noPoolsMadeUp = !net.seen.madeUpPools && !net.seen.demoNote;
+      T.go("find"); await h.wait(150); R.searchToo = /Can’t connect right now/.test(text("#findGrid"));
+      T.go("start"); await h.wait(150); typeInto("#sNote", "Meet at the main gate");
+      T.go("explore"); await h.wait(150);
+      net.dead = false; $("#exploreGrid [data-act=retry]").click();
+      R.placeholdersWhileTrying = ghosts("#exploreGrid") >= 3 && !note();
+      await h.until(() => net.waiting("visitor_pools") > 0); visitors(net, [row(1, 5)]);
+      R.poolsCome = await h.until(() => cards() === 1) && T.LIVE.mode === "live" && !note();
+      R.nothingLost = window.__same === true && $("#sNote").value === "Meet at the main gate";
+    }
+  };
+  /* The server is there but doesn't answer. "Try again" brings the placeholders back at once, also while a try is under way. */
+  L.openHangs = {
+    before(net){ limit(1200); net.on("db_features", {version:18}); },
+    async run(T, R, h, net){
+      const says = () => /Can’t connect right now/.test(text("#exploreGrid"));
+      R.saysSo = await h.until(says, 12000);
+      const n = net.count("visitor_pools"); await h.until(() => net.count("visitor_pools") > n, 12000); R.triesByItself = says();
+      $("#exploreGrid [data-act=retry]").click(); R.placeholders = ghosts("#exploreGrid") >= 3 && !note();
+      visitors(net, [row(1, 5)]); R.poolsCome = await h.until(() => cards() === 1) && T.LIVE.mode === "live";
+    }
+  };
+  /* A question that gets no answer ends after 20 seconds, as if there were no connection; everything else goes through as it is. */
+  L.answersInTime = {
+    before(net){
+      limit(300); visitors(net, [row(1, 5)]); const make = net.sdk.createClient, was = window.fetch; net.sdk.createClient = (a, b, o) => { net.options = o; return make(a, b, o); };
+      window.fetch = (u, o) => /never/.test(u) ? new Promise((_, no) => o.signal.addEventListener("abort", () => no(new DOMException("signal is aborted without reason", "AbortError"))))
+        : /echo/.test(u) ? Promise.resolve(new Response(JSON.stringify([o.method, o.headers.a]))) : was(u, o);
+    },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting()); const ask = net.options.global.fetch;
+      R.ends = await ask("/never").then(() => "", e => e.name + ": " + e.message) === "TypeError: Failed to fetch";
+      R.goesThrough = (await (await ask("/echo", {method:"POST", headers:{a:"1"}})).json()).join() === "POST,1";
+    }
+  };
+  /* The code in the inbox still works when it's asked for again within a minute (the page was reloaded). And without a connection
+     the app doesn't say that the code is wrong. */
+  L.codeStillGood = {
+    before(net){ visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && T.LIVE.mode === "live" && !booting());
+      $("#signInTop").click(); typeInto("#siEmail", ME.email);
+      const err = s => $(s).hidden ? "" : $(s).textContent, send = () => $("#siEmailForm").requestSubmit(), check = () => $("#siCodeForm").requestSubmit(), no = m => () => { throw new Error(m); };
+      net.on("signInWithOtp", no("Error sending magic link email")); send(); R.mailServiceDown = await h.until(() => /couldn’t send the email/.test(err("#siEmailErr")));
+      net.on("signInWithOtp", LOST); send(); R.noConnection = await h.until(() => /Can’t reach the server/.test(err("#siEmailErr")));
+      net.on("signInWithOtp", no("For security purposes, you can only request this after 42 seconds.")); send();
+      R.toTheCode = await h.until(() => !$("#siCodeForm").hidden) && /a moment ago/.test(text("#siCodeHint")) && $("#siResend").disabled && /in (4[0-2]|3\d)s$/.test(text("#siResend"));
+      typeInto("#siCode", "123456"); net.on("verifyOtp", LOST); check();
+      R.notTheCodesFault = await h.until(() => /Can’t reach the server/.test(err("#siCodeErr"))) && net.count("verifyOtp") === 1;
+      net.on("verifyOtp", no("Token has expired or is invalid")); check(); R.wrongCode = await h.until(() => /That code didn’t work/.test(err("#siCodeErr"))) && net.count("verifyOtp") === 3;
+    }
+  };
+  /* Email typed before the library is there: the button says so, and the code goes out as soon as it can. */
+  L.openQuickSignIn = {
+    before(net){ net.library = ["/lib/never.js", "/lib/here.js"]; visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1);
+      $("#signInTop").click(); typeInto("#siEmail", ME.email); $("#siEmailForm").requestSubmit(); await h.wait(50);
+      const b = $("#siEmailForm button[type=submit]");
+      R.saysConnecting = b.disabled && b.textContent === "Connecting..." && !window.supabase;
+      R.codeAskedLater = await h.until(() => net.count("signInWithOtp") === 1, 7000) && net.asked.find(q => q.what === "signInWithOtp").detail.email === ME.email;
+      net.on("signInWithOtp", {});
+      R.codeStep = await h.until(() => !$("#siCodeForm").hidden) && !b.disabled;
+    }
+  };
+  /* "Join" before signing in: it goes on with the student's own board, which has the host's name. A pool that this student
+     can't see (its host blocked them, or it's gone) says so. */
+  L.openJoinSignIn = {
+    before(net){ visitors(net, [row(1, 5), row(2, 9)]); net.on("signInWithOtp", {}); net.on("verifyOtp", () => { localStorage.setItem("ts-push-ask-" + ME.id, String(Date.now())); return {user:ME}; }); net.on("signOut", {}); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 2 && T.LIVE.mode === "live" && !booting());
+      const join = async n => {
+        $('#exploreGrid [data-act="join"][data-id="' + id(n) + '"]').click(); await h.wait(50);
+        const asked = $("#dlgSignin").open; typeInto("#siEmail", ME.email); $("#siEmailForm").requestSubmit(); await h.until(() => !$("#siCodeForm").hidden);
+        typeInto("#siCode", "123456"); $("#siCodeForm").requestSubmit(); return asked;
+      };
+      net.off("pools"); student(net, [theirs(1, 5)], []); net.off("pools");
+      R.asksToSignIn = await join(1);
+      await h.until(() => net.waiting("pools") > 0); await h.wait(100);
+      R.waitsForOwnBoard = !$("#dlg").open && !!T.me;
+      net.on("pools", [theirs(1, 5)]);
+      R.joinBox = await h.until(() => $("#dlg").open) && /Join this pool/.test(text("#dlgTitle")) && /Aman/.test(text("#dlgBody"));
+      T.closeDialog(); net.on("visitor_pools", [row(1, 5), row(2, 9)]); await T.liveSignOut();
+      await h.until(() => cards() === 2 && !T.me);
+      await join(2);
+      R.goneIsSaid = await h.until(() => $("#dlg").open) && /isn’t open any more/.test(text("#dlgTitle")) && !!$('#dlgBody a[href="#find"]');
+    }
+  };
+
+  /* Live connections are few, so only students take one: none for a visitor, a fresh one at sign-in, none after signing out. */
+  L.onlyStudentsListen = {
+    before(net){ visitors(net, [row(1, 5)]); net.on("signInWithOtp", {}); net.on("signOut", {}); },
+    async run(T, R, h, net){
+      const signIn = async () => {
+        $("#signInTop").click(); typeInto("#siEmail", ME.email); $("#siEmailForm").requestSubmit(); await h.until(() => !$("#siCodeForm").hidden);
+        typeInto("#siCode", "123456"); $("#siCodeForm").requestSubmit(); await h.until(() => !!T.me);
+      };
+      await h.until(() => cards() === 1 && T.LIVE.mode === "live" && !!T.LIVE.sb && !booting()); await h.wait(100);
+      R.visitorDoesnt = !net.listening.length && net.count("visitor_pools") === 1;
+      student(net, [theirs(1, 5)], []); net.on("verifyOtp", () => { localStorage.setItem("ts-push-ask-" + ME.id, String(Date.now())); return {user:ME}; });
+      await signIn(); await h.wait(50);
+      const first = net.listening.slice();
+      R.studentDoes = first.length === 3 && new Set(first.map(c => c.name)).size === 3;
+      await T.liveSignOut(); await h.wait(50);
+      R.stopsAtSignOut = !T.me && !net.listening.length;
+      await signIn(); await h.wait(50);
+      R.startsAfresh = net.listening.length === 3 && !net.listening.some(c => first.some(f => f.name === c.name));
+    }
+  };
+
+  /* ---------- a student who is signed in on this device ---------- */
+  /* Everything is asked at once, nothing pretends to know who it is, and the page keeps her colours. */
+  L.openStudent = {
+    before(net){ signedIn(net); localStorage.setItem("ts-look", "blush"); localStorage.setItem("ts-look-told", "1"); net.on("db_features", {version:18}); },
+    async run(T, R, h, net){
+      R.placeholders = ghosts("#homeSide") > 0 && ghosts("#exploreGrid") >= 3;
+      await h.until(() => net.count("notifications") > 0);
+      const now = net.asked.filter(q => !q.early && q.what !== "getSession");
+      R.allAtOnce = now.map(q => q.what).sort().join() === "blocks,notifications,pool_members,pools,profile_private,profiles" && now.every(q => !q.done);
+      R.notAVisitor = net.count("visitor_pools") === 0;
+      T.go("rides"); await h.wait(100); R.ridesWait = ghosts("#ridesBody") > 0 && !/Sign in/.test(text("#ridesBody"));
+      T.go("explore"); await h.wait(100);
+      student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)], "woman");
+      R.ownRide = await h.until(() => !!$("#homeSide .next-ride")) && /Riya/.test(text("#greet")) && cards() === 1;
+      R.neverAskedToSignIn = !net.seen.signInButton && !$("#dlgSignin").open;
+      R.neverMadeUp = !net.seen.madeUpPools && !net.seen.demoNote;
+      R.lookKept = !net.seen.usualLook;
+      R.live = await h.until(() => !booting()) && T.LIVE.mode === "live";
+    }
+  };
+  /* Tapping something that needs the student before the app knows who it is: done a moment later, no sign-in box. */
+  L.openTapEarly = {
+    before(net){ signedIn(net); },
+    async run(T, R, h, net){
+      let first = 0, last = 0;
+      T.requireSignIn(() => { first++; }); T.requireSignIn(() => { last += T.me ? 1 : 100; });
+      R.saysMoment = /One moment/.test(text("#toasts")); R.noSignInBox = !$("#dlgSignin").open;
+      await h.wait(200); R.notYet = !first && !last;
+      student(net, [theirs(2, 9)], []);
+      R.onlyTheLastTap = await h.until(() => last === 1) && first === 0;
+    }
+  };
+  /* The connection breaks while the app is open: the board stays, with a note, until it's back. */
+  L.openThenLost = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride") && !booting()); await h.wait(300);
+      net.dead = true; await T.liveRefresh(); R.oneHiccupIsQuiet = !note();
+      await T.liveRefresh(); R.saysSo = /Connection lost/.test(note()) && !!$("#homeSide .next-ride") && cards() === 1;
+      net.dead = false; await T.liveRefresh(); R.back = !note() && /Back online/.test(text("#toasts"));
+    }
+  };
+  /* A refresh asked for while one is running waits for a newer answer: what the student just did is in it. */
+  L.refreshWaits = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting()); await h.wait(300);
+      net.off("pools"); const before = net.count("pools"); let done = "";
+      T.liveRefresh().then(() => { done += "1"; }); T.liveRefresh().then(() => { done += "2"; }); T.liveRefresh().then(() => { done += "3"; });
+      await h.wait(50); R.oneAtATime = net.count("pools") === before + 1;
+      net.on("pools", [theirs(2, 9)]); net.off("pools"); await h.until(() => net.count("pools") === before + 2);
+      R.firstOnly = done === "1";
+      net.on("pools", [theirs(2, 9), theirs(3, 12)]);
+      R.newestShown = await h.until(() => done === "123") && cards() === 2 && net.count("pools") === before + 2;
+    }
+  };
+  /* Signing out while an answer is on its way: it belongs to someone who has left, and never reaches the page. */
+  L.answersTooLate = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]); net.on("signOut", {});
+      net.on("notifications", [{id:1, kind:"joined", body:"Dev joined your pool.", pool_id:id(1), read:false, created_at:iso(-1)}]); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride") && !booting()); await h.wait(300);
+      net.off("pool_members"); T.liveRefresh(); await h.until(() => net.waiting("pool_members") > 0);
+      T.liveSignOut(); await h.until(() => !T.me); net.on("pool_members", [{pools:withMe(1, 5)}]);
+      const hers = () => T.state.notifs.length > 0 || /Aman|Riya|Dev/.test(["header", "main", "#dlg", "#dlgSignin", "#toasts"].map(text).join(" "));   // hidden screens too
+      await h.until(() => net.waiting("visitor_pools") > 0); await h.wait(200);
+      R.nothingOfHers = !T.pools.length && !hers() && ghosts("#exploreGrid") >= 3;
+      visitors(net, [row(2, 9)]);
+      R.visitorsBoard = await h.until(() => cards() === 1) && T.pools.length === 1 && T.pools[0].id === id(2) && !hers();
+      R.signInButton = !!$("#signInTop") && !$("#homeSide .next-ride");
+    }
+  };
+  /* A chat longer than the app loads says so, and the newest messages are the ones it has. */
+  L.longChat = {
+    before(net){ signedIn(net); const chat = Array.from({length:500}, (_, i) => ({id:900 - i, user_id:i % 2 ? AMAN : ME.id, body:"message " + (900 - i), created_at:iso(-1 - i / 100)}));
+      student(net, [withMe(1, 5), withMe(3, 8)], [withMe(1, 5, {messages:chat}), withMe(3, 8, {messages:chat.slice(0, 499).map(m => Object.assign({}, m, {id:m.id + 1000}))})]); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.state.boardPool = id(1); T.go("board"); await h.wait(300);
+      const log = text("#chatLog");
+      R.saysSo = /Older messages aren’t shown/.test(log) && log.indexOf("Older messages") < log.indexOf("message 401");
+      R.newestThere = /message 900/.test(log) && /message 401/.test(log) && document.querySelectorAll("#chatLog .msg").length === 500;
+      T.state.boardPool = id(3); T.renderView(); await h.wait(300);
+      R.shorterDoesnt = !/Older messages/.test(text("#chatLog")) && document.querySelectorAll("#chatLog .msg").length === 499;
+    }
+  };
+  /* A link to a pool, opened by a visitor and by a student. It waits for the board and opens once. */
+  const link = n => history.replaceState(null, "", location.pathname + location.search + "#pool=" + id(n));
+  L.openLink = {
+    before(net){ link(2); net.on("db_features", {version:18}); },
+    async run(T, R, h, net){
+      await h.wait(200); R.waits = !$("#dlg").open && ghosts("#exploreGrid") >= 3;
+      visitors(net, [row(1, 5), row(2, 9)]);
+      R.opens = await h.until(() => $("#dlg").open) && /A pool shared with you/.test(text("#dlgTitle")) && !!$('#dlg [data-id="' + id(2) + '"]');
+      T.closeDialog(); await T.liveRefresh(); await h.wait(100); R.once = !$("#dlg").open && location.hash === "#explore";
+    }
+  };
+  L.openLinkStudent = {
+    before(net){ link(1); signedIn(net); },
+    async run(T, R, h, net){
+      await h.wait(200); R.waits = !$("#dlg").open;
+      student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]);
+      R.opensItsChat = await h.until(() => T.state.view === "board") && T.state.boardPool === id(1) && !!$("#chatInput") && !$("#dlg").open;
+    }
+  };
+
+  /* ---------- using it on a real connection (v56) ---------- */
+  const all = s => Array.from(document.querySelectorAll(s));
+  /* A pretend chat of pool 1 that keeps what it's sent: chat = its messages, got = the answer to a message, more = what else pool 1 has. */
+  const talk = (net, chat, more) => {
+    const t = {chat:chat || [{id:1, user_id:AMAN, body:"Hi, I’m at gate 2", created_at:iso(-3)}], more:more || {}, got:null, from:null};
+    const put = (who, body) => { t.chat.push({id:Math.max(0, ...t.chat.map(m => m.id)) + 1, user_id:who, body:body, created_at:new Date().toISOString()}); return null; };
+    t.got = q => put(ME.id, q.detail[0][1][0].body); t.from = (who, body) => put(who, body);
+    student(net, [withMe(1, 5), withMe(2, 8)], []);
+    net.on("pool_members", () => [{pools:withMe(1, 5, Object.assign({messages:t.chat.slice().reverse()}, t.more))}, {pools:withMe(2, 8)}]);
+    return t;
+  };
+  const openChat = async (T, h, n) => { await h.until(() => !!$("#homeSide .next-ride")); T.state.boardPool = id(n); T.go("board"); await h.wait(100); };
+  const LOST = () => { throw new Error("TypeError: Failed to fetch"); }, fault = (code, words) => () => { throw Object.assign(new Error(words), {more:{code:code}}); };
+
+  /* Messages show at once, go out one by one and in order, say when they didn't arrive, and never go out twice. */
+  let t1;
+  L.chatSending = {
+    // "one" is also what I wrote last time: the new one must not be taken for it
+    before(net){ signedIn(net); t1 = talk(net, [{id:1, user_id:AMAN, body:"Hi, I’m at gate 2", created_at:iso(-3)}, {id:2, user_id:ME.id, body:"one", created_at:iso(-2)}]); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1);
+      const say = w => { typeInto("#chatInput", w); $("#composer").requestSubmit(); }, bubbles = () => all("#chatLog .msg.me .bubble").map(b => b.textContent).join(), n = c => all("#chatLog .msg." + c).length;
+      $("#chatInput").focus(); say("one"); say("two"); say("three");
+      R.thereAtOnce = bubbles() === "one,one,two,three" && n("sending") === 3 && /Sending…/.test(text("#chatLog"));
+      R.keyboardStays = document.activeElement === $("#chatInput") && $("#chatInput").value === "";
+      await h.wait(50); R.oneByOne = net.count("messages.insert") === 1;
+      net.on("messages.insert", t1.got);
+      R.allArrive = await h.until(() => !T.CHAT.out.length && !n("out"));
+      R.inOrder = t1.chat.slice(2).map(m => m.body).join() === "one,two,three" && bubbles() === "one,one,two,three";
+      // no connection: the one that failed holds back the ones after it, and both say so
+      net.on("messages.insert", LOST); const asked = net.count("messages.insert"); say("four"); say("five");
+      R.saysItWaits = await h.until(() => n("later") === 2) && /Goes out once you’re online/.test(text("#chatLog")); R.saysItOnce = !/online|connection/i.test(text("#toasts") + text("#news"));
+      R.nextOneWaits = net.count("messages.insert") === asked + 1;
+      net.on("messages.insert", t1.got); $("#chatLog [data-resend]").click(); $("#chatLog [data-resend]") && $("#chatLog [data-resend]").click();
+      R.triedAgain = await h.until(() => !T.CHAT.out.length) && t1.chat.slice(5).map(m => m.body).join() === "four,five" && bubbles() === "one,one,two,three,four,five";
+      // it arrived, only the answer got lost: trying again finds it in the chat
+      net.on("messages.insert", q => { t1.got(q); LOST(); }); say("six"); await h.until(() => n("later") === 1);
+      net.on("messages.insert", t1.got); $("#chatLog [data-resend]").click(); await h.until(() => !T.CHAT.out.length); await h.wait(60);
+      R.neverTwice = t1.chat.filter(m => m.body === "six").length === 1 && bubbles() === "one,one,two,three,four,five,six";
+      // the same words twice on purpose are two messages; a double tap on a quick reply is one
+      say("ok"); say("ok"); const quick = all(".quick [data-quick]")[0]; quick.click(); quick.click();
+      await h.until(() => !T.CHAT.out.length); await h.wait(60);
+      R.twiceOnPurpose = t1.chat.filter(m => m.body === "ok").length === 2 && t1.chat.filter(m => m.body === quick.dataset.quick).length === 1;
+    }
+  };
+  /* The board is loaded again every 45 seconds. Nothing of what a student reads or types may move, blink or go for that. */
+  let t2;
+  L.refreshLeavesAlone = {
+    before(net){ signedIn(net); t2 = talk(net, Array.from({length:60}, (_, i) => ({id:i + 1, user_id:AMAN, body:"message " + (i + 1), created_at:iso(-5 + i / 60)}))); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1);
+      const log = $("#chatLog"), box = $("#chatInput"), first = log.querySelector(".msg"), end = () => log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+      R.startsAtTheEnd = end();
+      box.focus(); typeInto("#chatInput", "half a sent"); log.scrollTop = 200;
+      t2.from(AMAN, "Are you there?"); await T.liveRefresh(); await h.wait(50);
+      R.typingStays = $("#chatInput") === box && box.value === "half a sent" && document.activeElement === box;
+      R.placeStays = log.scrollTop === 200 && first.isConnected && $("#chatLog") === log;
+      R.saysNewMessages = !$("#chatNew").hidden; $("#chatNew").click(); R.goesToThem = end() && $("#chatNew").hidden && /Are you there/.test(log.lastElementChild.textContent);
+      t2.from(AMAN, "Hello?"); await T.liveRefresh(); await h.wait(50); R.newOnesComeIntoView = end() && $("#chatNew").hidden && /Hello/.test(log.lastElementChild.textContent);
+      // each pool keeps its own half-written message
+      const pick = n => { $("#poolSel").value = id(n); $("#poolSel").dispatchEvent(new Event("change", {bubbles:true})); };
+      pick(2); R.othersIsEmpty = $("#chatInput").value === ""; typeInto("#chatInput", "for the others");
+      pick(1); const mine = $("#chatInput").value; pick(2); R.eachPoolItsOwn = mine === "half a sent" && $("#chatInput").value === "for the others"; pick(1);
+      // the fare plan: typed numbers stay, also when somebody proposes another plan meanwhile
+      $('[data-btab="split"]').click(); const total = $("#spTotal"), amount = document.querySelector('[data-amt="me"]');
+      typeInto("#spTotal", "500"); typeInto('[data-amt="me"]', "240"); amount.focus();
+      await T.liveRefresh(); await h.wait(50);
+      const kept = () => $("#spTotal") === total && total.value === "500" && amount.isConnected && amount.value === "240" && document.activeElement === amount;
+      R.numbersStay = kept();
+      t2.more = {fare_plans:{total:600, amounts:{[AMAN]:300, [ME.id]:300}, proposed_by:AMAN, accepted:[AMAN], version:1}}; await T.liveRefresh(); await h.wait(50);
+      R.saysTheirPlanCame = kept() && /Aman K\. proposed a new plan while you were editing/.test(text("#spNote")) && !$("#spAgree");
+      $("#spDiscard").click(); R.showsTheirs = $("#spTotal").value === "600" && !!$("#spAgree");
+      // Profile: an open form, and one for the emergency contact
+      T.go("profile"); await h.wait(100); typeInto("#sosName", "Mo"); $("#pfEdit").click(); const form = $("#pfForm"), name = $("#pfName"); typeInto("#pfName", "Riya Sha"); name.focus();
+      await T.liveRefresh(); await h.wait(50);
+      R.formsStay = $("#pfForm") === form && name.value === "Riya Sha" && document.activeElement === name && $("#sosName").value === "Mo";
+    }
+  };
+  /* A button says what it's doing, what went wrong stands in the box it belongs to, and then it can be tapped again. */
+  L.busyButtons = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.joinPool(T.findPool(id(2)));
+      const btn = $("#confirmJoin"), was = btn.textContent, error = () => { const e = $("#dlgBody .error"); return e.hidden ? "" : e.textContent; };
+      btn.click(); await h.wait(30); R.saysJoining = btn.textContent === "Joining…" && btn.disabled && !error();
+      net.on("pool_members.insert", () => { throw new Error("This pool is full."); }); await h.until(() => !btn.disabled);
+      R.errorInTheBox = $("#dlg").open && error() === "This pool is full." && btn.textContent === was;
+      net.off("pool_members.insert"); btn.click(); await h.wait(30);
+      const mine = [withMe(1, 5), withMe(2, 9)]; student(net, mine, mine); net.on("pool_members.insert", null);
+      R.thenTheChat = await h.until(() => T.state.view === "board") && T.state.boardPool === id(2) && !$("#dlg").open && !!$("#chatInput") && /You joined the pool/.test(text("#toasts"));
+      // leaving: gone from the screen at once, before the board has loaded again
+      T.go("rides"); await h.wait(50); T.leavePool(T.findPool(id(2))); const leave = $("#confirmLeave"); leave.click(); await h.wait(30); R.saysLeaving = leave.textContent === "Leaving…" && leave.disabled;
+      net.on("pool_members.delete", LOST); await h.until(() => !leave.disabled); R.leaveErrorInTheBox = $("#dlg").open && /Can’t reach the server/.test(error()) && T.isMember(T.findPool(id(2)));
+      ["pools", "pool_members"].forEach(net.off); net.on("pool_members.delete", null); leave.click();
+      R.goneAtOnce = await h.until(() => !$("#dlg").open) && !T.isMember(T.findPool(id(2))) && all("#ridesList .ride").length === 1;
+    }
+  };
+  /* Boxes that need the server open at the tap and fill in when it has answered. What didn't load is never "nothing there", what
+     someone chose stays in the form, and every button says what it's doing. */
+  L.boxesAtOnce = {
+    before(net){ signedIn(net); student(net, [], [withMe(1, 5), withMe(2, -3)]); net.on("blocks", [{blocked_id:"cccccccc-0000-4000-8000-000000000003", who:{name:"Dev P."}}]); },
+    async run(T, R, h, net){
+      await h.until(() => T.me && T.myPools().length === 2 && !booting());
+      const p = T.findPool(id(1)), body = () => text("#dlgBody"), waits = s => $("#dlg").open && ghosts(s) > 0, says = (s, w) => !!$(s) && $(s).disabled && $(s).textContent === w;
+      const theirNumber = [{user_id:AMAN, name:"Aman K.", phone:"+91 90000 00001", shares:true}], here = () => /90000 00001/.test(body());
+      const mine = q => single(q) ? {share_phone:true} : [withMe(1, 5), withMe(2, -3)].map(x => ({pools:x}));
+      net.on("pool_members", mine); T.openContacts(p); R.contactsAtOnce = waits("#dlgBody");
+      net.on("pool_contacts", theirNumber); R.numbersFollow = await h.until(here) && $("#shareToggle").checked && !ghosts("#dlgBody");
+      net.off("pool_contacts"); T.closeDialog(); T.openContacts(p); T.closeDialog(); net.on("pool_contacts", theirNumber); await h.wait(100); R.staysClosed = !$("#dlg").open;
+      net.on("pool_contacts", LOST); T.openContacts(p); R.saysWhatFailed = await h.until(() => /Can’t reach the server/.test(body()));
+      net.off("pool_contacts"); $("#ctAgain").click(); R.triesAgain = waits("#dlgBody"); net.on("pool_contacts", theirNumber); R.thenThere = await h.until(here);
+      net.on("pool_members", q => single(q) ? LOST() : mine(q)); T.openContacts(p); R.ownSwitchUnknown = await h.until(() => /Can’t reach the server/.test(body())) && !$("#shareToggle"); T.closeDialog(); net.on("pool_members", mine);
+
+      T.state.find.from = {name:"Bidholi campus", lat:30.42, lng:77.97}; T.state.find.to = {name:"ISBT Dehradun", lat:30.29, lng:78};
+      T.openNotify(); R.formAtOnce = !!$("#nSet") && $("#nTo").value === "ISBT Dehradun" && waits("#nList");
+      net.on("pool_alerts", LOST); R.notNone = await h.until(() => /didn’t load/.test(text("#nList"))) && !/no alerts/.test(text("#nList"));
+      net.on("pool_alerts", [{id:7, from_name:"Bidholi campus", to_name:"ISBT Dehradun", on_date:null, slot:"any", expires_at:iso(99)}]); $("#nAgain").click(); R.listFollows = await h.until(() => /\(1 of 10\)/.test(text("#nList")));
+      $("#nDate").value = "2026-01-01"; $("#nSet").click(); R.notInThePast = /Pick today or a later day/.test(text("#toasts")) && !net.count("pool_alerts.insert");
+      $("#nDate").value = ""; $("#nSlot").value = "evening"; $("#nSet").click(); R.saysSaving = says("#nSet", "Saving…");
+      net.on("pool_alerts.insert", null); R.formStays = await h.until(() => /Alert set for/.test(text("#toasts"))) && $("#nSlot").value === "evening" && !$("#nSet").disabled && $("#dlg").open;
+      $("[data-alert-del]").click(); R.saysRemoving = says("[data-alert-del]", "Removing…"); net.on("pool_alerts", []); net.on("pool_alerts.delete", null); R.removed = await h.until(() => /no alerts yet/.test(text("#nList"))); T.closeDialog();
+
+      T.state.ridesTab = "history"; T.go("rides"); await h.until(() => $("[data-thank]")); $("[data-thank]").click(); $("#thxSend").click(); R.saysSending = says("#thxSend", "Sending…");
+      net.on("thank_rider", LOST); R.thanksCanGoAgain = await h.until(() => !$("#thxSend").disabled) && $("#dlg").open; T.closeDialog();
+      T.go("profile"); await h.until(() => $("[data-unblock]")); $("[data-unblock]").click(); R.saysUnblocking = says("[data-unblock]", "Unblocking…");
+      net.on("blocks", []); net.on("blocks.delete", null); R.unblocked = await h.until(() => !$("[data-unblock]"));
+      T.openSafety(p); net.on("riders_who_left", LOST); R.whoLeftUnknown = await h.until(() => /Their name didn’t load/.test(body()));
+      R.plainWords = /busy/.test(T.liveErr({code:"57014", message:"canceling statement due to statement timeout"})) && /Can’t reach/.test(T.liveErr({message:"<!DOCTYPE html><html>"})) && /^Something went wrong on our side\. Try again/.test(T.liveErr({message:"{}", __isAuthError:true})) && T.liveErr({code:"P0001", message:"You can have up to 10 alerts at a time."}) === "You can have up to 10 alerts at a time.";
+    }
+  };
+  /* The answer to "Publish pool" gets lost on its way back: the form stays, and a second tap finds the pool instead of posting it
+     again. Two of the same on purpose (two cabs for a big group) are two. */
+  L.postedOnce = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting());
+      const fill = async () => { T.go("start"); await h.until(() => T.state.view === "start" && !!$("#sDate").value); T.startForm.from = {name:"Bidholi campus", addr:"UPES Bidholi", lat:30.42, lng:77.97}; T.startForm.to = {name:"ISBT Dehradun", addr:"ISBT", lat:30.29, lng:78}; T.renderView(); };
+      await fill(); typeInto("#sNote", "At the main gate");
+      let posted = null; const post = () => $("#startForm").requestSubmit(), error = () => $("#startErr").hidden ? "" : $("#startErr").textContent, board = more => { ["pools", "pool_members"].forEach(net.off); net.on("pools", [theirs(2, 9)].concat(more)); net.on("pool_members", more.map(p => ({pools:p}))); };
+      net.on("pools.insert", q => { posted = withMe(3, 0, Object.assign({}, q.detail.find(o => o[0] === "insert")[1][0], {host_id:ME.id, host:{name:"Riya S."}, members_count:1, riders:[{user_id:ME.id, joined_at:iso(0), who:{name:"Riya S."}}]})); LOST(); });
+      ["pools", "pool_members"].forEach(w => net.on(w, LOST)); post();
+      R.formStays = await h.until(() => /Can’t reach the server/.test(error())) && $("#sNote").value === "At the main gate" && T.state.view === "start";
+      $("#startErr").hidden = true; post(); R.looksFirst = await h.until(() => /Can’t reach the server/.test(error())) && net.count("pools.insert") === 1;
+      board([posted]); post();
+      R.findsIt = await h.until(() => T.state.view === "board") && T.state.boardPool === id(3) && net.count("pools.insert") === 1 && $("#sNote").value === "";
+      await h.until(() => $("#dlg").open); T.closeDialog(); await fill(); net.on("pools.insert", {id:id(4)}); post();
+      R.twiceOnPurpose = await h.until(() => net.count("pools.insert") === 2);
+    }
+  };
+  /* The connection goes right after the seat was taken: you're in, so the chat opens and says so. */
+  L.joinThenLost = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), withMe(1, 5)], [withMe(1, 5)]); net.on("pool_members.insert", null); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.joinPool(T.findPool(id(2)));
+      ["pools", "pool_members"].forEach(w => net.on(w, LOST)); $("#confirmJoin").click();
+      R.chatOpens = await h.until(() => T.state.view === "board") && T.state.boardPool === id(2) && T.isMember(T.findPool(id(2))) && !!$("#chatInput");
+    }
+  };
+  /* Rides that are no longer on the board come from the ride history: in the History tab, once each, and in the numbers. */
+  const OLD = (n, days, more) => Object.assign({pool:id(n), departs:iso(-24 * days), from_name:"Bidholi campus", from_lat:30.42, from_lng:77.97, to_name:"ISBT Dehradun", to_lat:30.29, to_lng:78, cab:"sedan", riders:3, fare:600, host:true}, more);
+  L.olderRides = {
+    before(net){ signedIn(net); student(net, [withMe(1, 5)], [withMe(1, 5), withMe(3, -30)]); net.off("my_rides"); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.go("rides"); await h.wait(100);
+      const sums = () => all("#ridesSum .stat b").map(b => b.textContent);
+      R.noNumbersYet = sums().length === 4 && sums().every(x => x === "–"); R.noCountYet = text('[data-rtab="history"]').trim() === "History";
+      $('[data-rtab="history"]').click(); R.saysLoading = /Loading your earlier rides/.test(text("#ridesOlder")) && all("#ridesList .ride").length === 1;
+      net.on("my_rides", [OLD(3, 1.25, {riders:2, host:false}), OLD(8, 40), OLD(9, 90, {riders:1})]);
+      R.olderOnesCome = await h.until(() => all("#ridesOlder .history-item").length === 2);
+      R.counted = /History 3/.test(text("#ridesTabs")) && !/Loading/.test(text("#ridesOlder"));
+      await h.wait(1100); const s = sums(); R.numbers = s[0] === "2" && s[2] === "3" && s[3] === "2" && /kg/.test(s[1]);
+    }
+  };
+  /* When the history doesn't load, the page says so and shows no numbers: they would be too small. */
+  L.olderRidesLost = {
+    before(net){ signedIn(net); student(net, [withMe(1, 5)], [withMe(1, 5), withMe(3, -30)]); net.on("my_rides", LOST); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); T.state.ridesTab = "history"; T.go("rides"); await h.wait(200);
+      R.saysSo = /Your earlier rides didn’t load/.test(text("#ridesOlder")) && all("#ridesList .ride").length === 1;
+      R.noWrongNumbers = !$("#ridesSum .stat") && text('[data-rtab="history"]').trim() === "History";
+      net.on("my_rides", [OLD(8, 40)]); T.go("explore"); await h.wait(50); T.go("rides");
+      R.nextTimeTheyCome = await h.until(() => all("#ridesOlder .history-item").length === 1 && all("#ridesSum .stat").length === 4);
+    }
+  };
+  /* On a phone the page leaves room for your next ride from the first moment, but only on a device that knows there is one. */
+  L.openLeavesRoom = {
+    before(net){ signedIn(net); localStorage.setItem("ts-ride", String(Date.now() + 5 * 3600000)); },
+    async run(T, R, h, net){
+      const side = $("#homeSide"); await h.wait(100); R.roomForTheRide = side.offsetHeight > 100 && ghosts("#homeSide") > 0;
+      student(net, [withMe(1, 5)], [withMe(1, 5)]); R.rideThere = await h.until(() => !!$("#homeSide .next-ride")) && side.offsetHeight > 100;
+      R.remembered = Math.abs(+localStorage.getItem("ts-ride") - T.findPool(id(1)).time - 2 * 3600000) < 2;   // until it's over
+      student(net, [theirs(2, 9)], []); await T.liveRefresh(); await h.wait(50);
+      R.forgetsIt = localStorage.getItem("ts-ride") === null && side.offsetHeight === 0 && !!$("#homeEnd .start-promo");
+      student(net, [withMe(1, 5)], [withMe(1, 5)]); await T.liveRefresh(); net.on("signOut", {}); const kept = !!localStorage.getItem("ts-ride"); visitors(net, [row(2, 9)]); await T.liveSignOut(); await h.wait(50);
+      R.signOutForgets = kept && localStorage.getItem("ts-ride") === null;
+    }
+  };
+  L.openNoRoom = {
+    before(net){ signedIn(net); localStorage.setItem("ts-ride", String(Date.now() - 3600000)); },   // that ride is over
+    async run(T, R, h, net){ await h.wait(100); R.poolsFirst = $("#homeSide").offsetHeight === 0 && ghosts("#exploreGrid") >= 3 && $("#exploreGrid").getBoundingClientRect().top < innerHeight - 200; }
+  };
+  /* The policy says the app tells you when it changes: one line on top, until it's tapped, for a student who hasn't seen the newest
+     texts on this device. Not for visitors. */
+  L.textsChanged = {
+    before(net){ signedIn(net); localStorage.setItem("ts-docs", "an older one"); student(net, [withMe(1, 5)], [withMe(1, 5)]); },
+    async run(T, R, h, net){
+      const note = $("#docNote"); await h.until(() => !!$("#homeSide .next-ride"));
+      R.saysSo = !note.hidden && /have changed/.test(note.textContent); T.redraw(); R.untilTapped = !note.hidden;
+      note.querySelector('a[href="#privacy"]').click(); await h.wait(150);
+      const news = v => (text('[data-view="' + v + '"] .updated').match(/What’s new: (.+)/) || ["", ""])[1];
+      R.leadsThere = T.state.view === "privacy" && news("privacy").length > 40; T.redraw(); R.onlyOnce = note.hidden;
+      T.go("terms"); await h.wait(150); R.termsSayItToo = news("terms").length > 40;
+      localStorage.setItem("ts-docs", "an older one"); T.redraw(); R.backForTheNextOne = !note.hidden;
+      net.on("signOut", {}); visitors(net, [row(2, 9)]); await T.liveSignOut(); await h.wait(50); R.notForVisitors = note.hidden;
+      // a new student agrees to the newest texts while signing up: nothing to tell them
+      localStorage.removeItem("ts-docs"); net.on("signInWithOtp", {}); net.on("profiles", q => single(q) ? null : []); net.on("profile_private.update", {}); net.on("create_profile", {});
+      net.on("verifyOtp", () => { localStorage.setItem("ts-push-ask-" + ME.id, String(Date.now())); return {user:ME}; });
+      $("#signInTop").click(); typeInto("#siEmail", ME.email); $("#siEmailForm").requestSubmit(); await h.until(() => !$("#siCodeForm").hidden);
+      typeInto("#siCode", "123456"); $("#siCodeForm").requestSubmit(); await h.until(() => !$("#siProfileForm").hidden);
+      typeInto("#siName", "Riya S."); typeInto("#siPhone", "90000 00000"); $("#siAgree").checked = true; $("#siProfileForm").requestSubmit();
+      R.notForNewStudents = await h.until(() => !!T.me && net.count("create_profile") === 1) && note.hidden; T.redraw(); await h.wait(50); R.norLater = note.hidden;
+    }
+  };
+
+  /* ---------- found by picking v56 apart (v57) ---------- */
+  /* A ride that has just left is still "your ride": cabs come late, and whoever waits at the pickup point needs the chat and the
+     numbers. After two hours it's over and can be thanked for. A ride that nobody joined isn't under way. */
+  L.rideUnderWay = {
+    before(net){ signedIn(net); const mine = [withMe(1, -0.2), withMe(2, 20)]; student(net, mine, mine); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride") && !booting()); const ticket = () => text("#homeSide .next-ride"), chat = n => !!$('#homeSide [data-board="' + id(n) + '"]');
+      R.stillYourRide = /Planned for 12 min ago/.test(ticket()) && text("#homeSide .nr-tag") === "Now" && chat(1); R.noClaimAboutTheCab = !/left 12|on the way/i.test(text("main"));
+      R.roomIsKept = Math.abs(+localStorage.getItem("ts-ride") - T.findPool(id(1)).time - 2 * 3600000) < 2;
+      net.on("pool_contacts", []); $('#homeSide [data-act="contacts"]').click(); R.numbersOneTapAway = $("#dlg").open; T.closeDialog();
+      T.go("rides"); await h.wait(60); const first = $("#ridesList .ride");
+      R.firstInMyRides = all("#ridesList .ride").length === 2 && !!first.querySelector('[data-act="board"][data-id="' + id(1) + '"]') && first.querySelector(".status").textContent === "Now";
+      R.tooLateToLeave = !first.querySelector('[data-act="leave"]') && !first.querySelector(".thx");
+      T.state.boardPool = null; T.go("board"); await h.wait(60); R.chatOpensOnIt = T.state.boardPool === id(1) && !$("#sbThanks .thx") && !!$("#chatInput");
+      let mine = [withMe(1, -2.1), withMe(2, 20)]; student(net, mine, mine); await T.liveRefresh(); await h.wait(60);
+      const fold = $("#sbThanks details"); R.thanksInOneLine = !!fold && !fold.open && fold.offsetHeight < 60; if (fold){ fold.open = true; T.redraw(); R.staysUnfolded = $("#sbThanks details").open && !!$("#sbThanks [data-thank]"); }
+      T.go("explore"); await h.wait(60); R.thenTheNextOne = chat(2) && /Your next ride/.test(ticket());
+      mine = [withMe(1, -0.2, {members_count:1, riders:[{user_id:ME.id, joined_at:iso(-8), who:{name:"Riya S."}}], host_id:ME.id}), withMe(2, 20)]; student(net, mine, mine); await T.liveRefresh(); await h.wait(60);
+      R.notWhenAlone = chat(2);
+    }
+  };
+  /* Every notice leads to its own pool: never to another one's chat, or nowhere. Opening the bell is seeing what's new, so the number
+     goes, here and on the server; new messages bring it back. */
+  const PLAN = {fare_plans:{total:600, amounts:{[AMAN]:300, [ME.id]:300}, proposed_by:AMAN, accepted:[AMAN], version:1}};
+  const says = (n, body) => ({id:n, user_id:AMAN, body:body, created_at:iso(-1 + n / 100)});
+  L.notices = {
+    before(net){ signedIn(net); const mine = [withMe(1, 5, {messages:[says(1, "Hi")]}), withMe(3, -1, PLAN)]; student(net, [theirs(2, 9)].concat(mine), mine);
+      const n = (i, kind, body, pool) => ({id:i, kind:kind, body:body, pool_id:pool, read:false, created_at:iso(-i / 10)});
+      net.on("notifications", [n(1, "alert", "New pool for your alert: Bidholi campus to ISBT Dehradun.", id(2)), n(2, "plan", "Aman K. proposed a fare plan. Open the pool to agree.", id(3)),
+        n(3, "cancelled", "The host cancelled the pool Bidholi campus to ISBT Dehradun.", null), n(4, "joined", "Dev joined your pool.", id(9))]); net.on("notifications.update", null); },
+    async run(T, R, h, net){
+      await h.until(() => T.me && T.myPools().length === 2 && !booting()); await h.wait(100);
+      const number = () => text("#bellBtn .count-badge"), open = async () => { T.closeDialog(); T.go("explore"); await h.wait(60); if ($("#bellMenu").hidden) $("#bellBtn").click(); await h.wait(30); };
+      const tap = async w => { await open(); all("#bellMenu .bell-item").find(b => b.textContent.includes(w)).click(); await h.wait(150); };
+      R.counted = number() === "5"; await open(); R.openingIsSeeing = !number() && all("#bellMenu .unread").length === 5;
+      const told = net.asked.filter(q => q.what === "notifications.update"); R.serverKnows = told.length === 1 && told[0].detail.find(o => o[0] === "in")[1][1].join() === "1,2,3,4";
+      await T.liveRefresh(); R.staysSeen = !number() && all("#bellMenu .unread").length === 5; $("#bellBtn").click(); $("#bellBtn").click(); R.onlyOnceNew = !$("#bellMenu .unread");
+      await tap("New pool for your alert"); R.alertShowsThatPool = $("#dlg").open && !!$('#dlg [data-act="join"][data-id="' + id(2) + '"]');
+      await tap("proposed a fare plan"); R.planOpensThePlan = T.state.view === "board" && T.state.boardPool === id(3) && !!$("#spAgree");
+      await tap("The host cancelled"); R.cancelledLeadsToMyRides = T.state.view === "rides";   // where the pool stands with what to do next (v57)
+      await tap("Dev joined"); R.goneSaysSo = $("#dlg").open && /isn’t open any more/.test(text("#dlgTitle")) && T.state.view === "explore";
+      await tap("new message in"); R.messageOpensItsChat = T.state.view === "board" && T.state.boardPool === id(1) && !!$("#chatInput");
+      T.closeDialog(); T.go("explore"); await h.wait(60); const mine = [withMe(1, 5, {messages:[says(2, "Are you there?"), says(1, "Hi")]}), withMe(3, -1, PLAN)]; student(net, mine, mine); await T.liveRefresh(); await h.wait(50);
+      R.newOnesCount = number() === "1";
+    }
+  };
+  /* A phone notification is a link to the pool. A fare plan often comes after the ride: it opens there, not "already left". */
+  L.openLinkAfterRide = {
+    before(net){ link(3); signedIn(net); const mine = [withMe(1, 5), withMe(3, -0.5, PLAN)]; student(net, mine, mine); },
+    async run(T, R, h, net){ R.opensThePlan = await h.until(() => T.state.view === "board" && !!$("#spAgree")) && T.state.boardPool === id(3) && !$("#dlg").open && !/already left/.test(text("#toasts")); }
+  };
+  /* A shared link to a pool that has filled up: who else goes that way, and a pool like it in one tap. */
+  L.openLinkFull = {
+    before(net){ link(2); signedIn(net); student(net, [theirs(2, 9, {members_count:4}), theirs(3, 10), theirs(4, 11, {to_name:"Jolly Grant Airport", to_lat:30.19, to_lng:78.18})], []); },
+    async run(T, R, h, net){
+      R.saysFull = await h.until(() => $("#dlg").open) && /It’s full/.test(text("#dlgBody")); const joins = all('#dlgBody [data-act="join"]:not([disabled])').map(b => b.dataset.id);
+      R.offersTheSameWay = joins.join() === id(3);
+      $('#dlgBody [data-act="startLike"]').click(); await h.until(() => T.state.view === "start"); await h.wait(50); const at = T.findPool(id(2)).time;
+      R.startsOneLikeIt = !$("#dlg").open && $("#sFrom").value === "Bidholi campus" && $("#sTo").value === "ISBT Dehradun" && $("#sTime").value === String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0");
+    }
+  };
+  /* Right after signing in, the board on the page is still the visitors' one. My rides and chats wait instead of saying "none". */
+  const codeSignsIn = net => { net.on("signInWithOtp", {}); net.on("verifyOtp", () => { localStorage.setItem("ts-push-ask-" + ME.id, String(Date.now())); return {user:ME}; }); };
+  L.signInOnRides = {
+    before(net){ visitors(net, [row(1, 5)]); codeSignsIn(net); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && T.LIVE.mode === "live" && !booting()); T.go("rides"); await h.wait(60);
+      student(net, [withMe(1, 5)], [withMe(1, 5)]); net.off("pools"); $("#ridesBody [data-act=signin]").click(); R.saysWhatFor = /to see your rides/.test(text("#siSay"));
+      typeInto("#siEmail", "riya.s"); $("#siEmailForm").requestSubmit(); await h.until(() => !$("#siCodeForm").hidden); R.endingAdded = net.asked.find(q => q.what === "signInWithOtp").detail.email === ME.email;
+      typeInto("#siCode", "123 456"); R.checkedByItself = await h.until(() => !!T.me) && net.count("verifyOtp") === 1; await h.wait(50);
+      R.ridesWait = ghosts("#ridesBody") > 0 && !/No rides/.test(text("#ridesBody")); T.go("board"); await h.wait(60); R.chatsWait = ghosts("#boardBody") > 0 && !/No pools/.test(text("#boardBody"));
+      net.on("pools", LOST); R.saysWhenItFails = await h.until(() => /Can’t connect/.test(text("#boardBody")));
+      net.on("pools", [withMe(1, 5)]); $("#boardBody [data-act=retry]").click(); R.thenTheChat = await h.until(() => !!$("#chatInput")) && T.state.boardPool === id(1);
+    }
+  };
+  /* Phones close a page while its student looks for the code in the mail app. The box opens again at the code, and goes on with what
+     the sign-in was for. After ten minutes the code is too old for that. */
+  const leftAt = min => sessionStorage.setItem("ts-code", JSON.stringify({email:ME.email, at:Date.now() - min * 60000, then:"pool " + id(1)}));
+  L.signInComesBack = {
+    before(net){ leftAt(0.5); visitors(net, [row(1, 5), row(2, 9)]); codeSignsIn(net); },
+    async run(T, R, h, net){
+      R.atTheCode = await h.until(() => $("#dlgSignin").open) && !$("#siCodeForm").hidden && text("#siCodeHint").includes(ME.email) && /in (2\d|30)s$/.test(text("#siResend"));
+      student(net, [theirs(1, 5)], []); typeInto("#siCode", "654321");
+      R.goesOnWithIt = await h.until(() => $("#dlg").open) && !!T.me && !!$('#dlgBody [data-act="join"][data-id="' + id(1) + '"]');
+      R.forgetsIt = sessionStorage.getItem("ts-code") === null;
+    }
+  };
+  L.signInTooLate = {
+    before(net){ leftAt(11); visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){ await h.until(() => cards() === 1 && !booting()); await h.wait(100); R.staysClosed = !$("#dlgSignin").open; }
+  };
+  /* The same for someone who has filled in a pool and signs in to post it: nothing has to be typed again, and the pool goes up. */
+  L.startComesBack = {
+    before(net){ visitors(net, [row(1, 5)]); codeSignsIn(net); const t = new Date(Date.now() + 26 * 3600000), two = n => String(n).padStart(2, "0");
+      sessionStorage.setItem("ts-code", JSON.stringify({email:ME.email, at:Date.now(), then:"publish"}));
+      sessionStorage.setItem("ts-start", JSON.stringify({from:{name:"Bidholi campus", addr:"UPES", lat:30.42, lng:77.97, locating:true}, to:{name:"ISBT Dehradun", addr:"ISBT", lat:30.29, lng:78}, cab:"suv", stops:["Prem Nagar"],
+        words:[t.getFullYear() + "-" + two(t.getMonth() + 1) + "-" + two(t.getDate()), "09:40", "900", "two", "At the main gate", "12017"], women:false})); },
+    async run(T, R, h, net){
+      await h.until(() => $("#dlgSignin").open); student(net, [theirs(2, 9)], []); typeInto("#siCode", "123456");
+      R.posted = await h.until(() => net.count("pools.insert") === 1); const p = R.posted ? net.asked.find(q => q.what === "pools.insert").detail.find(o => o[0] === "insert")[1][0] : {};
+      R.asTyped = p.from_name === "Bidholi campus" && p.to_name === "ISBT Dehradun" && p.cab === "suv" && p.fare === 900 && p.bags === "two" && p.note === "At the main gate" && p.trip_code === "12017" && new Date(p.departs_at).getHours() === 9;
+      const mine = [withMe(4, 26, {host_id:ME.id, host:{name:"Riya S."}, cab:"suv", seats:6})]; student(net, mine, mine); net.on("pools.insert", {id:id(4)});
+      R.forgetsIt = await h.until(() => T.state.view === "board") && sessionStorage.getItem("ts-start") === null;
+    }
+  };
+  /* A fault in the database or the app: a plain sentence with a short code, never the database's own words. */
+  L.ourFault = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting()); T.joinPool(T.findPool(id(2))); const said = () => $("#dlgBody .error").hidden ? "" : text("#dlgBody .error"), quiet = console.error; console.error = () => {};
+      net.on("pool_members.insert", fault("42703", 'record "new" has no field "host_id"')); $("#confirmJoin").click(); await h.until(said); console.error = quiet;
+      R.plainWords = !/record|field|host_id/.test(said()) && /on our side \(code 42703\)/.test(said());
+      net.on("pool_members.insert", () => { throw new Error("You’re already in a pool at that time."); }); $("#confirmJoin").click(); R.ownWordsStay = await h.until(() => said() === "You’re already in a pool at that time.");
+    }
+  };
+  /* When something in the page's own drawing breaks, that's no lost connection: no "No connection" line, and the next refresh goes on. */
+  L.drawingFault = {
+    before(net){ visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && T.LIVE.mode === "live" && !booting()); const grid = $("#exploreGrid"), at = grid.parentNode, quiet = console.error; let said = 0; console.error = () => { said++; };
+      grid.remove(); await T.liveRefresh(); await T.liveRefresh(); await T.liveRefresh(); console.error = quiet; R.itBroke = said >= 3;
+      R.stillConnected = T.LIVE.mode === "live" && $("#netNote").hidden; at.appendChild(grid); visitors(net, [row(1, 5), row(2, 9)]); await T.liveRefresh(); R.goesOn = cards() === 2;
+    }
+  };
+  /* The invitation to phone notifications waits for its turn: whoever signs in through "Join" has the join box open at first, and
+     used to miss it. */
+  L.askedInTurn = {
+    before(net){ const real = window.setTimeout; window.setTimeout = (f, t, ...a) => real(f, t === 2500 ? 60 : t, ...a); visitors(net, [row(1, 5)]); net.on("signInWithOtp", {}); net.on("verifyOtp", {user:ME});
+      Object.defineProperty(window, "Notification", {value:{permission:"default"}, configurable:true}); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && T.LIVE.mode === "live" && !booting()); student(net, [theirs(1, 5)], []);
+      $('#exploreGrid [data-act="join"]').click(); R.saysWhatFor = /to join the pool to ISBT Dehradun/.test(text("#siSay")); typeInto("#siEmail", ME.email); $("#siEmailForm").requestSubmit(); await h.until(() => !$("#siCodeForm").hidden); typeInto("#siCode", "123456");
+      await h.until(() => /Join this pool/.test(text("#dlgTitle")) && $("#dlg").open); await h.wait(300); R.waits = /Join this pool/.test(text("#dlgTitle"));
+      T.closeDialog(); R.thenAsks = await h.until(() => $("#dlg").open && /phone notifications/.test(text("#dlgTitle")));
+    }
+  };
+
+  /* ---------- what the draft got wrong (v57) ---------- */
+  const sent = q => q.detail.find(o => o[0] === "insert")[1][0], asks = (net, what) => net.asked.filter(q => q.what === what), boxError = () => { const e = $("#dlgBody .error"); return e && !e.hidden ? e.textContent : ""; };
+  /* A host who cancels can say why: the reason is in the chat before the pool is cancelled, and only once. */
+  let c1;
+  L.cancelSaysWhy = {
+    before(net){ signedIn(net); c1 = talk(net, null, {host_id:ME.id, host:{name:"Riya S."}}); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); T.leavePool(T.findPool(id(1))); typeInto("#leaveWhy", "my train isn’t running"); const go = $("#confirmLeave"); net.on("pools.update", LOST);
+      net.on("messages.insert", q => { c1.got(q); LOST(); }); go.click(); R.nothingCancelledYet = await h.until(() => /Can’t reach the server/.test(boxError())) && !net.count("pools.update") && $("#dlg").open;
+      net.on("messages.insert", c1.got); net.on("pools.update", null); go.click(); R.thenCancelled = await h.until(() => net.count("pools.update") === 1 && !$("#dlg").open);
+      R.saidOnce = c1.chat.filter(m => m.body === "I have to cancel: my train isn’t running").length === 1 && net.count("messages.insert") === 1;
+    }
+  };
+  /* The reason arrives, the cancelling doesn't: the riders read it once, however often the host has to try, and the host is told (N4). */
+  const WHY = "my train isn’t running"; let c5;
+  L.cancelTriedAgain = {
+    before(net){ signedIn(net); c5 = talk(net, null, {host_id:ME.id, host:{name:"Riya S."}}); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); T.leavePool(T.findPool(id(1))); typeInto("#leaveWhy", WHY); net.on("messages.insert", c5.got); net.on("pools.update", fault("XX000", "internal error"));
+      const tries = async n => { $("#confirmLeave").click(); await h.until(() => net.count("pools.update") === n && !$("#confirmLeave").disabled); }, said = () => c5.chat.filter(m => m.body === "I have to cancel: " + WHY).length;
+      await tries(1); R.tellsTheHost = /can already read why, but the pool isn’t cancelled yet/.test(boxError()); net.on("pools.update", LOST); await tries(2); R.alsoWithoutAnswer = /can already read why/.test(boxError()) && NO_REPLY.test(boxError()); await tries(3);
+      R.saidOnce = said() === 1 && net.count("messages.insert") === 1; net.on("pools.update", null); $("#confirmLeave").click(); R.thenCancelled = await h.until(() => !$("#dlg").open) && said() === 1;
+    }
+  };
+  /* Tried yesterday, the page closed since: the box comes up with the reason, and it isn't sent a second time. */
+  L.cancelAfterReload = {
+    before(net){ signedIn(net); c5 = talk(net, [{id:1, user_id:ME.id, body:"I have to cancel: " + WHY, created_at:iso(-3)}], {host_id:ME.id, host:{name:"Riya S."}}); net.on("pools.update", null); net.on("messages.insert", c5.got); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); T.leavePool(T.findPool(id(1))); R.comesBack = $("#leaveWhy").value === WHY && /riders can already read this/.test(text("#dlgBody"));
+      $("#confirmLeave").click(); R.cancelled = await h.until(() => !$("#dlg").open) && net.count("pools.update") === 1; R.notSaidAgain = !net.count("messages.insert");
+    }
+  };
+  /* A message that waits in a pool that is cancelled says why it can't go out any more, and offers nothing that can't work (N6). */
+  let c6;
+  L.waitingInCancelled = {
+    before(net){ signedIn(net); c6 = talk(net); net.on("pools", []); net.on("pool_members", () => [{pools:withMe(1, 5, Object.assign({messages:c6.chat.slice().reverse()}, c6.more))}]); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); const say = w => { typeInto("#chatInput", w); $("#composer").requestSubmit(); }, lines = () => all("#chatLog .msg.out .meta").map(e => e.textContent).join("|"), n = () => net.count("messages.insert"), NOT_SENT = "Not sent: this pool was cancelled";
+      net.on("messages.insert", fault("P0001", "You’re sending messages too fast.")); say("Hello?"); R.refusedSaysWhy = await h.until(() => /Message not sent\. You’re sending messages too fast/.test(text("#toasts"))) && lines() === "Not sent. Tap to try again"; $("#toasts").textContent = "";
+      // cancelled a moment ago: the page doesn't know yet, the server refuses
+      net.on("messages.insert", fault("42501", "new row violates row-level security policy")); c6.more = {cancelled:true}; say("Cab’s here"); R.saysWhyNot = await h.until(() => lines() === NOT_SENT + "|" + NOT_SENT); R.nothingToTap = !$("#chatLog [data-resend]") && !text("#toasts");
+      const was = n(); await T.liveRefresh(); await h.wait(60); R.staysQuiet = n() === was && lines() === NOT_SENT + "|" + NOT_SENT;
+      net.on("pool_members", []); await T.liveRefresh(); await h.wait(60); R.goneWithThePool = !T.CHAT.out.length && !sessionStorage.getItem("ts-unsent");
+    }
+  };
+  /* A message without a connection goes out by itself, once. */
+  let c2;
+  L.messageGoesLater = {
+    before(net){ signedIn(net); c2 = talk(net); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); const say = w => { typeInto("#chatInput", w); $("#composer").requestSubmit(); }, later = () => all("#chatLog .msg.later").length, count = w => c2.chat.filter(m => m.body === w).length;
+      net.on("messages.insert", LOST); say("Cab’s here"); R.waits = await h.until(() => later() === 1) && JSON.parse(sessionStorage.getItem("ts-unsent")).out[0].text === "Cab’s here";
+      net.on("messages.insert", c2.got); await T.liveRefresh(); R.goesByItself = await h.until(() => !T.CHAT.out.length) && count("Cab’s here") === 1 && !later() && !sessionStorage.getItem("ts-unsent");
+      net.on("messages.insert", q => { c2.got(q); LOST(); }); say("Gate 2"); await h.until(() => later() === 1); const n = net.count("messages.insert"); net.on("messages.insert", c2.got); await T.liveRefresh(); await h.until(() => !T.CHAT.out.length);
+      R.neverTwice = count("Gate 2") === 1 && net.count("messages.insert") === n;
+      net.on("messages.insert", LOST); say("An hour ago"); await h.until(() => later() === 1); T.CHAT.out[0].at = new Date(Date.now() - 3700000); const m = net.count("messages.insert"); await T.liveRefresh(); await h.wait(60); R.notWhenOld = net.count("messages.insert") === m && all("#chatLog [data-resend]").length === 1;
+    }
+  };
+  /* The phone closed the page before the message was out: it's still there, for this student only. */
+  let c3; const unsent = uid => sessionStorage.setItem("ts-unsent", JSON.stringify({uid:uid, out:[{pool:id(1), text:"Running late", at:Date.now() - 60000, after:1, ref:"cccccccc-0000-4000-8000-000000000003"}], drafts:{[id(1)]:"half a sen"}}));
+  L.messageAfterReload = {
+    before(net){ signedIn(net); c3 = talk(net); net.on("messages.insert", c3.got); unsent(ME.id); },
+    async run(T, R, h, net){ R.goesOut = await h.until(() => c3.chat.filter(m => m.body === "Running late").length === 1); await openChat(T, h, 1); R.draftBack = $("#chatInput").value === "half a sen"; await T.liveRefresh(); await h.wait(60); R.once = net.count("messages.insert") === 1; }
+  };
+  /* Opened again without a signal: the page says that the message isn't lost. */
+  L.messageKept = {
+    before(net){ signedIn(net); net.dead = true; unsent(ME.id); },
+    async run(T, R, h, net){ R.saysSo = await h.until(() => /Your message to the pool is kept and goes out by itself/.test(note()), 9000); }
+  };
+  L.messageOfAnother = {
+    before(net){ signedIn(net); c3 = talk(net); net.on("messages.insert", c3.got); unsent(AMAN); },
+    async run(T, R, h, net){ await openChat(T, h, 1); await T.liveRefresh(); await h.wait(100); R.notTaken = !net.count("messages.insert") && !T.CHAT.out.length && !$("#chatInput").value; }
+  };
+  /* The last seat goes while the box to join is open: it says so and shows who else goes that way. */
+  L.lastSeatGone = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), theirs(3, 10)], []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 2 && !booting()); T.joinPool(T.findPool(id(2))); net.on("pools", [theirs(2, 9, {members_count:4}), theirs(3, 10)]);
+      net.on("pool_members.insert", () => { throw new Error("This pool is full."); }); $("#confirmJoin").click(); R.saysSo = await h.until(() => /just filled up/.test(text("#dlgTitle"))) && !$("#confirmJoin"); R.offersTheOther = !!$('#dlg [data-act="join"][data-id="' + id(3) + '"]:not([disabled])');
+    }
+  };
+  /* The first try to post did arrive, and the form was changed since: the student says which pool counts. */
+  L.postedAlready = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", {version:19, refs:true}); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting()); const day = new Date(Date.now() + 2 * 86400000), post = () => $("#startForm").requestSubmit(), n = () => net.count("pools.insert");
+      const board = more => { ["pools", "pool_members"].forEach(net.off); net.on("pools", [theirs(2, 9)].concat(more)); net.on("pool_members", more.map(p => ({pools:p}))); };
+      const lostTry = async k => { let there = null; T.go("start"); await h.until(() => T.state.view === "start" && !!$("#sDate").value); T.startForm.from = {name:"Bidholi campus", addr:"UPES Bidholi", lat:30.42, lng:77.97}; T.startForm.to = {name:"ISBT Dehradun", addr:"ISBT", lat:30.29, lng:78}; T.renderView();
+        net.on("pools.insert", q => { there = withMe(k, 0, Object.assign({}, sent(q), {host_id:ME.id, host:{name:"Riya S."}, members_count:1, riders:[{user_id:ME.id, joined_at:iso(0), who:{name:"Riya S."}}]})); LOST(); });
+        const was = n(); post(); await h.until(() => n() > was && /Can’t reach the server/.test($("#startErr").textContent) && !$('#startForm [type="submit"]').disabled); board([there]);
+        typeInto("#sDate", day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0")); typeInto("#sTime", "10:30"); post(); return h.until(() => /already on the board/.test(text("#dlgTitle"))); };
+      R.asks = await lostTry(3) && n() === 1; $("#keepIt").click(); R.keeps = await h.until(() => T.state.view === "board" && T.state.boardPool === id(3)) && n() === 1 && !net.count("pools.update"); await h.until(() => $("#dlg").open); T.closeDialog();
+      R.asksAgain = await lostTry(5); net.on("pools.update", null); net.on("pools.insert", {id:id(4)}); const m = n(); $("#swapIt").click(); R.replaces = await h.until(() => net.count("pools.update") === 1) && n() === m + 1; R.newOneFirst = net.asked.filter(q => /^pools\.(insert|update)$/.test(q.what)).pop().what === "pools.update"; const all3 = asks(net, "pools.insert").map(q => sent(q).ref); R.newNumberEach = new Set(all3).size === all3.length && all3.every(x => /^[\da-f-]{36}$/.test(x));
+    }
+  };
+  /* The phone closed the page while a pool was being posted. When it's open again: did the pool arrive, the app says so and the form is
+     empty; if not, the next tap posts it with the number of the first try; and a form that was changed meanwhile asks which one counts. */
+  const FIRST_TRY = "eeeeeeee-0000-4000-8000-000000000005", minute = ms => { const d = new Date(Date.now() + ms); d.setSeconds(0, 0); return d; }, two = n => String(n).padStart(2, "0");
+  const wasPosting = (at, uid) => {
+    sessionStorage.setItem("ts-start", JSON.stringify({from:{name:"Bidholi campus", addr:"UPES", lat:30.42, lng:77.97}, to:{name:"ISBT Dehradun", addr:"ISBT", lat:30.29, lng:78}, cab:"sedan", stops:[],
+      words:[at.getFullYear() + "-" + two(at.getMonth() + 1) + "-" + two(at.getDate()), two(at.getHours()) + ":" + two(at.getMinutes()), "600", "one", "At the gate", ""], women:false}));
+    sessionStorage.setItem("ts-post", JSON.stringify({uid:uid || ME.id, ref:FIRST_TRY, from:{name:"Bidholi campus", lat:30.42, lng:77.97}, to:{name:"ISBT Dehradun", lat:30.29, lng:78}, time:+goesAt,
+      form:JSON.stringify(["Bidholi campus", "ISBT Dehradun", +goesAt, "sedan", 600, "one", "At the gate", false, [], ""]), before:[id(1)], share:false, drop:null, at:Date.now() - 40000}));
+  }, kept = k => sessionStorage.getItem(k) !== null, goesAt = minute(6 * 3600000);
+  L.postClosedArrived = {
+    before(net){ signedIn(net); const mine = [withMe(1, 30, {host_id:ME.id}), withMe(3, 6, {host_id:ME.id, departs_at:goesAt.toISOString()})]; student(net, mine, mine); net.on("db_features", {version:19, refs:true}); wasPosting(goesAt); },
+    async run(T, R, h, net){
+      R.saysSo = await h.until(() => /Your pool to ISBT Dehradun is on the board/.test(text("#toasts"))); R.formIsDone = !T.startForm.from && !kept("ts-start") && !kept("ts-post");
+      all("#toasts button").find(b => b.textContent === "Open").click(); R.opensIt = await h.until(() => T.state.view === "board" && T.state.boardPool === id(3)) && !net.count("pools.insert");
+    }
+  };
+  L.postClosedLost = {
+    before(net){ signedIn(net); const mine = [withMe(1, 30, {host_id:ME.id})]; student(net, mine, mine); net.on("db_features", {version:19, refs:true}); wasPosting(goesAt); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.LIVE.features); R.saysNothing = !/on the board/.test(text("#toasts")); T.go("start"); R.formIsBack = await h.until(() => $("#sNote").value === "At the gate") && kept("ts-post");
+      const looks = net.count("pools"); $("#startForm").requestSubmit(); await h.until(() => net.count("pools.insert") === 1); R.looksFirst = net.count("pools") > looks; R.sameNumber = sent(asks(net, "pools.insert")[0]).ref === FIRST_TRY;
+      R.keptMeanwhile = JSON.parse(sessionStorage.getItem("ts-post")).ref === FIRST_TRY; const mine = [withMe(1, 30, {host_id:ME.id}), withMe(3, 6, {host_id:ME.id, departs_at:goesAt.toISOString()})]; student(net, mine, mine); net.on("pools.insert", {id:id(3)});
+      R.posted = await h.until(() => T.state.view === "board" && T.state.boardPool === id(3)) && net.count("pools.insert") === 1 && !kept("ts-post") && !kept("ts-start");
+    }
+  };
+  L.postClosedChanged = {
+    before(net){ signedIn(net); const mine = [withMe(1, 30, {host_id:ME.id}), withMe(3, 6, {host_id:ME.id, departs_at:goesAt.toISOString()})]; student(net, mine, mine); net.on("db_features", {version:19, refs:true}); wasPosting(minute(9 * 3600000)); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.LIVE.features); R.formStays = !/on the board/.test(text("#toasts")) && !!T.startForm.from; T.go("start"); await h.until(() => $("#sNote").value === "At the gate"); $("#startForm").requestSubmit();
+      R.asksWhich = await h.until(() => /already on the board/.test(text("#dlgTitle"))) && !net.count("pools.insert"); T.closeDialog();
+    }
+  };
+  L.postClosedByOther = {   // someone else's try, left in this tab: nothing of it counts for me
+    before(net){ signedIn(net); const mine = [withMe(3, 6, {host_id:ME.id, departs_at:goesAt.toISOString()})]; student(net, mine, mine); wasPosting(goesAt, "99999999-0000-4000-8000-000000000009"); },
+    async run(T, R, h, net){ await h.until(() => !booting() && !!$("#homeSide .next-ride")); await h.wait(60); R.notMine = !kept("ts-post") && !/on the board/.test(text("#toasts")); }
+  };
+  /* The form on Start, filled in for so many hours from now. */
+  const fill = async (T, h, hours) => { T.go("start"); await h.until(() => T.state.view === "start"); T.startForm.from = {name:"Bidholi campus", addr:"UPES", lat:30.42, lng:77.97}; T.startForm.to = {name:"ISBT Dehradun", addr:"ISBT", lat:30.29, lng:78}; T.renderView();
+    const d = minute(hours * 3600000); typeInto("#sDate", d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate())); typeInto("#sTime", two(d.getHours()) + ":" + two(d.getMinutes())); };
+  const post = () => $("#startForm").requestSubmit(), startSays = w => () => w.test($("#startErr").textContent) && !$("#startErr").hidden && !$('#startForm [type="submit"]').disabled, NO_REPLY = /Can’t reach the server/;
+  const mineLike = (k, q, riders) => withMe(k, 0, Object.assign({}, sent(q), {host_id:ME.id, host:{name:"Riya S."}, members_count:1 + riders, riders:[{user_id:ME.id, joined_at:iso(0), who:{name:"Riya S."}}].concat(riders ? [{user_id:AMAN, joined_at:iso(0), who:{name:"Aman K."}}] : [])}));
+  const myBoard = (net, list) => net.on("pool_members", list.map(p => ({pools:p})));
+  /* The try did arrive, and the page stayed open: the next refresh says so, and the form is empty. Not when it was changed since. */
+  L.postArrivesLater = {
+    before(net){ signedIn(net); student(net, [], []); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.me); await fill(T, h, 9); let there; net.on("pools.insert", q => { there = mineLike(3, q, 0); LOST(); }); post(); await h.until(startSays(NO_REPLY)); await T.liveRefresh(); R.formStays = !!T.startForm.from && !text("#toasts");
+      typeInto("#sNote", "Near gate 2"); myBoard(net, [there]); await T.liveRefresh(); await h.wait(50); R.notWhenChanged = !!T.startForm.from && !text("#toasts"); typeInto("#sNote", "");
+      await T.liveRefresh(); R.saysSo = await h.until(() => /Your pool to ISBT Dehradun is on the board/.test(text("#toasts"))); R.formIsDone = !T.startForm.from && $("#startErr").hidden && !kept("ts-post") && net.count("pools.insert") === 1;
+      await T.liveRefresh(); await h.wait(50); R.saysItOnce = all("#toasts .toast").length === 1;
+    }
+  };
+  /* While a try has no answer, she posts another pool on her laptop. That one isn't the try: nothing is offered to be replaced (N5). */
+  L.postedElsewhere = {
+    before(net){ signedIn(net); student(net, [], []); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.me); await fill(T, h, 9); net.on("pools.insert", LOST); post(); await h.until(startSays(NO_REPLY));
+      const other = withMe(4, 50, {host_id:ME.id, to_name:"Jolly Grant Airport", to_lat:30.19, to_lng:78.18}); myBoard(net, [other]); net.on("pools.insert", q => { myBoard(net, [other, mineLike(3, q, 0)]); return {id:id(3)}; }); post();
+      R.justPostsIt = await h.until(() => T.state.view === "board" && T.state.boardPool === id(3)) && net.count("pools.insert") === 2; R.otherOneStays = !net.count("pools.update") && T.myPools().length === 2;
+    }
+  };
+  /* The first try did arrive. Then she switched on "Women only": that must never be dropped in silence. The new pool goes up before the
+     old one goes; and when somebody has joined the old one, keeping it is the first choice. */
+  L.replaceInOrder = {
+    before(net){ signedIn(net); student(net, [], [], "woman"); net.on("pools.update", null); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.me); await fill(T, h, 9); let old; const asks2 = () => h.until(() => $("#dlg").open && /already on the board/.test(text("#dlgTitle"))), first = id => $("#dlgBody .dlg-foot .btn-primary").id === id;
+      net.on("pools.insert", q => { old = mineLike(3, q, 1); LOST(); }); post(); await h.until(startSays(NO_REPLY)); myBoard(net, [old]); $("#sWomen").click(); post();
+      R.asksAboutWomenOnly = await asks2() && net.count("pools.insert") === 1; R.withRiders = first("keepIt") && /One student has already joined it/.test(text("#dlgBody")); R.noJoinOnMyOwn = !all("#dlgBody button").some(b => b.textContent === "Join");
+      net.on("pools.insert", q => { myBoard(net, [old, mineLike(4, q, 0)]); return {id:id(4)}; }); $("#swapIt").click(); R.replaced = await h.until(() => T.state.view === "board" && T.state.boardPool === id(4));
+      R.newOneFirst = net.asked.filter(q => /^pools\.(insert|update)$/.test(q.what)).map(q => q.what.slice(6)).join() === "insert,insert,update"; R.womenOnly = sent(asks(net, "pools.insert")[1]).women_only === true; R.theOldOne = asks(net, "pools.update")[0].detail.some(o => o[0] === "eq" && o[1][1] === id(3));
+    }
+  };
+  /* The new one is refused: the old one is still there, and she reads that. */
+  L.replaceRefused = {
+    before(net){ signedIn(net); student(net, [], []); },
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.me); await fill(T, h, 9); let old; net.on("pools.insert", q => { old = mineLike(3, q, 0); LOST(); }); post(); await h.until(startSays(NO_REPLY)); myBoard(net, [old]); typeInto("#sNote", "Near gate 2"); post();
+      await h.until(() => $("#dlg").open && !!$("#swapIt")); R.replaceIsFirst = $("#swapIt").matches(".btn-primary"); net.on("pools.insert", fault("P0001", "You can start up to 10 pools a day.")); $("#swapIt").click();
+      R.saysSo = await h.until(startSays(/up to 10 pools a day\. Your old pool is still on the board/)); R.oldOneStays = !net.count("pools.update") && T.myPools().length === 1;
+    }
+  };
+  /* The browser itself sent it twice (it may, when the line breaks): the database takes it once, and the app sees that it's there. */
+  let c4;
+  L.takenOnce = {
+    before(net){ signedIn(net); c4 = talk(net); net.on("db_features", {version:19, refs:true}); },
+    async run(T, R, h, net){
+      await openChat(T, h, 1); await h.until(() => !!T.LIVE.features); const say = w => { typeInto("#chatInput", w); $("#composer").requestSubmit(); }, refs = () => asks(net, "messages.insert").map(q => sent(q).ref), twice = fault("23505", "duplicate key value violates unique constraint");
+      net.on("messages.insert", q => { c4.got(q); twice(); }); say("Hello"); R.countsAsSent = await h.until(() => !T.CHAT.out.length) && c4.chat.filter(m => m.body === "Hello").length === 1 && !/not sent/i.test(text("#toasts"));
+      net.on("messages.insert", LOST); say("Hi"); await h.until(() => all("#chatLog .msg.later").length === 1); net.on("messages.insert", c4.got); await T.liveRefresh(); await h.until(() => !T.CHAT.out.length); R.sameNumberAgain = refs().length === 3 && refs()[1] === refs()[2] && refs()[0] !== refs()[1] && /^[\da-f-]{36}$/.test(refs()[0]);
+      T.LIVE.features = {version:18}; say("Older database"); await h.until(() => refs().length === 4); R.olderDatabase = !("ref" in sent(asks(net, "messages.insert")[3])); T.LIVE.features = {version:19, refs:true};
+      T.go("start"); await h.until(() => T.state.view === "start" && !!$("#sDate").value); T.startForm.from = {name:"Bidholi campus", addr:"", lat:30.42, lng:77.97}; T.startForm.to = {name:"ISBT Dehradun", addr:"", lat:30.29, lng:78}; T.renderView();
+      const mine = []; net.on("pools.insert", q => { mine.push(withMe(3, 0, Object.assign({}, sent(q), {host_id:ME.id, host:{name:"Riya S."}}))); twice(); }); net.on("pools", q => single(q) ? {id:id(3)} : mine); net.on("pool_members", () => mine.map(p => ({pools:p}))); $("#startForm").requestSubmit();
+      R.poolToo = await h.until(() => T.state.view === "board" && T.state.boardPool === id(3)) && net.count("pools.insert") === 1;
+    }
+  };
+  /* A list that didn't load isn't shown as empty. */
+  L.listsDidntLoad = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", {version:19, thanks:true, blocks:true}); ["blocks", "notifications", "my_thanks"].forEach(w => net.on(w, LOST)); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !booting()); $("#bellBtn").click(); await h.wait(30); R.bell = /didn’t load/.test(text("#bellMenu")) && !/No notifications|all caught up/i.test(text("#bellMenu")); $("#bellBtn").click();
+      T.go("profile"); R.blocked = await h.until(() => /blocked didn’t load/.test(text('[data-view="profile"]'))); R.thanks = await h.until(() => /Your thanks didn’t load/.test(text('[data-view="profile"]')));
+      student(net, [theirs(2, 9)], []); $('[data-view="profile"] [data-act="retry"]').click(); R.goesOnceItLoads = await h.until(() => !/blocked didn’t load/.test(text('[data-view="profile"]')));
+    }
+  };
+  /* A new notice shows on the page with the way there, but not over a box and not about what's on the screen. */
+  L.noticeToasts = {
+    before(net){ signedIn(net); const mine = [withMe(1, 5), withMe(2, 8)]; student(net, mine, mine); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride")); const all4 = [], comes = async (n, body, pool, kind) => { all4.unshift({id:n, kind:kind || "joined", body:body, pool_id:pool, read:false, created_at:iso(0)}); net.on("notifications", all4.slice()); await T.liveRefresh(); await h.wait(30); }; net.on("notifications.update", null);
+      await comes(1, "Dev joined your pool.", id(1)); const open = () => all("#news button").find(b => b.textContent === "Open"); R.shows = /Dev joined/.test(text("#news")) && !!open(); open().click(); await h.wait(100); R.leadsThere = T.state.view === "board" && T.state.boardPool === id(1);
+      await comes(2, "Meher joined your pool.", id(1)); R.notAboutThisChat = !/Meher/.test(text("#news")); T.openDialog("A box", "<p>Hello</p>"); await comes(3, "Kabir joined your pool.", id(2)); R.notOverABox = !/Kabir/.test(text("#news") + text("#toasts")); T.closeDialog();
+      net.on("is_admin", true); ["admin_overview", "admin_reports", "admin_pools", "admin_students"].forEach(w => net.on(w, w === "admin_overview" ? {} : [])); await T.liveAdminCheck(); await comes(4, "A student reported a problem. Open the Admin page to read it.", null, "report"); open().click(); R.reportLeadsToAdmin = await h.until(() => T.state.view === "admin");
+    }
+  };
+  /* What others did stands in one line under the top bar, not on the button that helps, and not at all when the page shows it (N3). */
+  L.newsUnderTheBar = {
+    before(net){ signedIn(net); const mine = [withMe(1, 5), withMe(2, 30)]; student(net, mine, mine); net.on("notifications.update", null); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride") && !booting()); const way = "Bidholi campus → ISBT Dehradun (Thu 24 Dec, 06:38 PM)", list = [], news = () => all("#news .toast").map(t => t.firstChild.textContent).join("|");
+      const comes = async (kind, body, pool) => { $("#news").textContent = ""; list.unshift({id:list.length + 1, kind:kind, body:body, pool_id:pool || null, read:false, created_at:iso(0)}); net.on("notifications", list.slice()); await T.liveRefresh(); await h.still(); return news(); };
+      R.oneLine = await comes("joined", "Dev P. joined your pool " + way + ".", id(1)) === "Dev P. joined your pool."; const at = $("#news .toast").getBoundingClientRect(), under = Math.max($(".topbar").getBoundingClientRect().bottom, $("#notes").getBoundingClientRect().bottom); R.underTheBar = at.top >= under && at.top < under + 16 && at.height < 68 && !text("#toasts");
+      R.saysWhere = await comes("removed", "You were removed from the pool " + way + ".") === "You were removed from the pool to ISBT Dehradun."; R.wholeInTheBell = T.state.notifs[0].text.includes("06:38 PM");
+      T.state.boardPool = id(2); T.go("board"); await h.still(); R.leftIsNews = await comes("left", "Dev P. left your pool " + way + ". A seat is open again.", id(2)) === "Dev P. left your pool.";
+      R.planIsNews = await comes("plan", "Dev P. proposed a fare plan for " + way + ". Open the pool to agree.", id(2)) === "Dev P. proposed a fare plan."; $('[data-btab="split"]').click(); await h.still(); R.notOnThePlan = await comes("plan", "Dev P. proposed a fare plan for " + way + ". Open the pool to agree.", id(2)) === "";
+      const mine = [withMe(1, 5, {cancelled:true}), withMe(2, 30)], off = "The host cancelled the pool " + way + "."; net.on("pool_members", mine.map(p => ({pools:p}))); T.go("find"); R.cancelledElsewhere = await comes("cancelled", off) === "The host cancelled the pool to ISBT Dehradun.";
+      T.go("explore"); await h.still(); R.notOverItsCard = await comes("cancelled", off) === "" && !!$("#homeSide .ride.gone"); T.go("rides"); await h.still(); R.norInMyRides = await comes("cancelled", off) === "" && !!$("#ridesList .ride.gone");
+      T.state.boardPool = id(1); T.go("board"); await h.still(); R.norInItsChat = await comes("cancelled", off) === "" && !!$("#sbThanks .ride.gone"); R.allInTheBell = T.state.notifs.length === list.length;
+    }
+  };
+  /* What leaves first stands first: a pool cancelled for tomorrow doesn't push down the ride that leaves in an hour (N7). */
+  const TO_AIRPORT = {cancelled:true, to_name:"Jolly Grant Airport", to_lat:30.19, to_lng:78.18}, inOrder = {
+    before(net){ signedIn(net); const mine = [withMe(1, 1), withMe(2, 26, TO_AIRPORT)]; student(net, mine, mine); },
+    async run(T, R, h, net){
+      await h.until(() => !!$("#homeSide .next-ride") && !booting()); await h.still(); const cards2 = s => all(s + " > *").map(e => e.matches(".gone") ? "off" : "ride").join(), box = s => $(s).getBoundingClientRect();
+      R.rideFirst = cards2("#homeSide") === "ride,off"; R.apart = box("#homeSide .gone").top - box("#homeSide .next-ride").bottom >= 14; T.go("rides"); await h.still(); R.inMyRidesToo = cards2("#ridesList") === "ride,off";
+      const mine = [withMe(1, 30), withMe(2, 1, TO_AIRPORT)]; student(net, mine, mine); await T.liveRefresh(); await h.still(); R.orTheOtherWay = cards2("#ridesList") === "off,ride"; T.go("explore"); await h.still(); R.onHomeToo = cards2("#homeSide") === "off,ride";
+    }
+  };
+  L.cancelledInOrder = inOrder;
+  L.cancelledInOrderLaptop = inOrder;
+  /* Joining with the switch on shares the number, and only then. */
+  L.numberAtJoin = {
+    before(net){ signedIn(net); student(net, [theirs(2, 9), theirs(3, 30)], []); net.on("pool_members.insert", null); net.on("pool_members.update", null); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 2 && !booting()); const join = async (k, on) => { T.joinPool(T.findPool(id(k))); if (on) $("#joinShare").click(); const mine = [withMe(k, 9)]; net.on("pools", mine.concat(theirs(5 - k, 30))); net.on("pool_members", mine.map(p => ({pools:p}))); $("#confirmJoin").click(); await h.until(() => T.state.view === "board" && T.state.boardPool === id(k)); };
+      await join(2, true); const up = asks(net, "pool_members.update"); R.shares = up.length === 1 && up[0].detail.find(o => o[0] === "update")[1][0].share_phone === true && up[0].detail.some(o => o[0] === "eq" && o[1][1] === id(2)); await h.wait(50); T.closeDialog(); T.go("find"); await join(3, false); R.onlyIfAsked = net.count("pool_members.update") === 1;
+    }
+  };
+  /* The phone closed the page while the student was in the chat of their second pool: that chat opens again. */
+  L.sameChatAfterReload = {
+    before(net){ signedIn(net); const mine = [withMe(1, 5), withMe(2, 30)]; student(net, mine, mine); sessionStorage.setItem("ts-chat", JSON.stringify(id(2))); },
+    async run(T, R, h, net){ T.go("board"); R.sameChat = await h.until(() => !!$("#poolSel") && $("#poolSel").value === id(2)); R.kept = sessionStorage.getItem("ts-chat") === JSON.stringify(id(2)); }
+  };
+  /* Visitors see no names, so no made-up initials either. */
+  L.visitorsNoInitials = {
+    before(net){ visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){ await h.until(() => cards() === 1); const a = all("#exploreGrid .avatar"); R.figures = a.length > 0 && a.every(x => !x.textContent.trim()); }
+  };
+  /* Nothing comes through at all: after 20 seconds the page says so, and goes on trying. */
+  L.saysCantReach = {
+    before(net){ const real = window.setTimeout, wait = {8000:100, 20000:600}; window.setTimeout = (f, t, ...a) => real(f, wait[t] && !/abort/.test(String(f)) ? wait[t] : t, ...a); },
+    async run(T, R, h, net){ R.saysSo = await h.until(() => T.LIVE.mode === "down" && !booting(), 3000) && /Can’t connect right now/.test(text("#exploreGrid")) && !!$("#exploreGrid [data-act=retry]"); visitors(net, [row(1, 5)]); R.stillComes = await h.until(() => cards() === 1, 9000); }
+  };
+  /* On 2G and 3G the library may simply be slow: its second address is asked later there, so that it isn't loaded twice. */
+  L.librarySlowLine = {
+    before(net){ onSlowLine(net); net.later = []; const real = window.setTimeout; window.setTimeout = (f, t, ...a) => { if (/useOther|unpkg|LIBRARY/.test(String(f)) || t === 12000 || t === 4000) net.later.push(t); return real(f, t, ...a); }; visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){ await h.until(() => cards() === 1 && net.later.length); R.waitsLonger = net.later.includes(12000) && !net.later.includes(4000); if (!R.waitsLonger) R.saw = net.later.join(); }
+  };
+
+  /* ---------- the start of the check ---------- */
+  const mine = L[new URLSearchParams(location.search).get("s")];
+  localStorage.clear(); sessionStorage.clear();
+  if (mine) mine.before(net);
+})();

@@ -1,6 +1,6 @@
 /* ---------- Theme: follows the phone, light, or dark ---------- */
 /* Two ways to choose, always in step (v42): the top-bar button cycles Phone → Light → Dark, and Profile > Appearance
-   picks one directly. Remembered on this device only. */
+   picks one directly. Remembered on this device only; 005-opening opens the page in it. */
 const THEME_ICONS = {
   light:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   dark:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -22,7 +22,6 @@ function setTheme(mode){
   paintThemeBtn();
 }
 function themeToast(mode){ toast(mode === "auto" ? "Theme follows your phone." : mode === "dark" ? "Dark mode on." : "Light mode on."); }
-try { const saved = localStorage.getItem("ts-theme"); if (saved==="dark" || saved==="light") document.documentElement.setAttribute("data-theme", saved); } catch(err){}
 $("#themeBtn").addEventListener("click", () => { const next = THEME_NEXT[themeMode()]; setTheme(next); themeToast(next); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-theme-set]"); if (!b) return;

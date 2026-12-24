@@ -1,0 +1,29 @@
+/* ---------- Easy to tap (v56) ----------
+   On phones and touch screens everything you tap is at least 40 px high, and the things you tap most a little more. With a
+   mouse each piece keeps its own size. Loaded after the pieces it changes, so all these sizes are in this one place; a new
+   small button or link needs a line here. The check tapTargets finds what was forgotten. */
+@media (max-width:760px),(pointer:coarse){
+  .btn-sm,.pc-actions .btn{height:42px}
+  .pc-actions .btn-primary{padding:0 18px}
+  .icon-btn,.pc-actions .icon-btn,.top-end .icon-btn,.dlg-x,.swap-btn,.route-box .swap-btn,.aris-pop-x{width:42px;height:42px}
+  .women-pill{height:42px;min-width:42px;justify-content:center}
+  .me-chip{height:42px;min-width:42px;justify-content:center;padding:0 5px}
+  .nav a{height:42px}
+  .chip,.qchip,.date-chips button,.date-pick,.seg button,.toast button{height:40px}
+  .code-inp,.fb-row .btn{height:44px}
+  .dp-clear{width:40px;height:40px;margin:0 -4px 0 -6px}
+  .stop-chip{padding:0 0 0 14px;gap:0}
+  .stop-chip button{width:40px;height:40px;background:transparent}
+  .switch input{width:52px;height:30px}
+  .switch input::after{width:24px;height:24px}
+  .switch input:checked::after{transform:translateX(22px)}
+  .consent input{width:22px;height:22px;margin-top:1px}
+  /* words you can tap: more room around them, without moving their neighbours */
+  .link-btn{padding:10px 6px;margin:-10px -6px}
+  #docNote .link-btn{padding:10px 12px;margin:0 -12px 0 0}
+  .back-link{min-height:42px;margin:-10px 0 4px}
+  .board-link{display:inline-flex;align-items:center;min-height:42px;margin-bottom:-10px}
+  .foot-links{gap:0 18px}
+  .foot-links a,.ct-mail{padding:10px 0}
+  .ct-mail{margin-bottom:16px}
+}

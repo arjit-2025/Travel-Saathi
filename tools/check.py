@@ -2,13 +2,14 @@
 """Travel Saathi checks, all offline:
   1. site/app.html and site/index.html match their pieces (nobody edited the built files by hand), and the security headers
      in site/vercel.json let the browser run the pages' own scripts and the outside files they use
-  2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies
+  2. no syntax errors in any JavaScript piece, in the built pages and in the preview copies, and no name used for two
+     functions of the app
   3. no syntax errors in the Supabase functions (TypeScript)
   4. no syntax errors in the database updates (SQL and PL/pgSQL)
 
     tools\\.venv\\Scripts\\python tools\\check.py
 """
-import json, os, pathlib, re, sys
+import json, os, pathlib, re, struct, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -77,7 +78,39 @@ def main():
     bad = [b for html in site_pages for b in refused_by_headers(html, rules)]
     doors = [f.name for f in sorted((ROOT / "src" / "app" / "js").glob("*.js")) for _ in re.findall(r"\bcreateClient\s*\(", build.read(f))]
     say(doors == ["400-live-state.js"], "the app connects to the database in one place, makeClient()%s" % ("" if len(doors) == 1 else ": found in " + ", ".join(doors)))
+    database = re.search(r'SUPABASE_URL = "(https://[^"]+)"', build.read(ROOT / "src" / "app" / "js" / "000-config.js")).group(1)
+    say({database, database.replace("https:", "wss:")} <= set(rules["connect-src"]), "site/vercel.json allows the database that 000-config.js names")
     say(not bad, "site/vercel.json allows every outside file the pages use%s" % ("" if not bad else ": the browser would refuse " + ", ".join(bad)))
+    # an outside file in the page's own tags holds up the whole page until it arrives; added by a script, it doesn't (005-opening)
+    waits = [tag[:90] for html in site_pages for tag in re.findall(r"<(?:link|script)\b[^>]*>", build.INLINE.sub("", html))
+             if re.search(r"(?:href|src)=[\"']https://", tag) and (tag.startswith("<script") or "stylesheet" in tag) and not re.search(r"\b(?:async|defer)\b", tag)]
+    say(not waits, "no outside file holds up the pages%s" % ("" if not waits else ": " + ", ".join(waits)))
+    named = [h["source"] for h in json.loads(build.read(build.RULES))["headers"] if "(" not in h["source"]]
+    pictures = {"/" + f.name for f in (ROOT / "site").iterdir() if f.suffix in (".png", ".webp", ".ico") and f.name != "preview.png"}
+    odd = [s for s in named if not (ROOT / "site" / s.lstrip("/")).is_file()] + sorted(pictures - set(named))
+    say(not odd, "site/vercel.json tells browsers to keep every picture for a week%s" % ("" if not odd else ": look at " + ", ".join(odd)))
+
+    # what installing the app shows: every picture the manifest names is there in the size it says, and within what Chrome takes
+    # for its install box (https://web.dev/articles/web-apps/richer-install-ui); every shortcut opens a page of the app
+    app = json.loads(build.read(ROOT / "site" / "manifest.webmanifest"))
+    shots, shape, odd = app["screenshots"], {}, []
+    for pic in app["icons"] + shots + [i for s in app["shortcuts"] for i in s["icons"]]:
+        f = ROOT / "site" / pic["src"].lstrip("/")
+        size = struct.unpack(">II", f.read_bytes()[16:24]) if f.is_file() and f.suffix == ".png" else (0, 0)
+        fits = pic not in shots or 320 <= min(size) and max(size) <= min(3840, 2.3 * min(size)) and shape.setdefault(pic["form_factor"], size[0] / size[1]) == size[0] / size[1]
+        if pic["sizes"] != "%dx%d" % size or not fits:
+            odd.append(pic["src"])
+    odd += [s["url"] for s in app["shortcuts"] if 'data-view="%s"' % s["url"].partition("/app.html#")[2] not in build.read(ROOT / "src/app/shell.html")]
+    say(not odd, "the app's icons, shortcuts and install pictures are as the manifest says%s" % ("" if not odd else ": look at " + ", ".join(odd)))
+
+    # what search engines are told: every page names its own address, and the list of pages has exactly those
+    own = [re.findall(r'<link rel="canonical" href="([^"]+)"', html) for html in site_pages]
+    listed = re.findall(r"<loc>([^<]+)</loc>", build.read(ROOT / "site" / "sitemap.xml"))
+    say(all(len(o) == 1 for o in own) and sorted(listed) == sorted(o[0] for o in own) and "Sitemap: https://travelsaathi.site/sitemap.xml" in build.read(ROOT / "site" / "robots.txt"),
+        "sitemap.xml lists the pages, and robots.txt names it")
+    lost = build.read(ROOT / "site" / "404.html")
+    gone = [a for a in re.findall(r"(?:href|src)=[\"'](/[^\"'#]*)", lost) if a != "/" and not (ROOT / "site" / a.lstrip("/")).is_file()]
+    say("<script" not in lost and not gone and not refused_by_headers(lost, rules), "404.html has no scripts, and what it points to is there%s" % ("" if not gone else ": not " + ", ".join(gone)))
 
     from py_mini_racer import MiniRacer
     ctx = MiniRacer()
@@ -93,6 +126,13 @@ def main():
     for f in sorted(list((ROOT / "src" / "app" / "js").glob("*.js")) + list((ROOT / "src" / "landing" / "js").glob("*.js"))):
         err = compiles(build.read(f))
         say(err is None, "%s%s" % (f.relative_to(ROOT).as_posix(), "" if err is None else ": " + err))
+    # all pieces of the app share one scope: of two functions with the same name the later one is used everywhere, and nothing says so
+    where = {}
+    for f in sorted((ROOT / "src" / "app" / "js").glob("*.js")):
+        for name in re.findall(r"^(?:async )?function (\w+)", build.read(f), re.M):
+            where.setdefault(name, []).append(f.name)
+    twice = ["%s (%s)" % (name, ", ".join(files)) for name, files in sorted(where.items()) if len(files) > 1]
+    say(not twice, "every function of the app has a name of its own%s" % ("" if not twice else ": twice there are " + "; ".join(twice)))
     pages = [ROOT / "site" / "app.html", ROOT / "site" / "index.html"] + sorted((ROOT / "previews").glob("*.html"))
     for p in pages:
         if not p.exists():

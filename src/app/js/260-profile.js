@@ -1,81 +1,124 @@
-/* ---------- Profile ---------- */
+/* ---------- Profile ----------
+   Drawn in parts (v56): neither a refresh nor a tapped switch rewrites a form someone is typing in. */
+/* The switches in Settings: [id, words, field in me, column in profile_private, what a toast says when it goes on, and off] */
+const SWITCHES = [
+  ["prShare", "Share my number by default", "shareDefault", "share_default", "Saved. New pools start with your number shared.", "Saved. Your number stays hidden until you share it."],
+  ["prJoins", "Email me when someone joins my pool", "joins", "email_joins", "Saved. We’ll email you when someone joins your pool.", "Saved. No join emails."],
+  ["prAlerts", "Email me about matching pools", "alerts", "email_alerts", "Saved. We’ll email you about matching pools.", "Saved. No emails about matching pools."],
+  ["prRemind", "Email me a reminder before my trips", "reminders", "email_reminders", "Saved. We’ll email you before your trips.", "Saved. No trip reminders."]];
+const switchHTML = s => '<label class="toggle-card"><b>'+s[1]+'</b><span class="switch"><input type="checkbox" role="switch" id="'+s[0]+'"></span></label>';
+const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
+  '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
+const SETTINGS = '<div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
+  '<div class="toggle-card pf-help"><b>Help shape Travel Saathi</b><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
+const PHONE_HELP = "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries.";
+
 function renderProfile(){
   const body = $("#profileBody");
-  if (!me){ body.innerHTML = emptyState("Sign in to see your profile","Your verified UPES account, safety contacts and ride history live here.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>'); return; }
-  const mine = myPools();
-  const hosted = mine.filter(p=>p.host==="me").length, joined = mine.filter(p=>p.host!=="me").length;
-  const coriders = new Set(); mine.forEach(p => p.members.forEach(m => { if (m!=="me") coriders.add(m); }));
-  const genderTxt = {woman:"Woman", man:"Man", other:"Prefer not to say"}[me.gender];
-  const left = state.editingProfile ?
-    '<form id="pfForm" novalidate><div class="field"><label class="flabel" for="pfName">Name</label><input class="inp" id="pfName" maxlength="30" value="'+esc(me.name)+'"></div>'+
-      '<div class="field"><label class="flabel" for="pfPhone">Phone number</label><input class="inp" id="pfPhone" inputmode="tel" maxlength="16" placeholder="+91 98765 43210" value="'+esc(me.phone)+'"></div>'+
-      '<div class="row2"><div class="field"><label class="flabel" for="pfCampus">Campus</label><select class="inp" id="pfCampus"><option value="bidholi"'+(me.campus==="bidholi"?" selected":"")+'>Bidholi</option><option value="kandholi"'+(me.campus==="kandholi"?" selected":"")+'>Kandoli</option></select></div>'+
-      '<div class="field"><label class="flabel" for="pfGender">Gender</label><select class="inp" id="pfGender"><option value="woman"'+(me.gender==="woman"?" selected":"")+'>Woman</option><option value="man"'+(me.gender==="man"?" selected":"")+'>Man</option><option value="other"'+(me.gender==="other"?" selected":"")+'>Prefer not to say</option></select></div></div>'+
-      '<div class="dlg-foot"><button class="btn btn-ghost btn-sm" type="button" id="pfCancel">Cancel</button><button class="btn btn-primary btn-sm" type="submit">Save profile</button></div></form>'
-    :
-    '<dl class="kv"><dt>Campus</dt><dd>'+PLACES[me.campus].en+'</dd><dt>Email</dt><dd>'+esc(me.email)+'</dd><dt>Phone</dt><dd>'+(me.phone?esc(me.phone):'<span style="color:var(--ink-2)">Not added</span>')+'</dd><dt>Gender</dt><dd>'+genderTxt+'</dd><dt>Age</dt><dd>18+ confirmed</dd><dt>Emergency contact</dt><dd>'+(me.emergency?esc(me.emergency.name):'<span style="color:var(--ink-2)">Not added</span>')+'</dd></dl>'+
+  if (!me){ paint(body, waitForMe() || emptyState("Sign in to see your profile","Your verified UPES account, emergency contact and ride history live here.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')); return; }
+  paint(body, PROFILE_FRAME);
+  paint($("#pfAdmin"), adminAllowed() ? adminCardHTML() : ""); if (adminAllowed()) admCount();
+  if (!state.editingProfile) paint($("#pfCard"), profileCard());
+  else if (!$("#pfForm")) paint($("#pfCard"), profileForm());   // an open form is left alone
+  paint($("#pfSos"), sosCard());
+  paint($("#pfThanks"), thanksCardHTML());
+  if (state.profileTab !== "history") drawSettings();
+  withHistory("profile", drawMyHistory);
+}
+const pfTop = () => '<div class="pf-top">'+avatar("me","lg")+'<div><h2>'+esc(me.name)+'</h2><span class="verified">'+ic("check",13)+'Verified UPES student</span></div></div>';
+function profileCard(){
+  const row = (name, value) => '<dt>'+name+'</dt><dd>'+value+'</dd>';
+  return pfTop()+'<dl class="kv">'+row("Campus", PLACES[me.campus].en)+row("Email", esc(me.email).replace("@", "@<wbr>"))+row("Phone", me.phone ? esc(me.phone) : '<span class="none">Not added</span>')+
+      row("Gender", {woman:"Woman", man:"Man", other:"Prefer not to say"}[me.gender])+row("Age", "18+ confirmed")+'</dl>'+
     '<button class="btn btn-ghost btn-sm btn-block" type="button" id="pfEdit">'+ic("edit",15)+'Edit profile</button>'+
     '<button class="btn btn-soft btn-sm btn-block pf-signout" type="button" id="pfSignOut">'+ic("logout",15)+'Sign out</button>';
-  body.innerHTML = (adminAllowed() ? adminCardHTML() : '')+
-    '<div class="profile-layout">'+
-      '<div>'+
-        '<div class="panel"><div class="pf-top">'+avatar("me","lg")+'<div><h2>'+esc(me.name)+'</h2><span class="verified">'+ic("check",13)+'Verified UPES student</span></div></div>'+left+'</div>'+
-        '<div class="panel sos-card"><h3>'+ic("phone",17)+'Emergency SOS contact</h3>'+(me.emergency ?
-          '<p style="margin:0 0 10px"><b>'+esc(me.emergency.name)+'</b><br><span style="color:var(--ink-2)">'+esc(me.emergency.phone)+'</span></p><button class="btn btn-ghost btn-sm" type="button" id="sosRemove">Remove</button>' :
-          '<p class="hint" style="margin:0 0 10px">Someone we can show you a one-tap call button for during a ride.</p><div class="field"><label class="flabel" for="sosName">Name</label><input class="inp" id="sosName" maxlength="30" placeholder="e.g. Mom"></div><div class="field"><label class="flabel" for="sosPhone">Phone</label><input class="inp" id="sosPhone" inputmode="tel" maxlength="16"></div><button class="btn btn-primary btn-sm" type="button" id="sosSave">Add contact</button>')+'</div>'+
-      '</div>'+
-      '<div>'+
-        '<div class="stats">'+
-          '<div class="stat c-gold"><span class="si">'+ic("leaf",20)+'</span><b data-kg="'+mine.reduce((t,x)=>t+myCo2(x),0)+'">0 kg</b><small>CO₂ avoided (est.)</small></div>'+
-          '<div class="stat"><b data-count="'+joined+'">0</b><small>Pools joined</small></div>'+
-          '<div class="stat"><b data-count="'+hosted+'">0</b><small>Pools hosted</small></div>'+
-          '<div class="stat"><b data-count="'+coriders.size+'">0</b><small>Co-riders met</small></div></div>'+
-        thanksCardHTML()+
-        '<div id="wrapEntry"></div>'+
-        '<div class="tabs" role="tablist"><button class="chip" role="tab" type="button" data-ptab="prefs" aria-selected="'+(state.profileTab==="prefs")+'">Preferences and safety</button><button class="chip" role="tab" type="button" data-ptab="history" aria-selected="'+(state.profileTab==="history")+'">My campus rides history ('+mine.length+')</button></div>'+
-        '<div class="panel" id="pfTab"></div>'+
-      '</div>'+
-    '</div>';
-  $$("[data-count]", body).forEach(el => countUp(el, +el.dataset.count));
-  $$("[data-kg]", body).forEach(el => countUpKg(el, +el.dataset.kg));
-  renderWrapEntry();
-  const tab = $("#pfTab");
-  if (state.profileTab==="history"){
-    tab.innerHTML = mine.length ? mine.slice().sort((a,b)=>b.time-a.time).map(p => '<div class="history-item"><div><b>'+esc(routeText(p))+'</b><small>'+fmtDay(p.time)+', '+fmt12(p.time)+', '+(p.host==="me"?"hosted":"joined")+'</small></div><button class="btn btn-ghost btn-sm" type="button" data-act="board" data-id="'+p.id+'">Open</button></div>').join("") :
-      emptyState("No rides yet","Pools you join or start will show up here.",'<a class="btn btn-primary btn-sm btn-find" href="#find">Find a pool</a>').replace('class="empty-state"','class="empty-state" style="border:0"');
-  } else {
-    tab.innerHTML =
-      '<div class="toggle-card pf-theme"><div><b>Appearance</b></div><div class="seg" role="group" aria-label="Appearance">'+
-        [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML()+
-      '<div class="toggle-card"><div><b>Share my number by default</b></div><label class="switch"><span class="sr">Share by default</span><input type="checkbox" class="ok" id="prShare"'+(me.shareDefault?" checked":"")+'></label></div>'+
-      '<div id="pushBox">'+pushCardHtml()+'</div>'+
-      '<div class="toggle-card"><div><b>Email me when someone joins my pool</b></div><label class="switch"><span class="sr">Join emails</span><input type="checkbox" class="ok" id="prJoins"'+(me.joins!==false?" checked":"")+'></label></div>'+
-      '<div class="toggle-card"><div><b>Email me about matching pools</b></div><label class="switch"><span class="sr">Email alerts</span><input type="checkbox" class="ok" id="prAlerts"'+(me.alerts!==false?" checked":"")+'></label></div>'+
-      '<div class="toggle-card"><div><b>Email me a reminder before my trips</b></div><label class="switch"><span class="sr">Trip reminders</span><input type="checkbox" class="ok" id="prRemind"'+(me.reminders!==false?" checked":"")+'></label></div>'+
-      (state.blocked.length ? '<h3>'+ic("ban",17)+'Blocked students</h3>'+state.blocked.map(id => '<div class="blocked-row"><span style="display:flex;align-items:center;gap:10px">'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+id+'">Unblock</button></div>').join("") : '')+
-      '<div class="toggle-card pf-help"><div><b>Help shape Travel Saathi</b></div><div class="cta-row">'+
-        '<a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
-    $("#prShare").addEventListener("change", e => { const v = e.target.checked; me.shareDefault = v; if (LIVE.on) liveSavePrefs({share_default:v}, "Saved.", () => { me.shareDefault = !v; }); else toast("Saved."); });
-    $("#prAlerts").addEventListener("change", e => { const v = e.target.checked; me.alerts = v; if (LIVE.on) liveSavePrefs({email_alerts:v}, "Saved.", () => { me.alerts = !v; }); else toast("Saved."); });
-    bindPushCard(tab);
-    const jn = $("#prJoins");
-    if (jn) jn.addEventListener("change", e => { const v = e.target.checked; me.joins = v; if (LIVE.on) liveSavePrefs({email_joins:v}, v ? "Saved. We’ll email you when someone joins your pool." : "Saved. No join emails.", () => { me.joins = !v; }); else toast("Saved."); });
-    const rm = $("#prRemind");
-    if (rm) rm.addEventListener("change", e => { const v = e.target.checked; me.reminders = v; if (LIVE.on) liveSavePrefs({email_reminders:v}, v ? "Saved. We’ll email you before your trips." : "Saved. No trip reminders.", () => { me.reminders = !v; }); else toast("Saved."); });
-    $$("[data-unblock]", tab).forEach(b => b.addEventListener("click", () => { if (LIVE.on){ liveUnblock(b.dataset.unblock); return; } state.blocked = state.blocked.filter(x=>x!==b.dataset.unblock); renderProfile(); toast("Unblocked."); }));
-  }
-  if (state.editingProfile){
-    $("#pfCancel").addEventListener("click", () => { state.editingProfile = false; renderProfile(); });
-    $("#pfForm").addEventListener("submit", e => { e.preventDefault(); const n = $("#pfName").value.trim(); if (!n){ toast("Add your name."); return; }
-      const rawPh = $("#pfPhone").value.trim(), ph = rawPh ? cleanPhone(rawPh) : "";
-      if (rawPh && !ph){ toast("That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries."); return; }
-      const vals = {name:n, phone:ph, campus:$("#pfCampus").value, gender:$("#pfGender").value};
-      if (LIVE.on){ liveSaveProfile(vals); return; }
-      Object.assign(me, vals); if (me.gender!=="woman") state.womenMode = false;
-      state.editingProfile = false; renderTop(); renderProfile(); toast("Profile saved."); });
-  } else { $("#pfEdit").addEventListener("click", () => { state.editingProfile = true; renderProfile(); }); $("#pfSignOut").addEventListener("click", signOut); }
-  const ss = $("#sosSave"); if (ss) ss.addEventListener("click", () => { const n = $("#sosName").value.trim(), ph = $("#sosPhone").value.trim(); if (!n || !ph){ toast("Add a name and a phone number."); return; } const old = me.emergency; me.emergency = {name:n, phone:ph}; renderProfile(); if (LIVE.on) liveSavePrefs({emergency_name:n, emergency_phone:ph}, "Emergency contact added.", () => { me.emergency = old; }); else toast("Emergency contact added."); });
-  const sr = $("#sosRemove"); if (sr) sr.addEventListener("click", () => { const old = me.emergency; me.emergency = null; renderProfile(); if (LIVE.on) liveSavePrefs({emergency_name:null, emergency_phone:null}, "Emergency contact removed.", () => { me.emergency = old; }); });
 }
-document.addEventListener("click", e => { const t = e.target.closest("[data-ptab]"); if (t){ state.profileTab = t.dataset.ptab; renderProfile(); } });
+function profileForm(){
+  const pick = (id, label, now, list) => '<div class="field"><label class="flabel" for="'+id+'">'+label+'</label><select class="inp" id="'+id+'">'+list.map(o => '<option value="'+o[0]+'"'+(o[0] === now ? " selected" : "")+'>'+o[1]+'</option>').join("")+'</select></div>';
+  return pfTop()+'<form id="pfForm" tabindex="-1" aria-label="Edit profile" novalidate><div class="field"><label class="flabel" for="pfName">Name</label><input class="inp" id="pfName" maxlength="30" autocomplete="name" value="'+esc(me.name)+'"></div>'+
+    '<div class="field"><label class="flabel" for="pfPhone">Phone number</label><input class="inp" id="pfPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="+91 98765 43210" value="'+esc(me.phone)+'"></div>'+
+    '<div class="row2">'+pick("pfCampus", "Campus", me.campus, [["bidholi","Bidholi"],["kandholi","Kandoli"]])+pick("pfGender", "Gender", me.gender, [["woman","Woman"],["man","Man"],["other","Prefer not to say"]])+'</div>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost btn-sm" type="button" id="pfCancel">Cancel</button><button class="btn btn-primary btn-sm" type="submit">Save profile</button></div></form>';
+}
+/* The person to call in an emergency: their call button is in the Safety centre of every pool chat (callsHTML, 250). */
+function sosCard(){
+  const c = me.emergency;
+  return '<h2 class="box-h">'+ic("phone",17)+'Emergency contact</h2>'+(c ?
+    '<p class="sos-who"><b>'+esc(c.name)+'</b><span>'+esc(c.phone)+'</span></p><p class="hint">Their call button is under Safety in all your pool chats.</p>'+
+      '<div class="cta-row">'+(dialable(c.phone) ? '<a class="btn btn-ghost btn-sm" href="tel:'+dialable(c.phone)+'">'+ic("phone",15)+'Call</a>' : '')+'<button class="btn btn-ghost btn-sm" type="button" id="sosRemove">Remove</button></div>' :
+    '<p class="hint">Someone you trust, like a parent. Under Safety in all your pool chats you then have a button to call them. Only you see their number.</p>'+
+      '<form id="sosForm" novalidate><div class="field"><label class="flabel" for="sosName">Name</label><input class="inp" id="sosName" maxlength="30" autocomplete="off" placeholder="e.g. Mom"></div><div class="field"><label class="flabel" for="sosPhone">Phone</label><input class="inp" id="sosPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off"></div>'+
+      '<button class="btn btn-primary btn-sm" type="submit">Add contact</button></form>');
+}
+/* A number as a phone dials it; "" when there's nothing to dial. */
+function dialable(v){ const n = String(v || "").replace(/[^+\d]/g, ""); return n.length > 2 ? n : ""; }
+/* An emergency contact's number can also be a landline, with its area code: 0135 277 0137. */
+function anyPhone(v){ const d = String(v || "").replace(/\D/g, ""); return cleanPhone(v) || (/^0\d{10}$/.test(d) ? d : ""); }
 
+/* ---------- the two tabs ---------- */
+function drawSettings(){
+  paint($("#pfTab"), SETTINGS);
+  paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
+    [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
+  SWITCHES.forEach(s => { $("#"+s[0]).checked = !!(me[s[2]] == null ? ME_DEFAULTS[s[2]] : me[s[2]]); });
+  if (featureKnown("cancelEmails")) $("#prRemind").closest("label").querySelector("b").textContent = SWITCHES[3][1]+", and when one is cancelled";   // update 19 with its email function
+  renderPushBits();
+  paint($("#pfBlocked"), state.blocked.length ? '<h2 class="box-h">'+ic("ban",17)+'Blocked students</h2>'+state.blocked.map(id => '<div class="blocked-row"><span>'+avatar(id,"sm")+esc(nm(id))+'</span><button class="btn btn-ghost btn-sm" type="button" data-unblock="'+esc(id)+'">Unblock</button></div>').join("") :
+    LIVE.lost.blocks ? '<p class="hint">The list of students you’ve blocked didn’t load. They stay blocked. <button class="link-btn" type="button" data-act="retry">Try again</button></p>' : "");
+}
+/* Everything that needs the finished rides (withHistory, 230): the numbers, Saathi Wrapped and the history tab. */
+function drawMyHistory(older){
+  const rides = finishedRides(older), past = state.profileTab === "history", s = myWrap(older);
+  paintTabs($("#pfTabs"), "ptab", [["prefs", "Settings"], ["history", withCount("Ride history", older ? rides.length : null)]], past ? "history" : "prefs", "pfTab");
+  paintSums($("#pfStats"), older);
+  paint($("#wrapEntry"), s ? wrapEntryHTML(s) : "");
+  if (past) paint($("#pfTab"), rideRows(rides, older) || emptyState("No rides yet","Pools you join or start show up here once they’ve left.",FIND_LINK));
+}
+
+/* ---------- what's tapped, switched and sent on this page ---------- */
+document.addEventListener("click", e => { const t = e.target.closest("[data-ptab]"); if (t){ state.profileTab = t.dataset.ptab; renderProfile(); } });
+$("#profileBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !me) return;
+  if (b.id === "pfEdit"){ state.editingProfile = true; renderProfile(); $("#pfForm").focus(); }
+  else if (b.id === "pfCancel"){ state.editingProfile = false; renderProfile(); $("#pfEdit").focus(); }
+  else if (b.id === "pfSignOut") signOut();
+  else if (b.id === "sosRemove") removeEmergency();
+  else if ("wrapOpen" in b.dataset) openWrap(myWrap(ridesNow()));
+  else if (b.dataset.unblock){
+    if (LIVE.on){ liveUnblock(b.dataset.unblock, b); return; }
+    state.blocked = state.blocked.filter(x => x !== b.dataset.unblock); renderProfile(); toast("Unblocked.");
+  }
+});
+$("#profileBody").addEventListener("change", e => {
+  const s = SWITCHES.find(x => x[0] === e.target.id); if (!s || !me) return;
+  const who = me, on = e.target.checked, was = who[s[2]], said = on ? s[4] : s[5]; who[s[2]] = on;
+  if (LIVE.on) liveSavePrefs({[s[3]]:on}, said, () => { who[s[2]] = was; }); else toast(said);
+});
+$("#profileBody").addEventListener("submit", e => {
+  e.preventDefault(); if (!me) return;
+  if (e.target.id === "sosForm") addEmergency(e.target); else if (e.target.id === "pfForm") saveProfile();
+});
+function saveProfile(){
+  const n = $("#pfName").value.trim(), typed = $("#pfPhone").value.trim(), ph = typed ? cleanPhone(typed) : "";
+  if (!n){ toast("Add your name."); $("#pfName").focus(); return; }
+  if (typed && !ph){ toast(PHONE_HELP); $("#pfPhone").focus(); return; }
+  const vals = {name:n, phone:ph, campus:$("#pfCampus").value, gender:$("#pfGender").value};
+  if (LIVE.on){ liveSaveProfile(vals); return; }
+  Object.assign(me, vals); if (me.gender !== "woman") state.womenMode = false;
+  state.editingProfile = false; renderTop(); renderProfile(); toast("Profile saved.");
+}
+async function addEmergency(form){
+  const n = $("#sosName").value.trim(), ph = anyPhone($("#sosPhone").value);
+  if (!n){ toast("Add their name."); $("#sosName").focus(); return; }
+  if (!ph){ toast("That number doesn’t look right. Enter a 10-digit mobile number, or a landline with its area code."); $("#sosPhone").focus(); return; }
+  const who = me, said = n+" is your emergency contact. Their call button is under Safety in your pool chats.";
+  if (LIVE.on){   // what's typed stays in the form until it's saved
+    const done = working($('button[type="submit"]', form), "Saving…");
+    if (!(await liveSavePrefs({emergency_name:n, emergency_phone:ph}, said, done))) return;
+  } else toast(said);
+  who.emergency = {name:n, phone:ph}; if (me === who && state.view === "profile") renderProfile();
+}
+function removeEmergency(){
+  const who = me, was = me.emergency; me.emergency = null; renderProfile();
+  if (LIVE.on) liveSavePrefs({emergency_name:null, emergency_phone:null}, "Emergency contact removed.", () => { who.emergency = was; }); else toast("Emergency contact removed.");
+}

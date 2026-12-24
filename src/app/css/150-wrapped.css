@@ -1,6 +1,6 @@
 /* ---------- Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose ---------- */
 .wrap-entry{width:100%;font:inherit;color:#FFFFFF;text-align:left;display:flex;align-items:center;gap:14px;background:var(--cobalt);border:2px solid var(--edge);box-shadow:4px 4px 0 var(--hard);border-radius:var(--r-lg);padding:8px 16px 0 12px;margin:14px 0 18px;cursor:pointer;overflow:hidden;transition:background-color .15s}
-.wrap-entry:hover{background:var(--brand-hover)}
+.wrap-entry:hover{background:var(--cobalt-hover)}
 .wrap-entry img{width:52px;height:auto;align-self:flex-end;flex:none}
 .wrap-entry .t{flex:1;display:grid;gap:2px;padding:10px 0 14px}
 .wrap-entry small{font-size:.78rem;font-weight:550;color:#FFFFFF}

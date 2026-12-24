@@ -1,6 +1,6 @@
 /* thanks after a ride (update 17): your count, whom you've thanked on recent rides, and the hosts' counts for the join box */
 async function liveThanksLoad(hostIds, force){
-  if (!LIVE.on || !LIVE.uid || !featureKnown("thanks")) return;
+  if (!LIVE.on || !LIVE.uid) return;
   if (!force && Date.now() - (state.thanks.at || 0) < 60000) return;   // at most once a minute with the board's refreshes
   state.thanks.at = Date.now();
   try {
@@ -11,13 +11,12 @@ async function liveThanksLoad(hostIds, force){
       state.thanks.sent = {}; (mine.sent || []).forEach(s => { state.thanks.sent[s.pool + ":" + s.to] = true; });
     }
     if (!both[1].error && counts) state.thanks.counts = counts;
-  } catch(e){}
+    state.thanks.lost = !!both[0].error;
+  } catch(e){ state.thanks.lost = true; }
   if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
 }
 async function liveThank(p, id, kinds){
-  try {
-    const r = await LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:kinds});
-    if (r.error) throw r.error;
-    return true;
-  } catch(e){ toast(liveErr(e)); return false; }
+  const r = await LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:kinds});
+  if (r.error) toast(liveErr(r.error));
+  return !r.error;
 }

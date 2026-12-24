@@ -1,8 +1,9 @@
 /* ---------- Top bar ---------- */
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line-2)}
 .topbar-row{display:flex;align-items:center;gap:16px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:650;font-size:1.08rem;letter-spacing:-.02em;line-height:1;flex:none;color:var(--ink)}
-.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center;flex:none}
+/* where the bar is too narrow for all of it (large text, small phones), the name gives way: it falls onto a second line, out of sight */
+.brand{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:0 10px;height:42px;overflow:hidden;text-decoration:none;font-weight:650;font-size:1.08rem;letter-spacing:-.02em;line-height:42px;white-space:nowrap;flex:0 1000 auto;min-width:36px;color:var(--ink)}
+.brand-mark{width:32px;height:32px;margin:5px 0;border-radius:9px;background:var(--brand);display:grid;place-items:center;flex:none}
 .wm-pop{color:inherit}
 .nav{display:flex;gap:2px;margin-left:12px}
 .nav a{display:inline-flex;align-items:center;gap:8px;padding:0 12px;height:36px;border-radius:10px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:.94rem;position:relative;white-space:nowrap;transition:background-color .15s,color .15s}
@@ -16,15 +17,15 @@
 .women-pill[aria-pressed="true"]{background:var(--rose);color:#FFFFFF;border-color:var(--rose)}  /* pink all the time, solid when on (v40) */
 .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;position:relative;color:var(--ink);flex:none;transition:background-color .15s,border-color .15s}
 .icon-btn:hover{background:var(--surface-2);border-color:var(--line-2)}
-.count-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--rose);color:#FFFFFF;font-size:.7rem;font-weight:600;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px var(--bg)}
+.count-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--rose);color:#FFFFFF;font-size:.75rem;font-weight:600;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px var(--bg)}
 .me-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px 3px 3px;cursor:pointer;text-decoration:none;max-width:200px;height:40px;transition:border-color .15s}
 .me-chip:hover{border-color:var(--line-2)}
 .me-chip .txt{display:flex;flex-direction:column;min-width:0}
 .me-chip .nm{font-weight:600;font-size:.88rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.me-chip .vf{font-size:.72rem;color:var(--ink-3);line-height:1.15;white-space:nowrap}
+.me-chip .vf{font-size:.75rem;color:var(--ink-3);line-height:1.15;white-space:nowrap}
 .bell-wrap{position:relative}
-.bell-menu{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-pop);padding:8px;z-index:40;animation:pop .18s ease-out}
-.bell-menu h3{font-size:.95rem;font-weight:600;margin:6px 8px 8px}
+.bell-menu{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-pop);padding:8px;z-index:40;animation:pop .18s ease-out;max-height:min(70dvh,520px);overflow-y:auto;overscroll-behavior:contain}
+.bell-menu h2{font-size:1rem;margin:6px 8px 8px}
 .bell-item{display:flex;gap:10px;padding:10px;border-radius:10px;cursor:pointer;width:100%;text-align:left;background:none;border:0;align-items:flex-start;font-size:.92rem}
 .bell-item:hover{background:var(--surface-2)}
 .bell-item.unread{background:var(--brand-tint)}
@@ -32,15 +33,23 @@
 .bell-empty{padding:16px 10px;color:var(--ink-3);margin:0;font-size:.92rem}
 .demo-note{background:var(--brand-tint);color:var(--brand-ink);font-size:.84rem;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--brand) 18%,transparent)}
 .demo-note p{margin:0;padding:8px 0}
+.demo-note a{color:inherit;font-weight:650}
+#docNote .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .theme-btn .ic{transition:transform .3s ease}
 .theme-btn:hover .ic{transform:rotate(20deg)}
 .net-note{background:var(--yellow-tint);color:var(--yellow-ink);border-bottom-color:color-mix(in srgb,var(--yellow) 25%,transparent)}
-@media (max-width:1360px){.women-pill .lbl,.me-chip .txt{display:none}.women-pill{padding:0 10px}.me-chip{padding:3px;width:40px}}
-@media (max-width:1080px){.nav a .lbl{display:none}.nav a{padding:0 10px}}
-@media (max-width:760px){
-  .nav{display:none}.women-pill .lbl{display:none}.women-pill{padding:0 10px}
-  #signOut{display:none}
+/* a visitor has no notifications (renderTop, and 005-opening before the app is here) */
+.visitor .bell-wrap{display:none}
+/* the menu on narrower screens: first the words without the icons, then icons with the word of the page you're on. The other
+   words are out of sight, but still read out. Below 761px the tab bar takes over. */
+@media (min-width:981px) and (max-width:1140px){.nav a .ic{display:none}}
+@media (max-width:980px){
+  .nav a:not([aria-current="page"]) .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #signOut{display:none}   /* it's in Profile */
 }
-@media (max-width:430px){.topbar-row{gap:10px}.brand{font-size:1rem;gap:8px}.brand-mark{width:30px;height:30px}.top-end{gap:6px}.top-end .icon-btn{width:36px;height:36px}.women-pill{height:36px}}
+@media (max-width:760px){.nav{display:none}}
+.narrow{display:none}
+@media (max-width:430px){.topbar-row{gap:10px}.brand{font-size:1rem;column-gap:8px}.brand-mark{width:30px;height:30px;margin:6px 0}.top-end{gap:6px}.wide{display:none}.narrow{display:inline}}
+@media (max-width:359px){.theme-btn{display:none}}   /* it's in Profile, too */
 /* phones: the notifications menu hangs under the whole top bar (on the bell it ran off the left edge) */
 @media (max-width:480px){.bell-wrap{position:static}.bell-menu{left:12px;right:12px;width:auto;top:calc(100% + 8px)}}

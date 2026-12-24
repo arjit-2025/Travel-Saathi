@@ -1,46 +1,125 @@
-/* start-up */
+/* start-up (v56)
+   The page is already showing, with placeholders where the pools will come. A visitor's board comes from the early questions
+   (005-opening) and waits for nothing else. With a sign-in saved on this device, the library reads it first; then the profile
+   and the student's board are asked for at the same time. When something fails, the app tries again by itself until it works.
+   It never reloads the page for that, so what a student has typed stays. */
+const TRY_AGAIN = [1500, 3000, 6000, 12000, 20000];   // the waits between tries; the last one repeats
+let tryNow = null, afterStart = null;
 async function initLive(){
-  const done = () => document.documentElement.classList.remove("booting");
-  const guard = setTimeout(done, 7000);
-  try {
-    if (!window.supabase || !window.supabase.createClient) throw new Error("library missing");
-    if (pushPrefGet("ts-leaving")){ LIVE.cutShort = true; SESSION.finish(); }   // "Sign out" was tapped last time and the tab closed before it was done
-    SESSION.open();
-    const sb = makeClient();
-    /* Is the server there, and which updates does it have? One call to db_features(), which visitors can always
-       make (since update 14 they can't read the pools table). */
-    const probe = await sb.rpc("db_features");
-    if (probe.error) throw probe.error;
-    LIVE.sb = sb; setMode("live");
-    if (probe.data && typeof probe.data === "object") LIVE.features = probe.data;
-    $$("[data-live-text]").forEach(el => { el.textContent = el.dataset.liveText; });
-    $("#siCode").maxLength = 8;
-    const s = await sb.auth.getSession();
-    const session = s && s.data && s.data.session;
-    if (session){
-      LIVE.uid = session.user.id; LIVE.email = session.user.email || "";
-      // a profile that didn't load isn't "no profile" (see liveAfterAuth): the student is told, and Sign in tries again
-      try { const prof = await liveLoadProfile(); if (prof) me = Object.assign({}, ME_DEFAULTS, prof); } catch(e){ LIVE.profileErr = true; }
-      if (me) liveAdminCheck();
+  if (LIVE_FALLBACK === "demo" && !libraryHere()){ startDone(); return; }   // sample data: nothing to wait for
+  let ready; LIVE.wait = new Promise(yes => { ready = yes; });
+  if (pushPrefGet("ts-leaving")){ LIVE.cutShort = true; SESSION.finish(); }   // "Sign out" was tapped last time and the tab closed before it was done
+  SESSION.open();
+  $("#siCode").maxLength = 8;
+  const slow = setTimeout(() => { if (LIVE.mode === "starting") setMode("slow"); }, 8000);
+  // nothing has come through for 20 seconds: say so, while the tries go on (v57: they can take three times 20 seconds)
+  const none = setTimeout(() => { if (LIVE.blank && LIVE.mode === "slow"){ document.documentElement.classList.remove("booting"); setMode("down"); renderTop(); renderView(); } }, 20000);
+  for (LIVE.tries = 0; ; LIVE.tries++){
+    try { await startLive(); break; }
+    catch(e){
+      if (LIVE_FALLBACK === "demo"){ setMode("demo"); break; }
+      if (LIVE.tries){   // one failure can be a hiccup; from the second one on, the page says so
+        document.documentElement.classList.remove("booting");
+        setMode(LIVE.blank ? "down" : "stale"); renderTop(); renderView();
+      }
+      await pause(TRY_AGAIN[Math.min(LIVE.tries, TRY_AGAIN.length - 1)]);
     }
-    await liveLoad();
-    sb.auth.onAuthStateChange((event, sess) => {
-      setTimeout(() => {
-        if (event === "SIGNED_OUT" && (me || LIVE.uid) && !LIVE.leaving){ forgetStudent(); liveListen(); renderTop(); liveRefresh(); }   // in another tab, or the sign-in ended by itself
-        else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy && !LIVE.leaving){ SESSION.open(); LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
-      }, 0);
-    });
-    liveWatch();
-  } catch(e){
-    if (LIVE_FALLBACK === "error"){ pools.length = 0; setMode("down"); liveRetry(); }
-    else setMode("demo");
   }
-  clearTimeout(guard); done();
-  renderTop(); renderView();
-  sharedReady = true; openSharedPool();
-  phoneCheck();
-  pushInit();
-  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else if (!dialogBusy()) requireSignIn(null); }
+  clearTimeout(slow); clearTimeout(none); LIVE.wait = null; ready();
+  startDone();
+}
+async function startLive(){
+  const early = {features:OPENING.features, board:OPENING.board}; OPENING.features = OPENING.board = null;   // good for one try
+  if (early.features) askFeatures(early.features);
+  // a visitor's board shows as soon as it's here, whether or not the library is
+  const shown = !early.board ? false : inTime(early.board).then(rows => { takeBoard({pools:rows || []}, null); boardHere(); return true; }, () => false);
+  const sb = await connect(), who = await savedStudent();
+  if (who){
+    let lost = null;
+    const got = await inTime(Promise.all([liveLoadProfile(who.id, who.email).catch(e => { lost = e; return null; }), askBoard(who.id)]));
+    // a profile that didn't load isn't "no profile" (see liveAfterAuth): the student is told, and Sign in tries again
+    const board = got[0] ? got[1] : await inTime(askBoard(null));
+    LIVE.uid = who.id; LIVE.email = who.email || ""; LIVE.profileErr = !!lost;
+    if (got[0]){ me = Object.assign({}, ME_DEFAULTS, got[0]); unsentBack(); }
+    takeBoard(board, me ? who.id : null); boardHere();
+    if (me){ liveAdminCheck(); sendLate(); postBack(); }
+  } else if (!(await shown)){
+    const board = await inTime(askBoard(null)); takeBoard(board, null); boardHere();
+  }
+  if (!LIVE.features) askFeatures();
+  sb.auth.onAuthStateChange((event, sess) => {
+    setTimeout(() => {
+      if (event === "SIGNED_OUT" && (me || LIVE.uid) && !LIVE.leaving){ forgetStudent(); liveListen(); renderTop(); liveRefresh(); }   // in another tab, or the sign-in ended by itself
+      else if (event === "SIGNED_IN" && sess && !LIVE.uid && !LIVE.authBusy && !LIVE.leaving){ SESSION.open(); LIVE.uid = sess.user.id; LIVE.email = sess.user.email || ""; liveAfterAuth(); }
+    }, 0);
+  });
+  liveWatch();
+}
+/* The library, and one client for the whole visit. */
+async function connect(){
+  if (!libraryHere()){
+    if (!OPENING.library) OPENING.library = loadLibrary();
+    OPENING.library.catch(() => { OPENING.library = null; });   // the next try loads it again
+    await inTime(OPENING.library);
+  }
+  if (!LIVE.sb) LIVE.sb = makeClient();
+  return LIVE.sb;
+}
+/* Who is signed in on this device: {id, email}, or null. A sign-in that couldn't be renewed because of the connection is
+   still there: that's a failed try, not "signed out". */
+async function savedStudent(){
+  const r = await inTime(LIVE.sb.auth.getSession());
+  if (r.error && savedSignIn()) throw r.error;
+  return (r.data && r.data.session && r.data.session.user) || null;
+}
+/* Which updates the database has, and its limits. Nothing waits for these: until they're here the app uses its own numbers
+   (timing), and the next refresh asks again. */
+let askingFeatures = false;
+async function askFeatures(early){
+  if (askingFeatures) return;
+  askingFeatures = true;
+  try {
+    const f = early ? await early : await LIVE.sb.rpc("db_features").then(r => { if (r.error) throw r.error; return r.data; });
+    if (!f || typeof f !== "object") return;
+    LIVE.features = f;
+    if (state.view === "privacy") renderView();   // the only page that names the limits
+  } catch(e){}
+  finally { askingFeatures = false; }
+}
+/* The first board is here: it takes the place of the placeholders. */
+function boardHere(){
+  if (LIVE.mode === "down" || LIVE.mode === "stale") toast("Back online.");
+  OPENING.saved = LIVE.blank = false; setMode("live"); checkNewlyFull();
+  renderTop(); renderView(); openSharedPool();
+}
+function startDone(){
+  document.documentElement.classList.remove("booting");
+  phoneCheck(); pushInit();
+  if (LIVE.on && LIVE.uid && !me){ if (LIVE.profileErr) toast(PROFILE_LOST); else if (!dialogBusy()){ const c = tabKept("ts-code") || {}; requireSignIn(thenDo(c.then), {then:c.then}); } }
+  else if (LIVE.on) reopenCode();
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") window.__ts = {LIVE:LIVE, refresh:liveRefresh, setMe:p => { me = p ? Object.assign({}, ME_DEFAULTS, p) : null; }, pools:pools, state:state, pushInit:pushInit};
 }
-
+/* The wait between two tries. It ends early when the connection is back, the page is opened again or "Try again" is tapped;
+   a page nobody looks at waits until somebody does. */
+function pause(ms){
+  return new Promise(go => {
+    const next = () => { if (document.hidden) return; clearTimeout(t); tryNow = null; go(); }, t = setTimeout(next, ms);
+    tryNow = next;
+  });
+}
+["online", "visibilitychange"].forEach(ev => (ev === "online" ? window : document).addEventListener(ev, () => { if (tryNow) tryNow(); }));
+/* "Try again" where the pools should be: the placeholders come back while it tries, also when a try is under way already. */
+function retry(){
+  if (LIVE.wait){ setMode("starting"); renderView(); if (tryNow) tryNow(); }
+  else if (LIVE.on){ LIVE.fails = 0; renderView(); liveRefresh(); }
+}
+/* Something that needs the student, tapped while the app is still finding out who that is: done as soon as it knows. Only the
+   last tap counts. */
+function whenStarted(fn){
+  if (!waitingForMe()) return false;
+  if (!afterStart) LIVE.wait.then(() => { const f = afterStart; afterStart = null; f(); });
+  afterStart = fn; toast("One moment, connecting…");
+  return true;
+}
+/* For a visitor who is quicker than the start-up: waits for the connection, a few seconds at most. */
+async function connected(){ if (LIVE.wait) await Promise.race([LIVE.wait, waitFor(12000)]); return !!LIVE.sb; }

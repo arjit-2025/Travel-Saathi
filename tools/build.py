@@ -12,7 +12,10 @@
 
 Never edit site/app.html or site/index.html by hand: edit the pieces, then build.
 How it works: each shell.html holds the page with markers like /*@@include js/*.js@@*/; a marker is replaced by the
-matching files glued together in file-name order. The numbers in the file names set that order.
+matching files glued together in file-name order. The numbers in the file names set that order. A piece goes in once, at
+the first marker that asks for it: the app's settings and opening piece are asked for by name in the page's head, and the
+rest of js/ follows at the end of the page. Comments and indents stay in the pieces: the built page goes without them, so
+phones download about an eighth less.
 """
 import argparse, base64, hashlib, pathlib, re, shutil, sys, zipfile
 
@@ -22,7 +25,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 PAGES = [("src/app", "app.html"), ("src/landing", "index.html")]
 MARKER = re.compile(r"/\*@@include (.+?)@@\*/")
 RULES = SITE / "vercel.json"
-INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)   # scripts written into the page itself
+INLINE = re.compile(r"<script(?![^>]*(?:\bsrc=|ld\+json))[^>]*>(.*?)</script>", re.S)   # scripts written into the page itself (ld+json is only data, for Google)
 
 ANALYTICS = ('<!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->\n'
              '<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>\n'
@@ -34,7 +37,9 @@ HEAD_TAGS = (THEME_TAGS +
              '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
              '<meta name="apple-mobile-web-app-capable" content="yes">\n'
              '<meta name="mobile-web-app-capable" content="yes">\n'
-             '<meta name="apple-mobile-web-app-title" content="Travel Saathi">\n')
+             '<meta name="apple-mobile-web-app-title" content="Travel Saathi">\n'
+             '<link rel="canonical" href="https://travelsaathi.site/app.html">\n'
+             '<link rel="icon" href="/favicon.ico" sizes="48x48">\n')
 
 
 SEARCH_APP = ('<meta name="claude:search" content="A working demo of Travel Saathi, a cab-pooling web app for UPES students in Dehradun. '
@@ -49,15 +54,39 @@ def read(p):
     return p.read_bytes().decode("utf-8")
 
 
+def lean(text):
+    """A piece without what only its readers need: comments that have their lines to themselves, indents and empty lines.
+    Everything else stays exactly as written. (Pieces don't use `...` strings, the only ones that could span lines.)"""
+    out, inside = [], False
+    for line in text.split("\n"):
+        s = line.strip()
+        if inside:                                  # a longer comment ends at the end of a line
+            if s.endswith("*/"):
+                inside = False
+            elif "*/" in s:
+                sys.exit("build: put the code after this comment on its own line: " + s[:80])
+            continue
+        if s.startswith("/*"):
+            if "*/" not in s:
+                inside = True
+                continue
+            if s.index("*/") == len(s) - 2:
+                continue
+        if s and not s.startswith("//"):
+            out.append(s)
+    return "\n".join(out) + "\n"
+
+
 def assemble(folder):
     """The page built from folder/shell.html and its pieces."""
-    shell = read(folder / "shell.html")
+    shell, used = read(folder / "shell.html"), set()
 
     def glue(m):
-        files = sorted(folder.glob(m.group(1)))
+        files = [f for f in sorted(folder.glob(m.group(1))) if f not in used]
         if not files:
             sys.exit("build: no files match %s in %s" % (m.group(1), folder))
-        return "".join(read(f) for f in files)
+        used.update(files)
+        return "".join(lean(read(f)) for f in files)
     return MARKER.sub(glue, shell)
 
 
@@ -98,7 +127,7 @@ def landing_preview(html, app_url):
     """The home page as a claude.ai preview: claude.ai supplies the page head; app links open the app preview."""
     if not html.startswith("<!doctype html>"):
         sys.exit("build: index.html should start with <!doctype html>")
-    i = html.find('<link rel="icon"')
+    i = html.find('<link rel="icon" type="image/svg+xml"')
     if i < 0:
         sys.exit("build: the icon link was not found in index.html")
     out = '<title>Travel Saathi Home</title>\n' + SEARCH_LANDING + '<meta name="claude:viewport-fit-sides" content="cover">\n' + html[html.index("\n", i) + 1:]

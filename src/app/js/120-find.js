@@ -5,9 +5,7 @@
    a warning, never a routine "Showing all open pools".
    v48: the date box shows "Pick a date" or the chosen day in our own words (phones show an empty date box as blank),
    with a small × to go back to any day. */
-function chipRow(id, opts, cur, key){
-  $(id).innerHTML = opts.map(o => '<button class="chip" type="button" data-'+key+'="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>').join("");
-}
+const CAB_CHIPS = [["any","All cabs"],["auto","Auto, 3 seats"],["sedan","Sedan, 4 seats"],["suv","SUV, 6 seats"]];
 function dayIso(n){ return isoDate(new Date(Date.now() + n*86400000)); }
 function renderFind(){
   const F = state.find;
@@ -18,7 +16,8 @@ function renderFind(){
   const other = !!F.date && F.date !== dayIso(0) && F.date !== dayIso(1), ymd = F.date.split("-");
   $("#fDateTxt").textContent = other ? fullDay(new Date(+ymd[0], +ymd[1]-1, +ymd[2])) : "Pick a date";
   $("#fDatePick").classList.toggle("on", other); $("#fDateClear").hidden = !other;
-  chipRow("#fCab", [["any","All cabs"],["auto","Auto, 3 seats"],["sedan","Sedan, 4 seats"],["suv","SUV, 6 seats"]], F.cab, "cab");
+  paint($("#fCab"), CAB_CHIPS.map(o => '<button class="chip" type="button" data-cab="'+o[0]+'">'+o[1]+'</button>').join(""));
+  $$("#fCab [data-cab]").forEach(b => b.setAttribute("aria-pressed", String(F.cab === b.dataset.cab)));
   $("#fWomen").setAttribute("aria-pressed", String(F.women));
   const fc = $("#fCode"); if (document.activeElement!==fc) fc.value = F.code; $("#fCodeClear").hidden = !F.code;
   const samePlace = !!F.from && !!F.to && kmBetween(F.from, F.to) < 0.3;
@@ -32,13 +31,18 @@ function renderFind(){
     if (F.code && (!p.code || p.code.indexOf(normCode(F.code))<0)) return false;
     return true;
   });
-  $("#findCount").textContent = "Available pools ("+list.length+")";
+  const waiting = !!notYet(), bare = !waiting && !openPools(true).length && !F.code && F.cab === "any" && !F.women;
+  womenNote($("#findMode")); $(".filter-bar").hidden = bare;   // an empty board needs no filters
+  $("#findCount").textContent = "Available pools" + (waiting ? "" : " ("+list.length+")");
   const sub = samePlace ? "Pick two different places for From and To." : needSignIn ? "Train and flight numbers show after you sign in." : womenSignIn ? "Women-only pools show after you sign in." : "";
-  $("#findSub").textContent = sub; $("#findSub").hidden = !sub;
-  $("#findGrid").innerHTML = list.length ? list.map((p,i)=>poolCard(p,{i:i})).join("") :
-    needSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
-    womenSignIn ? '<div style="grid-column:1/-1">'+emptyState("Sign in to see women-only pools","Only signed-in UPES students can see them.",'<button class="btn btn-primary btn-sm" type="button" data-act="signin">Sign in</button>')+'</div>' :
-    '<div style="grid-column:1/-1">'+emptyState("No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>')+'</div>';
+  $("#findSub").textContent = sub; $("#findSub").hidden = waiting || !sub;
+  const signInBtn = '<button class="btn btn-primary btn-sm" type="button" data-act="signin" data-say="'+(womenSignIn ? SAY_WOMEN.say : "Sign in with your UPES email to search by train or flight number.")+'">Sign in</button>';
+  paintPools($("#findGrid"), list,
+    needSignIn ? emptyState("Sign in to search by train or flight","Only signed-in UPES students can see which train or flight a pool is taking.",signInBtn) :
+    womenSignIn ? emptyState("Sign in to see women-only pools","Only signed-in women students can see them.",signInBtn) :
+    state.womenMode && !F.from && !F.to && !F.date ? noWomenPools() :
+    bare && !F.from && !F.to && !F.date ? emptyState("No pools right now","Nobody has posted a trip yet. Start one in under a minute, or get told when someone does.",'<a class="btn btn-primary btn-sm" href="#start">Start a pool</a><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>') :
+    emptyState("No matching pools for this route yet","Be the student who starts this pool, and others heading the same way will join you. Or get an alert when one is posted.",'<button class="btn btn-primary btn-sm" type="button" data-act="startFromFind">Start this pool now</button><button class="btn btn-ghost btn-sm" type="button" data-act="notify">Get notified</button>'));
 }
 ["input","change"].forEach(ev => $("#fDate").addEventListener(ev, e => { if (state.find.date !== e.target.value){ state.find.date = e.target.value; renderFind(); } }));
 // laptops: a click anywhere on the date box opens the calendar (phones open it on their own; a preview frame may refuse)
@@ -48,6 +52,6 @@ $("#fSwap").addEventListener("click", () => { const F = state.find; const t = F.
 // Today and Tomorrow: tap again to go back to any day
 $$(".date-chips button").forEach(b => b.addEventListener("click", () => { const d = dayIso(+b.dataset.d); state.find.date = state.find.date === d ? "" : d; renderFind(); }));
 $("#fCab").addEventListener("click", e => { const b = e.target.closest("[data-cab]"); if (b){ state.find.cab = b.dataset.cab; renderFind(); } });
-$("#fWomen").addEventListener("click", () => { state.find.women = !state.find.women; renderFind(); });
+$("#fWomen").addEventListener("click", () => { if (me && !canWomen()){ openWomenCheck(); return; } state.find.women = !state.find.women; renderFind(); });
 $("#fCode").addEventListener("input", e => { state.find.code = e.target.value; renderFind(); });
 $("#fCodeClear").addEventListener("click", () => { state.find.code = ""; renderFind(); });

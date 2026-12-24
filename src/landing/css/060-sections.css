@@ -15,7 +15,11 @@
 .sf h3{margin-top:18px;font-size:1.06rem;letter-spacing:-.01em}
 .sf p{margin-top:6px;font-size:.93rem;line-height:1.6;color:var(--ink-2)}
 @media (max-width:900px){.safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.safety-grid{grid-template-columns:minmax(0,1fr);gap:14px}.sf{padding:20px}}
+@media (max-width:560px){.safety-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .sf{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:14px;padding:16px 18px}
+  .sf > svg{grid-row:span 2}
+  .sf h3{margin-top:1px}
+  .sf p{margin-top:3px;line-height:1.5}}
 
 /* Routes */
 .route-grid{margin-top:40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
@@ -34,7 +38,17 @@
 .route-card:hover .rc-go svg{transform:translateX(2px)}
 .rc-go svg{transition:transform .15s}
 @media (max-width:1040px){.route-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.route-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){
+  .route-grid{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:28px}
+  /* in so little room the map lost its start and end: the ring, the line and the square of the pool cards say it */
+  .route-card{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px 16px;padding:16px 18px}
+  .rc-map{display:none}
+  .route-card::before{content:"";grid-row:span 2;margin:5px 0 4px;background:
+    radial-gradient(circle at 7px 7px,var(--surface) 0 3.2px,var(--brand) 3.8px 6.4px,transparent 7px) 0 0/14px 14px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) 1px 100%/12px 12px no-repeat,
+    repeating-linear-gradient(var(--ink-3) 0 4px,transparent 4px 9px) 6px 50%/2px calc(100% - 38px) no-repeat}
+  .rc-why{margin-top:2px}
+}
 
 /* FAQ and contact */
 .faq-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:start}
@@ -64,3 +78,13 @@
 .cta-box p{margin-top:12px;font-size:1.06rem;color:var(--navy)}
 .cta-btns{display:flex;gap:12px;flex-wrap:wrap}
 @media (max-width:560px){.cta-btns{width:100%}.cta-btns .btn{flex:1}}
+
+/* On phones, what is far below the first screen is measured and drawn only when someone scrolls near it (v40). Otherwise the
+   font's arrival makes the browser measure the whole page again, and a slow phone stands still for about half a second. The
+   numbers are the heights on usual phones, so the page is as long as before. (--hard shadows need the 8px below the cards.) */
+@media (max-width:480px){
+  #safety,#routes,#faq,.site-foot{content-visibility:auto;contain-intrinsic-size:auto 1220px}
+  #routes{padding-bottom:8px;margin-bottom:-8px;contain-intrinsic-size:auto 950px}
+  #faq{contain-intrinsic-size:auto 1160px}
+  .site-foot{contain-intrinsic-size:auto 840px}
+}

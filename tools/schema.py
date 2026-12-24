@@ -20,7 +20,7 @@ Don't edit them by hand: after adding an update, run the tool again.
 - **The site talks to Supabase with the public (publishable) key.** Every table in `public` has row security, so a visitor
   or student can only read or change what the rules below allow. Anything sensitive goes through "security definer"
   functions that check who is asking. The `private` schema can't be reached from the site at all.
-- **Who sees what** (update 18). A student sees every pool they're in, and the pools still to come unless someone in it
+- **Who sees what** (updates 18 and 19). Women-only pools show only to women. A student sees every pool they're in, and the pools still to come unless someone in it
   blocked them or was blocked by them (`pool_on_my_board`); and the names of hosts on that board, co-riders and people
   they blocked (`can_see_name`). Visitors only get `visitor_pools()`. A new table or function that shows a student's
   pool, name or number must keep to the same rules (`is_student`, `is_suspended`, `blocked_either_way`).
