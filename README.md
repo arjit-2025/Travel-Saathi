@@ -13,6 +13,7 @@ Live at **https://travelsaathi.site**
 - On the day of the ride, Home and the chat show who's at the pickup and who's running late, from what people tap there. One tap on "I'm here" tells the others.
 - It works without signal, too: the next ride, its chat and the co-riders' numbers stay on the phone, and what you write goes out later by itself.
 - The mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
+- One link puts it on the Home Screen of every phone, without an app store: [travelsaathi.site/install](https://travelsaathi.site/install).
 - Everyone can download what's kept about them, and delete their account, right in the app.
 - Light and dark mode, and a softer look for women, who can switch to the classic one.
 

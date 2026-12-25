@@ -84,7 +84,7 @@ function published(id){
   const p = findPool(id);
   if (!p){ toast("Pool published. It shows here once your connection is back."); go("rides"); return; }
   state.boardPool = id; state.boardTab = "chat"; offerReturn(p); go("board");
-  setTimeout(() => sharePool(p, {fresh:true}), 450);
+  setTimeout(() => sharePool(p, {fresh:true}), 450); pushMaybeAsk(COULD_RING);
 }
 async function liveJoin(p, ticket, btn, share){
   const done = working(btn, "Joining…");
@@ -106,6 +106,7 @@ async function liveJoin(p, ticket, btn, share){
   const full = !!q && free(q) === 0;
   if (full && arisPopPool !== q.id) setTimeout(() => celebrateFull(q), 250);
   toast(q && askedMe(q) ? "You’re in, but the host has just changed the time: see the chat." : full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
+  pushMaybeAsk(COULD_RING);
 }
 /* The switch in the box to join and on Start (shareSwitch, 250). */
 function liveShareNumber(id, share){

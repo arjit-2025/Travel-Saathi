@@ -8,7 +8,7 @@
 The two pages are rebuilt from src/app/ and src/landing/ on every reload, so your edits show straight away.
 site/ itself isn't changed: run tools/build.py before you commit. Stop with Ctrl+C.
 """
-import argparse, functools, http.server, pathlib, sys
+import argparse, functools, http.server, json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -22,6 +22,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0].split("#")[0]
+        short = {r["source"]: r["destination"] for r in json.loads(build.read(build.RULES))["redirects"]}
+        if path in short:                        # the short addresses, such as /install
+            self.send_response(307)
+            self.send_header("Location", short[path])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path not in PAGES:
             return super().do_GET()          # pictures, icons, sw.js, manifest: straight from site/
         folder, name = PAGES[path]
@@ -65,6 +72,7 @@ def main():
     print("Travel Saathi is running %s:" % ("with the REAL database" if a.live else "with sample data"))
     print("  home page  http://localhost:%d/" % a.port)
     print("  app        http://localhost:%d/app.html" % a.port)
+    print("  install    http://localhost:%d/install" % a.port)
     print("Stop with Ctrl+C.")
     try:
         server.serve_forever()

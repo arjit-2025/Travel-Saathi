@@ -36,15 +36,25 @@ function savedSignIn(){ try { return Object.keys(localStorage).some(k => /^sb-.+
 /* From an hour before a ride until it's over its ticket is what Home is for: on phones it comes first then, so that "I'm here" is in
    sight on the smallest one (v59). A matter of the time only, so that nothing moves when the ride itself arrives. */
 function ticketFirst(leaves){ return Date.now() >= leaves - 3600000; }
+/* Is this the installed app, opened with its own icon? */
+function isStandalone(){ return !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+/* Installing the app (327-install-page). The browser says once when it can ask the student, often before the rest of the page is here: ask keeps
+   that. Its own hint stays as it is, but not on the page that has a button for it. done: the app is on this device. tell: whoever wants to know. */
+const INSTALL = {ask:null, done:false, tell:() => {}};
+window.addEventListener("beforeinstallprompt", e => { if (location.hash === "#install") e.preventDefault(); INSTALL.ask = e; INSTALL.done = false; INSTALL.tell(); });
+window.addEventListener("appinstalled", () => { INSTALL.ask = null; INSTALL.done = true; INSTALL.tell(); });
 /* saved: a sign-in is there, but the app hasn't looked yet whose it is. The rest are promises, or null in the demo. */
 const OPENING = (function(){
   const root = document.documentElement, kept = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  // travelsaathi.site/install hands on what stood behind it, such as the ?fbclid=… that Instagram adds, and that can end up behind the page's name
+  if (/^#install[?&]/.test(location.hash)) try { history.replaceState(null, "", "#install"); } catch(e){}
   // www.travelsaathi.site shows the same site, but a sign-in there doesn't count at the main address. Whoever isn't signed in moves on
   if (/^www\./.test(location.hostname) && !savedSignIn()) location.replace(location.href.replace("//www.", "//"));
   root.classList.add("booting");   // until the start-up is over (490-live-startup); the checks wait for it to go
   if (kept("ts-look") === "blush") root.setAttribute("data-look", "blush");                               // 345-look
   if (/^(light|dark)$/.test(kept("ts-theme") || "")) root.setAttribute("data-theme", kept("ts-theme"));   // 340-theme
   if (!/^(#explore|#(pool|chat)=.*)?$/.test(location.hash)) root.classList.add("elsewhere");   // a link to another page: don't flash Home first
+  if (location.hash === "#install" && !isStandalone()) root.classList.add("bare");   // 327-install-page: only the logo above, no menu
   const live = LIVE_FALLBACK === "error", saved = live && !kept("ts-leaving") && savedSignIn();
   // on a slow line a visitor's page goes first: the pools need neither the font nor the library, which would take half of the line
   const pageFirst = !saved && slowLine();

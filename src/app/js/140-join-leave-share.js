@@ -22,8 +22,9 @@ function boxError(ticket, text){
 }
 function closeDialog(){ const d = $("#dlg"); if (d.open) d.close(); }
 function dialogIs(t){ return t === dlgTicket && $("#dlg").open; }
-/* Anything already on screen: the box, the sign-in box, Saathi Wrapped or ARIS's "Pool full!" (v34). */
-function dialogBusy(){ const si = $("#dlgSignin"), ap = $("#arisPop"); return $("#dlg").open || !!(si && si.open) || !!$("#wrapView") || !!(ap && !ap.hidden); }
+/* Anything already on screen: the box, the sign-in box, Saathi Wrapped or ARIS's "Pool full!" (v34). On the install page (327) nothing else opens by
+   itself, either. */
+function dialogBusy(){ const si = $("#dlgSignin"), ap = $("#arisPop"); return state.view === "install" || $("#dlg").open || !!(si && si.open) || !!$("#wrapView") || !!(ap && !ap.hidden); }
 $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target===d) d.close(); }));
 $$("dialog").forEach(d => d.addEventListener("close", () => { placeToasts(); flushAris(); }));  // a waiting "Pool full!" can show now (v34)
 

@@ -2,7 +2,6 @@
 /* pushState(): "demo" (Profile shows it as if it were on), "unsupported", "ios-install", "blocked", "off" or "on" for this
    device. PUSH.busy is true while turning on or off. */
 const PUSH = {reg:null, sub:null, busy:false};
-function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
@@ -67,22 +66,32 @@ async function pushInit(){
     }
   } catch(e){}
   renderPushBits();
-  if (LIVE.uid && me) pushMaybeAsk();
+  if (LIVE.uid && me) pushMaybeAsk(CAN_RING);
 }
-/* The one-time invitation. "Not now" waits a week. It never opens over another box or while the student is typing: it waits its
-   turn, for up to two minutes (v57). Before, whoever signed in through "Join" had the join box open and was never asked. */
-function pushMaybeAsk(){
-  if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet(pushFlag("off")) === "1") return;
-  if (Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
+/* The invitations. An iPhone rings only from the app on its Home Screen (iOS 16.4 and newer): there the question comes right after joining or
+   starting a pool, when a message can come any moment, and leads to the steps (327, v63). */
+const CAN_RING = {
+  ok:() => pushState() === "off" && Notification.permission === "default" && pushPrefGet(pushFlag("off")) !== "1",
+  open:() => openDialog(ic("bell",22)+" Turn on phone notifications?",
+    '<p style="margin:0 0 8px">Know the moment a co-rider writes, someone joins your pool, or its time changes, even when Travel Saathi is closed.</p>'+
+    '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
+    body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }))
+}, COULD_RING = {
+  ok:() => pushState() === "ios-install" && iphoneRings(),
+  open:() => openDialog(ic("bell",22)+" Should your "+thisApple()+" ring?",
+    '<p style="margin:0 0 8px">When a co-rider writes or the time of your pool changes, your '+thisApple()+' can tell you. For that, Travel Saathi has to be on your Home Screen.</p>'+
+    '<p class="hint" style="margin:0">It takes a few taps. We show you which.</p>'+
+    '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><a class="btn btn-primary" href="#install">Show me how</a></div>', closeOnLeave)
+};
+/* "Not now" waits a week. A question never opens over another box or while the student is typing: it waits its turn, for up to two
+   minutes (v57). Before, whoever signed in through "Join" had the join box open and was never asked. */
+function pushMaybeAsk(which){
+  if (!which.ok() || Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
   const ask = left => setTimeout(() => {
-    if (!me || !LIVE.uid || pushState() !== "off" || Notification.permission !== "default") return;
+    if (!me || !LIVE.uid || !which.ok()) return;
     if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
-    pushPrefSet(pushFlag("ask"), String(Date.now()));
-    openDialog(ic("bell",22)+" Turn on phone notifications?",
-      '<p style="margin:0 0 8px">Know the moment a co-rider writes, someone joins your pool, or its time changes, even when Travel Saathi is closed.</p>'+
-      '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
-      '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
-      body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
+    pushPrefSet(pushFlag("ask"), String(Date.now())); which.open();
   }, 2500);
   ask(48);
 }
@@ -144,11 +153,12 @@ function pushCardHtml(){
   // Only a problem gets a line of explanation (v41): otherwise the title and its buttons say it all.
   const msg = {
     "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
-    "ios-install": "On iPhone: tap the Share button, then “Add to Home Screen”. Open Travel Saathi from your Home Screen and turn this on there.",
+    "ios-install": iphoneRings() ? "They work once Travel Saathi is on your Home Screen. Turn them on there." : "They need iOS 16.4 or newer.",
     "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back."
   }[s] || "";
   let btns = "";
   if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
+  if (s === "ios-install" && iphoneRings()) btns = '<a class="btn btn-ghost btn-sm" href="#install">Show me how</a>';
   if (on) btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button>'+(LIVE.on ? '<button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>' : '');
   return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>'+
     (on && hasFeature("chatPush") ? switchHTML(CHAT_SWITCH) : '');

@@ -125,7 +125,7 @@ Join emails start from when you run update 9, so nobody gets emails about old jo
 Students can get a pop-up on their phone (or laptop) for everything that appears under the bell: someone joined or left their pool, a pool was cancelled, a new fare plan, a pool matching their alert. Since update 20 it also rings for messages in the pool chat, and two hours before a ride. They turn it on in **Profile**, **Preferences and safety**, **Phone notifications**, and hosts are offered it right after posting a pool.
 
 - **Android:** works in Chrome straight away.
-- **iPhone:** works after **Share**, **Add to Home Screen**, then opening Travel Saathi from the Home Screen (iOS 16.4 or newer).
+- **iPhone:** works once Travel Saathi is on the Home Screen and opened from there (iOS 16.4 or newer). [travelsaathi.site/install](https://travelsaathi.site/install) shows the taps.
 - It's free. Notifications are encrypted, so Google, Apple and Mozilla, who deliver them, can't read them.
 
 Set it up (about 5 minutes):

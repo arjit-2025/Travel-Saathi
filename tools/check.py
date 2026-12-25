@@ -103,6 +103,11 @@ def main():
     odd += [s["url"] for s in app["shortcuts"] if 'data-view="%s"' % s["url"].partition("/app.html#")[2] not in build.read(ROOT / "src/app/shell.html")]
     say(not odd, "the app's icons, shortcuts and install pictures are as the manifest says%s" % ("" if not odd else ": look at " + ", ".join(odd)))
 
+    # short addresses, such as travelsaathi.site/install: each leads to a file that is there, and a page of the app that it knows
+    lead = [r["destination"].partition("#") for r in json.loads(build.read(build.RULES))["redirects"]]
+    odd = [path + mark + page for path, mark, page in lead if not (ROOT / "site" / path.lstrip("/")).is_file() or mark and 'data-view="%s"' % page not in build.read(ROOT / "src/app/shell.html")]
+    say(not odd, "the short addresses in site/vercel.json lead to pages that are there%s" % ("" if not odd else ": look at " + ", ".join(odd)))
+
     # what search engines are told: every page names its own address, and the list of pages has exactly those
     own = [re.findall(r'<link rel="canonical" href="([^"]+)"', html) for html in site_pages]
     listed = re.findall(r"<loc>([^<]+)</loc>", build.read(ROOT / "site" / "sitemap.xml"))

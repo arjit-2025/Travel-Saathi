@@ -7,16 +7,16 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | file | lines | inside |
 | --- | ---: | --- |
 | js/000-config.js | 11 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, TURNSTILE_SITE_KEY, MAP_MODE |
-| js/005-opening.js | 60 | slowLine, libraryHere, loadLibrary, askOpen, savedSignIn, ticketFirst; vars: LIBRARY, LIBRARY_MARK, OPENING |
+| js/005-opening.js | 70 | slowLine, libraryHere, loadLibrary, askOpen, savedSignIn, ticketFirst, isStandalone; vars: LIBRARY, LIBRARY_MARK, INSTALL, OPENING |
 | js/008-state.js | 9 | ; vars: LIVE, reduce, MIN |
-| js/010-icons.js | 53 | ic, hydrateIcons; vars: ICONS |
+| js/010-icons.js | 63 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 138 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, isGone, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, GONE, now0, seq, pools, state, startForm |
 | js/030-utils.js | 89 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, hasFeature, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, listed, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
 | js/035-paint.js | 85 | paint, cover, keyboardIn, paintList, oneByOne, paintPools, paintTabs, countUpIn; vars: wasAt |
 | js/040-toasts.js | 42 | placeToasts, placeNews, toast, burst, burstCenter |
 | js/050-notifications.js | 115 | notify, readKey, readMap, markRead, bellItems, bellSeen, noticesRead, noticesOver, onScreen, shortNotice, tellNews, noticeLeads, openNotice, renderBell, closeBell; vars: BELL, SHORT, BELL_ICONS |
 | js/060-topbar-nav.js | 28 | renderTop |
-| js/070-router.js | 47 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
+| js/070-router.js | 50 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
 | js/080-pool-card.js | 48 | whenHTML, routeHTML, poolCard, emptyState |
 | js/085-placeholders.js | 22 | notYet, waitingForMe, ghostLines, ghostCards, ghostRows, ghostPanels, noConnection, waitForBoard, waitForMine, waitForMe |
 | js/087-no-signal.js | 40 | offline, device, lowWindow, boardTime, boardAsOf, bandInSight, arisBack, paintNet; vars: MODE_NOTES |
@@ -26,9 +26,9 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/120-find.js | 57 | dayIso, renderFind; vars: CAB_CHIPS |
 | js/130-start.js | 123 | startTime, startFrom, keepStart, startKept, renderStart, readStart, renderPreview, addStop, clearStartForm, startFail, startReady, publishPool; vars: START_FIELDS, placesOk |
 | js/135-waiting.js | 43 | checkWaiting, studentsWaiting, paintWaiting, holdStill; vars: WAIT, WAIT_DEMO |
-| js/140-join-leave-share.js | 102 | openDialog, working, boxError, closeDialog, dialogIs, dialogBusy, joinPool, joinFacts, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, JUST_FULL, WA_ICON, IG_ICON |
+| js/140-join-leave-share.js | 103 | openDialog, working, boxError, closeDialog, dialogIs, dialogBusy, joinPool, joinFacts, doJoin, leavePool, poolLink, shareText; vars: dlgTicket, JUST_FULL, WA_ICON, IG_ICON |
 | js/150-story-image.js | 206 | loadQr, soon, loadImg, rrect, fitText, storyFonts, tracking, storyBackdrop, storyBrand, storyHeadline, storyCard, storyQr, storyAris, storyFooter, makeStory, saveBlob, sharePool; vars: qrLoading, STORY, STORY_FONT, isPhone |
-| js/160-push.js | 169 | isStandalone, isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, fromWorker, ringsOver, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH |
+| js/160-push.js | 179 | isIOS, pushSupported, pushState, b64uBytes, sameServerKey, pushPrefGet, pushPrefSet, pushFlag, pushFlagsMigrate, pushSubscribeNow, fromWorker, ringsOver, pushInit, pushMaybeAsk, pushKey, pushSave, pushErr, pushTurnOn, pushTurnOff, pushTest, pushCardHtml, bindPushCard, renderPushBits; vars: PUSH, CAN_RING |
 | js/180-wrapped.js | 173 | wrapYear, demoRides, loadMyRides, ridesNow, rideKm, rideCo2, myWrap, wrapStats, wrapEntryHTML, openWrap, closeWrap, wrapGo, renderWrap, wrapShare, makeWrapImage; vars: wrapState, ridesCache |
 | js/190-aris.js | 43 | celebrateFull, closeArisPop, flushAris, checkNewlyFull; vars: arisPopPool, fullSeen, fullSeenUid, arisWaiting |
 | js/200-shared-links.js | 53 | openSharedPool, openPool, closeOnLeave, sameTrip, sharedSignIn; vars: sharedPool |
@@ -50,7 +50,8 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/310-women-check.js | 9 | canWomen, openWomenCheck; vars: SAY_WOMEN |
 | js/320-policies.js | 80 | docHTML, renderDoc, docsCheck, docsSeen; vars: DOC_DATE, PRIVACY_DATE, NEW_IN, OFFICER, inShort, DOC_LINK, DOCS_NOW |
 | js/325-delete-page.js | 28 | renderDeletePage |
-| js/330-contact.js | 14 | - |
+| js/327-install-page.js | 173 | linkCode, onAndroid, insideApp, safariHere, iphoneRings, thisApple, installWay, stepsHTML, iphoneFirst, renderInstall, installEnter, installLeave, lookInstalled, askInstall, installNow, sendLink, appCardHTML, renderAppCard; vars: INSTALL_LINK, SHORT_LINK, IN_THE_DEMO, CHROME_LINK, LINK_CODE, APP_ICON, canAsk, inTop, GET_THE_APP, STEP_FIRST, sign, hit, bar, address, reason, REASONS, MORE, HERE, wayOn, thisComputer, copyCard, friendCard, openChrome, smallBrowser, INSTALL_PAGES, DEMO_PHONES, demoPhones |
+| js/330-contact.js | 14 | copyWords |
 | js/340-theme.js | 30 | themeMode, paintThemeBtn, setTheme, themeToast; vars: THEME_ICONS, THEME_NEXT, THEME_NAME |
 | js/345-look.js | 41 | keepLook, keepLookTold, blushOn, paintLook, tellLook, setLook, lookCardHTML; vars: LOOK_BARS, lookPick, lookTold |
 | js/350-admin.js | 333 | adminAllowed, admWaiting, admCount, admTo, adminCardHTML, admAv, admWhen, admShort, admNth, admDemo, admDemoPart, admGet, admLoad, adminEnter, renderAdmin, admWait, admFill, admAct, admReport; vars: ADM, DB_NEWEST, ADM_PARTS, ADM_DOW |
@@ -62,7 +63,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/430-live-realtime.js | 34 | rtOk, liveListen, liveWatch |
 | js/440-live-contacts.js | 47 | contactRows, savedContacts, liveContacts |
 | js/450-live-alerts.js | 43 | alertText, liveWaiting, liveAlerts; vars: SLOT_NAMES |
-| js/460-live-actions.js | 187 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
+| js/460-live-actions.js | 188 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
 | js/475-live-thanks.js | 23 | liveThanksLoad, liveThank |
 | js/477-live-change-time.js | 16 | liveMove, liveTimeWorks |
@@ -94,6 +95,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/108-ride-day.css | 76 | Ride day (238-ride-day), and Home's ticket (095-next-ride); who's at the pickup: a face each, with a dot and the words below it; the ticket's buttons, two and two; without a connection: what this phone has saved; the same on top of the chat; where the faces leave no room for the words, the words are |
 | css/110-profile.css | 31 | Profile; the settings are rows with a thin line in between, not boxes inside a box (v56); Appearance (v40): follow the phone, light or dark |
 | css/115-your-data.css | 12 | Your data (v62): the card in Settings, what goes in the box, and the page #delete |
+| css/117-install.css | 84 | The install page (v63, 327-install-page); one job: only the logo above, no menu, no tab bar and no footer (<html class="bare">, 005 and 070). In the installed app itself they stay; phones: the panel fills the top of the page from edge to edge, as on Home; what it's good for; the steps: one card with |
 | css/120-dialogs.css | 75 | Dialogs; in a long box the words scroll behind the buttons (v57); joining: all the host wrote, and what's worth a second thought; The bot check (v45): invisible, except Cloudflare's tick box when it isn't sure; CO2 method |
 | css/140-aris.css | 9 | ARIS: "Pool full!" |
 | css/150-wrapped.css | 40 | Saathi Wrapped: a full-screen story, bolder than the rest of the app on purpose |

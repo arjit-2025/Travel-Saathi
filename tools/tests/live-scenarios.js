@@ -1299,7 +1299,7 @@
   L.yourDataLive = {
     before(net){ signedIn(net); student(net, [theirs(2, 9)], []); net.on("db_features", Object.assign({moveEmails:true}, V22)); },
     async run(T, R, h, net){
-      const got = fileKept(); R.cardThere = await toProfile(T, h); R.cardFirst = $("#pfTab").firstElementChild === $("#pfData") && all("#pfData button").map(b => b.textContent).join() === "Download my data,Delete my account";
+      const got = fileKept(); R.cardThere = await toProfile(T, h); R.cardFirst = $("#pfApp").nextElementSibling === $("#pfData") && all("#pfData button").map(b => b.textContent).join() === "Download my data,Delete my account";
       card("#dataGet").click(); await h.wait(30); R.saysWhatItDoes = /^Collecting/.test(text("#dataGet")) && card("#dataGet").disabled && card("#dataDelete").disabled && net.count("my_data") === 1; await T.liveRefresh(); T.redraw(); R.alsoAfterARefresh = /^Collecting/.test(text("#dataGet"));
       net.on("my_data", MY_DATA); R.fileComes = await h.until(() => !!got.blob) && /^travel-saathi-my-data-\d{4}-\d\d-\d\d\.html$/.test(got.name) && /text\/html/.test(got.blob.type); R.buttonsBack = await h.until(() => !card("#dataGet").disabled && text("#dataGet") === "Download my data"); R.says = await h.until(() => /Saved in your downloads/.test(text("#toasts")));
       const html = await got.blob.text(), page = new DOMParser().parseFromString(html, "text/html"), words = page.body.textContent.replace(/\s+/g, " "), missing = ["Riya <S>", "riya.s@stu.upes.ac.in", "Woman", "+91 90000 00000", "Mom, +91 90000 00009", "1 Sept 2026", "12 Dec 2026", "Bidholi campus → ISBT Dehradun", "You started this pool on", "Your number was shared", "SUV, 6 seats, ₹900 in total, 1 bag each, women only, stops: Clock Tower, train or flight 12055",
@@ -1388,6 +1388,87 @@
       await h.until(() => cards() === 1 && !!T.me && !booting()); T.go("profile"); await h.wait(60); R.noCard = !card() && !!$("#pfLooks").textContent; T.go("delete"); await h.wait(60); R.pageByEmail = !$("#delOpen") && !$("#delSignIn") && /We delete your account within 30 days/.test(text("#deleteBody"));
       T.LIVE.features = null; net.on("db_features", V22); await T.liveRefresh(); R.thenTheButton = await h.until(() => !!$("#delOpen")); T.go("profile"); R.thenTheCard = await h.until(() => !!card());
     }
+  };
+
+  /* ---------- the install page (v63): what the browser itself does ---------- */
+  const PHONE_CHROME = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36", PHONE_SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1";
+  const pretend = (o, k, v) => Object.defineProperty(o, k, {value:v, configurable:true}), pace = how => { const real = window.setTimeout; window.setTimeout = (f, t, ...a) => real(f, t in how ? how[t] : t, ...a); };
+  /* This browser under another name. What it can do comes from the check alone: canAskNow() = it says that it can ask, net.choose() = the student's answer. */
+  const asBrowser = (net, ua, hash) => { pretend(navigator, "userAgent", ua); ["install", "getInstalledRelatedApps"].forEach(k => pretend(navigator, k, undefined)); window.onbeforeinstallprompt = null; net.prompted = 0; if (hash) startsAt(hash); };
+  const canAskNow = net => { const e = new Event("beforeinstallprompt", {cancelable:true}); e.prompt = () => { net.prompted++; return Promise.resolve(); }; e.userChoice = new Promise(yes => { net.choose = how => yes({outcome:how}); }); window.dispatchEvent(e); return e; };
+  const way = () => $("#installBody").className.replace("in-page in-", ""), title = () => text("#installTitle"), tap = () => $('#installBody [data-in="install"]'), view = (T, h, v) => h.until(() => T.state.view === v), arrived = () => window.dispatchEvent(new Event("appinstalled"));
+  /* Android: the address as Instagram hands it on, a tap before Chrome is ready, "no", "yes", and the app on the phone. */
+  L.installTap = {
+    before(net){ asBrowser(net, PHONE_CHROME, "#install?fbclid=IwZXh0bgNhZW0"); pace({3500:60000}); visitors(net, [row(1, 5)]);
+      new MutationObserver((list, o) => { if (document.body){ net.bare = document.documentElement.classList.contains("bare"); o.disconnect(); } }).observe(document.documentElement, {childList:true}); },
+    async run(T, R, h, net){
+      R.cleanAddress = location.hash === "#install" && T.state.view === "install"; R.noMenuFromTheStart = net.bare === true; await h.until(() => !booting()); const b = tap(); R.page = way() === "android" && b.textContent === "Install" && /Look around first/.test(text("#inMore")) && !$(".in-demo");
+      b.click(); R.saysWait = b.textContent === "One moment…" && b.disabled; R.noHintOfItsOwn = canAskNow(net).defaultPrevented; R.thenAsks = await h.until(() => net.prompted === 1) && b.disabled; net.choose("dismissed"); await h.until(() => !b.disabled); R.noChangesNothing = way() === "android" && tap() === b && b.textContent === "Install" && !text("#toasts");
+      canAskNow(net); b.click(); await h.until(() => net.prompted === 2); net.choose("accepted"); R.almost = await h.until(() => /^Almost there/.test(title())) && document.activeElement === $("#installTitle") && !tap(); await T.liveRefresh(); R.stays = /^Almost there/.test(title());
+      arrived(); R.onThePhone = /^It’s on your phone/.test(title()) && !!$(".in-qr") && !text("#toasts"); T.go("explore"); await view(T, h, "explore"); R.itsHintElsewhere = !canAskNow(net).defaultPrevented; T.go("install"); await view(T, h, "install"); R.removedAgain = way() === "android";
+    }
+  };
+  /* Nothing to ask with: Chrome gets the way by hand, another browser the way to Chrome. Then the newer question, navigator.install(): no, can't, yes. */
+  L.installByHand = {
+    before(net){ asBrowser(net, PHONE_CHROME, "#install"); pace({3500:40}); visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){
+      const again = async () => { T.go("explore"); await view(T, h, "explore"); T.go("install"); await view(T, h, "install"); return way() === "android"; }; let answer = null; const tapAsks = () => { answer = null; tap().click(); return h.until(() => !!answer); };
+      await h.until(() => !booting()); tap().click(); R.byHand = await h.until(() => way() === "hand") && all(".in-steps li").length === 3 && document.activeElement === $("#installTitle"); await T.liveRefresh(); R.stays = way() === "hand"; R.nextVisitTheButton = await again();
+      pretend(navigator, "userAgent", PHONE_CHROME.replace("Chrome/158", "SamsungBrowser/29.0 Chrome/136")); tap().click(); R.elsewhereToChrome = await h.until(() => way() === "other") && /^intent:/.test($('[data-in="chrome"]').getAttribute("href")); pretend(navigator, "userAgent", PHONE_CHROME); await again();
+      pretend(navigator, "install", () => new Promise((yes, no) => { answer = {yes, no:name => no(Object.assign(new Error(name), {name}))}; })); R.newerWay = await tapAsks(); answer.no("AbortError"); await h.until(() => !tap().disabled); R.no = way() === "android"; await tapAsks(); answer.no("DataError"); R.cant = await h.until(() => way() === "hand");
+      await again(); await tapAsks(); answer.yes({}); R.yes = await h.until(() => /^Almost there/.test(title()));
+    }
+  };
+  /* A laptop: the button for this computer comes once the browser can ask. */
+  L.installHereLaptop = {
+    before(net){ asBrowser(net, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", "#install"); visitors(net, [row(1, 5)]); },
+    async run(T, R, h, net){
+      await h.until(() => !booting()); const seen = () => getComputedStyle(tap()).visibility === "visible"; R.page = way() === "laptop" && !seen(); canAskNow(net); R.canNow = seen(); tap().click(); await h.until(() => net.prompted === 1); net.choose("accepted"); R.hereNow = await h.until(() => /It’s on this computer, too/.test(text("#inHere"))) && way() === "laptop" && !tap();
+    }
+  };
+  /* The card in Profile leads to the page, or asks right there once the browser can. It goes when the app is on the phone. */
+  L.installCard = {
+    before(net){ asBrowser(net, PHONE_CHROME); signedIn(net); student(net, [theirs(2, 9)], []); },
+    async run(T, R, h, net){
+      const app = () => text("#pfApp"), b = () => $("#pfApp button"), ends = async (n, how) => { b().click(); await h.until(() => net.prompted === n); net.choose(how); }; await h.until(() => cards() === 1 && !!T.me && !booting()); T.go("profile"); await h.until(() => !!app());
+      R.card = /^Get the app/.test(app()) && /without the Play Store/.test(app()) && $("#pfTab").firstElementChild === $("#pfApp") && !b(); $("#pfApp a").click(); await view(T, h, "install"); R.wayBack = text("#inMore") === "Not now? Go back"; $("#inMore a").click(); R.back = await view(T, h, "profile");
+      canAskNow(net); R.asksHere = !!b() && !$("#pfApp a"); await ends(1, "dismissed"); await h.until(() => !b().disabled); R.noStays = T.state.view === "profile" && b().textContent === "Install"; canAskNow(net).prompt = () => Promise.reject(new Error("not now")); b().click(); R.elseTheSteps = await view(T, h, "install") && way() === "hand"; T.go("profile"); await view(T, h, "profile");
+      canAskNow(net); await ends(2, "accepted"); R.onItsWay = await h.until(() => /is putting it on your Home Screen/.test(app())) && !b(); arrived(); R.gone = !app() && /Travel Saathi is on your Home Screen/.test(text("#toasts")); await T.liveRefresh(); R.staysGone = !app();
+    }
+  };
+  /* The app is here already, and Chrome knows: nobody is asked to install it again. Looked up only where it matters, and once. */
+  L.installedAlready = {
+    before(net){ asBrowser(net, PHONE_CHROME); net.looked = 0; pretend(navigator, "getInstalledRelatedApps", () => { net.looked++; return Promise.resolve([{platform:"webapp", url:"/manifest.webmanifest"}]); }); signedIn(net); student(net, [theirs(2, 9)], []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 1 && !!T.me && !booting()); R.notAtTheStart = net.looked === 0; T.go("profile"); R.noCard = await h.until(() => net.looked === 1 && !text("#pfApp")); T.go("install"); await view(T, h, "install"); R.page = /^It’s on your phone/.test(title());
+      canAskNow(net); R.theBrowserKnowsBetter = way() === "android"; T.go("profile"); await view(T, h, "profile"); R.lookedOnce = net.looked === 1 && /^Get the app/.test(text("#pfApp"));
+    }
+  };
+  /* An iPhone rings only from its Home Screen. Right after joining or starting a pool, when a message can come any moment, the app says so: once a week at most,
+     never over another box, and not where it can't work. */
+  const onIphone = (net, soon) => { asBrowser(net, PHONE_SAFARI); delete window.PushManager; delete window.Notification; pace({2500:soon}); signedIn(net); askedAgo(null); };
+  const askedAgo = days => { const k = "ts-push-ask-" + ME.id; if (days == null) localStorage.removeItem(k); else localStorage.setItem(k, String(Date.now() - days * 86400000)); }, shouldRing = () => $("#dlg").open && /Should your iPhone ring/.test(text("#dlgTitle"));
+  const ridesOf = (net, list) => { const mine = list.map(n => withMe(n, 4 * n)); student(net, [1, 2, 3, 4].map(n => list.indexOf(n) < 0 ? theirs(n, 4 * n) : withMe(n, 4 * n)), mine); }, joins = async (T, h, net, n) => { net.on("pool_members.insert", () => { ridesOf(net, Array.from({length:n}, (_, i) => i + 1)); return null; }); T.joinPool(T.findPool(id(n))); $("#confirmJoin").click(); return h.until(() => T.state.view === "board" && T.state.boardPool === id(n)); };
+  L.iphoneRings = {
+    before(net){ onIphone(net, 100); ridesOf(net, []); },
+    async run(T, R, h, net){
+      await h.until(() => cards() === 4 && !!T.me && !booting()); await h.wait(300); R.notAtTheStart = !$("#dlg").open; await joins(T, h, net, 1); R.afterJoining = await h.until(shouldRing) && /has to be on your Home Screen/.test(text("#dlgBody")); $('#dlg a[href="#install"]').click(); R.showsHow = await view(T, h, "install") && !$("#dlg").open && way() === "iphone" && all(".in-steps li").length === 4;
+      $("#inMore a").click(); R.backToTheChat = await view(T, h, "board"); await joins(T, h, net, 2); await h.wait(400); R.onceAWeek = !$("#dlg").open; askedAgo(8); pretend(navigator, "userAgent", PHONE_SAFARI.replace("27.0", "15.6").replace("18_7", "15_6")); await joins(T, h, net, 3); await h.wait(400); R.notWhereItCant = !$("#dlg").open; T.go("profile"); await h.until(() => !!text("#pushBox")); R.saysWhy = /They need iOS 16\.4 or newer/.test(text("#pushBox")) && !$("#pushBox a");
+      pretend(navigator, "userAgent", PHONE_SAFARI); T.renderProfile(); R.cardToo = /once Travel Saathi is on your Home Screen/.test(text("#pushBox")) && $("#pushBox a").getAttribute("href") === "#install" && /without the App Store/.test(text("#pfApp")); T.go("explore"); await view(T, h, "explore"); await joins(T, h, net, 4); R.aWeekLater = await h.until(shouldRing);
+    }
+  };
+  L.iphoneRingsHost = {
+    before(net){ onIphone(net, 700); student(net, [], []); },   // later than the box to share, which comes at 450
+    async run(T, R, h, net){
+      await h.until(() => !booting() && !!T.me); await fill(T, h, 9); net.on("pools.insert", q => { const p = mineLike(3, q, 0); net.on("pools", [p]); myBoard(net, [p]); return {id:id(3)}; }); post(); R.sharesFirst = await h.until(() => $("#dlg").open) && /Share it/.test(text("#dlgTitle")); await h.wait(900); R.waitsItsTurn = $("#dlg").open && !shouldRing(); T.closeDialog(); R.thenAsks = await h.until(shouldRing);
+      $("#dlg [data-close].btn").click(); await h.wait(100); R.notNow = !$("#dlg").open && T.state.view === "board";
+    }
+  };
+  /* One job on that page: the box for a missing number, like everything that opens by itself, waits for another one. */
+  L.installQuiet = {
+    before(net){ asBrowser(net, PHONE_CHROME, "#install"); net.due = 0; const real = window.setTimeout; window.setTimeout = (f, t, ...a) => t === 1200 && /askPhone/.test(f) ? real(() => { f(); net.due++; }, 40) : real(f, t, ...a);
+      signedIn(net); student(net, [theirs(2, 9)], []); net.on("profile_private", {email:ME.email, gender:"other", phone:null, share_default:false}); },
+    async run(T, R, h, net){ R.itsTurnCame = await h.until(() => net.due === 1); R.butNotHere = !$("#dlg").open && T.state.view === "install" && !localStorage.getItem("ts-phone-ask-" + ME.id); R.wayBack = text("#inMore") === "Not now? Go back" && $("#inMore a").getAttribute("href") === "#explore"; }
   };
 
   /* ---------- the start of the check ---------- */

@@ -1,8 +1,8 @@
 /* ---------- Router ---------- */
-const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","admin"];
+const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","install","admin"];
 /* The page's name in the browser's tab and history (v56), after the number of unread notices: on a laptop you then see a new
    message while another tab is open. */
-const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", admin:"Admin"};
+const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", install:"Get the app", admin:"Admin"};
 function paintTitle(unread){
   const t = (unread ? "(" + unread + ") " : "") + (TITLES[state.view] ? TITLES[state.view] + " | Travel Saathi" : HOME_TITLE);
   if (document.title !== t) document.title = t;
@@ -29,16 +29,19 @@ function route(){
   show(VIEWS.indexOf(v)>=0 ? v : "explore");
 }
 function show(v){
-  const changed = state.view !== v;
+  const was = state.view, changed = was !== v;
   state.view = v;
+  document.documentElement.classList.toggle("bare", v === "install" && !isStandalone());   // one job there: no menu that leads away (327)
   if (changed && v === "admin") adminEnter();
+  if (changed && v === "install") installEnter(was);
+  if (changed && was === "install") installLeave();
   $$(".view").forEach(s => { const on = s.dataset.view===v; s.hidden = !on; if (on && changed){ s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); } });
   if (changed) $$("#toasts .here").forEach(t => t.remove());
   renderTop(); renderView(); placeToasts();
   if (changed){ window.scrollTo({top:0, behavior:"auto"}); const h = $('[data-view="'+v+'"] .page-title, [data-view="'+v+'"] h1'); if (h) h.focus({preventScroll:true}); }
 }
 function renderView(){
-  ({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, admin:renderAdmin})[state.view]();
+  ({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, install:renderInstall, admin:renderAdmin})[state.view]();
 }
 /* New data, or time has moved on: every page writes only what changed (035-paint). The form to start a pool and the text pages
    show none of it, apart from how many students are waiting for that trip. */

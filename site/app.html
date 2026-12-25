@@ -55,13 +55,19 @@ return fetch(SUPABASE_URL + "/rest/v1/rpc/" + name + "?apikey=" + SUPABASE_KEY, 
 }
 function savedSignIn(){ try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch(e){ return false; } }
 function ticketFirst(leaves){ return Date.now() >= leaves - 3600000; }
+function isStandalone(){ return !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+const INSTALL = {ask:null, done:false, tell:() => {}};
+window.addEventListener("beforeinstallprompt", e => { if (location.hash === "#install") e.preventDefault(); INSTALL.ask = e; INSTALL.done = false; INSTALL.tell(); });
+window.addEventListener("appinstalled", () => { INSTALL.ask = null; INSTALL.done = true; INSTALL.tell(); });
 const OPENING = (function(){
 const root = document.documentElement, kept = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+if (/^#install[?&]/.test(location.hash)) try { history.replaceState(null, "", "#install"); } catch(e){}
 if (/^www\./.test(location.hostname) && !savedSignIn()) location.replace(location.href.replace("//www.", "//"));
 root.classList.add("booting");
 if (kept("ts-look") === "blush") root.setAttribute("data-look", "blush");
 if (/^(light|dark)$/.test(kept("ts-theme") || "")) root.setAttribute("data-theme", kept("ts-theme"));
 if (!/^(#explore|#(pool|chat)=.*)?$/.test(location.hash)) root.classList.add("elsewhere");
+if (location.hash === "#install" && !isStandalone()) root.classList.add("bare");
 const live = LIVE_FALLBACK === "error", saved = live && !kept("ts-leaving") && savedSignIn();
 const pageFirst = !saved && slowLine();
 const inTurn = ask => pageFirst ? new Promise(go => document.addEventListener("DOMContentLoaded", go)).then(ask) : ask();
@@ -868,6 +874,80 @@ label.toggle-card{cursor:pointer}
 #delForm{margin-top:16px}
 .doc ol{padding-left:1.4em}
 .doc .cta-row{margin-top:14px}
+.bare :is(.top-end,.nav,.tabbar,main > footer){display:none!important}
+.in-page{max-width:600px;margin:0 auto}
+.in-top{background:var(--hero);color:var(--on-hero);border:2px solid var(--edge);box-shadow:6px 6px 0 var(--hard);border-radius:var(--r-lg);padding:24px;margin-bottom:26px}
+.in-top > *{--hard:var(--navy)}
+.in-top .page-title{color:var(--on-hero);font-size:2.35rem;margin:0}
+.in-head{display:flex;align-items:center;gap:16px}
+.in-icon{display:block;flex:none;width:60px;height:60px;border-radius:16px;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--navy)}
+.in-top p{margin:12px 0 0;font-size:1.04rem;line-height:1.45;max-width:46ch;text-wrap:pretty}
+.in-top .btn-primary{margin-top:18px;height:56px;font-size:1.14rem}
+.in-top .btn-primary .ic{width:20px;height:20px;stroke-width:2.3}
+@media (max-width:640px){.in-top{margin:calc(-1 * var(--view-top)) calc(-1 * var(--gutter)) 24px;padding:22px var(--gutter) 24px;border-width:0 0 2px;border-radius:0 0 28px 28px;box-shadow:0 6px 0 var(--hard)}}
+.in-list{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.in-list li{display:flex;gap:14px;align-items:flex-start;font-size:.97rem;line-height:1.42;color:var(--ink-2)}
+.in-list li > span:last-child{text-wrap:pretty}
+.in-list b{display:block;color:var(--ink);font-size:1.08rem;font-weight:750;letter-spacing:-.01em}
+.in-ic{flex:none;width:44px;height:44px;border-radius:13px;background:var(--surface);color:var(--navy);border:2px solid var(--edge);display:grid;place-items:center}
+.in-more{margin:24px 0 0;font-size:.97rem;color:var(--ink-3)}
+.in-steps{list-style:none;margin:0;padding:0 16px;background:var(--surface);color:var(--navy);border:2px solid var(--edge);border-radius:20px;box-shadow:5px 5px 0 var(--hard)}
+.in-steps li{display:flex;gap:12px;align-items:flex-start;padding:14px 0}
+.in-steps li + li{border-top:1.5px solid var(--box-line)}
+.in-no{flex:none;width:30px;height:30px;border-radius:10px;background:var(--cobalt);color:var(--on-cobalt);border:2px solid var(--edge);display:grid;place-items:center;font-weight:800;font-size:.98rem}
+.in-do{flex:1;min-width:0}
+.in-do small{display:block;margin-top:3px;font-size:.92rem;line-height:1.4;color:var(--ink-3);text-wrap:balance}
+.in-say{display:flex;gap:10px;align-items:center;min-height:30px;font-size:1.06rem;line-height:1.3;font-weight:550}
+.in-say > span:first-child{flex:1;min-width:0}
+.in-say b{font-weight:800}
+.in-key{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;margin:-5px 3px -3px;vertical-align:middle;border-radius:9px;border:1.5px solid var(--box-line-2);background:var(--surface-2)}
+.in-say > .in-key{margin:0}
+.in-key .ic,.in-hit .ic{stroke-width:2.3}
+.in-pic,.in-copy{display:flex;align-items:center;gap:9px;margin-top:11px}
+.in-bar{flex:1;min-width:0;height:44px;border-radius:999px;background:var(--surface-2);border:1.5px solid var(--box-line-2);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 5px 0 16px;font-size:.93rem;color:var(--ink-3);white-space:nowrap}
+.in-bar.left{justify-content:flex-start;padding:0 16px 0 5px}
+.in-bar.tools{justify-content:space-around;padding:0 12px}
+.in-bar.tools > .ic{opacity:.42}
+.in-hit{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:#FFFFFF;color:var(--navy);box-shadow:0 0 0 2.5px var(--cobalt)}
+.in-sheet{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 9px;border-radius:14px;background:var(--surface-2);border:1.5px solid var(--box-line-2);font-weight:700;font-size:.96rem}
+.in-sheet span:nth-of-type(1){flex:1;min-width:0;line-height:1.25}
+.in-sheet .in-icon{width:36px;height:36px;border-radius:10px;box-shadow:none}
+.in-chip{flex:none;display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:999px;background:#FFFFFF;color:var(--navy);box-shadow:0 0 0 2.5px var(--cobalt);font-size:.93rem}
+.in-tick{flex:none;width:44px;height:26px;border-radius:99px;background:var(--green);position:relative}
+.in-tick::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#FFFFFF}
+.in-note{display:flex;gap:12px;align-items:flex-start;margin:20px 0 0;font-size:.97rem;line-height:1.45;color:var(--ink-2)}
+.in-note b,.in-note .ic{color:var(--ink)}
+.in-note .ic{margin-top:2px}
+.in-card{background:var(--surface);color:var(--navy);border:2px solid var(--edge);border-radius:20px;box-shadow:5px 5px 0 var(--hard);padding:20px}
+.in-steps + .in-card{margin-top:20px}
+.in-card h2{margin:0;font-size:1.36rem;line-height:1.15}
+.in-card p{margin:6px 0 0;font-size:.98rem;line-height:1.45;color:var(--ink-2);text-wrap:pretty}
+.in-copy{flex-wrap:wrap;margin-top:14px}
+.in-copy .in-bar{flex:1 0 194px;padding:0 15px;color:var(--ink);font-weight:650}
+.in-copy .btn{height:44px;flex:0 1 auto}
+.in-one{white-space:nowrap}
+.in-qr{width:216px;margin:18px auto 0;background:#FFFFFF;border:2px solid var(--edge);border-radius:18px;overflow:hidden}
+.in-qr svg{display:block;width:100%;height:auto;fill:#0A1033}
+.in-card .in-addr{text-align:center;color:var(--ink);font-weight:800;font-size:1.12rem;letter-spacing:-.01em;margin-top:12px}
+.in-card .btn-block{margin-top:16px}
+@media (max-width:360px){.in-copy .btn{flex:1 0 100%} .in-say{line-height:1.5}}
+.in-here{margin-top:22px}
+.in-top .in-here p{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font-weight:650}
+.in-later{visibility:hidden}
+@media (min-width:761px){
+.in-laptop{max-width:980px}
+.in-laptop .in-top{display:grid;grid-template:1fr auto 1fr / minmax(0,1fr) 262px;column-gap:48px;padding:38px 44px;margin-bottom:36px}
+.in-laptop .in-head{align-self:end}
+.in-laptop .in-top .page-title{font-size:3.1rem}
+.in-laptop .in-top p{font-size:1.14rem;grid-column:1}
+.in-laptop .in-qr{grid-area:1 / 2 / 4;width:262px;margin:0;box-shadow:4px 4px 0 var(--navy)}
+.in-laptop .in-here{grid-column:1;justify-self:start;align-self:start}
+.in-laptop .in-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+}
+.in-demo{margin-top:36px;padding-top:16px;border-top:1px solid var(--line)}
+.in-demo p{margin:0 0 10px;font-size:.92rem;color:var(--ink-3)}
+#pfTab .pf-app{display:block}
+.pf-app .hint{margin:4px 0 12px}
 dialog{border:1px solid var(--line);border-radius:var(--r-lg);padding:0;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop)}
 dialog[open]{animation:pop .2s ease-out}
 dialog::backdrop{background:rgba(11,13,18,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -1164,7 +1244,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
 .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
 .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx){
+.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
 --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
@@ -1176,7 +1256,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
 .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
 .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx){
+.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
 --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 @media (prefers-reduced-motion: no-preference){
@@ -1236,8 +1316,8 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 --bg:#1F0A17; --ink:#FBE4EC; --ink-2:#F0D3DE; --ink-3:#D3AFBE; --line:rgba(251,228,236,.18); --line-2:rgba(251,228,236,.3);
 --hard:#8E2C5E; --cobalt-ink:#FF9DB8; --brand-ink:#FF9DB8;
 }
-[data-look="blush"] .home-main,[data-look="blush"] .search-panel{background:linear-gradient(160deg,#C2185B,#A3195B 60%,#8A1450)}
-[data-look="blush"] .home-main > *,[data-look="blush"] .search-panel > *{--hard:var(--edge)}
+[data-look="blush"] :is(.home-main,.search-panel,.in-top){background:linear-gradient(160deg,#C2185B,#A3195B 60%,#8A1450)}
+[data-look="blush"] :is(.home-main,.search-panel,.in-top) > *{--hard:var(--edge)}
 [data-look="blush"] .next-ride{background:linear-gradient(160deg,#FFB0BF,#FF7A93)}
 [data-look="blush"] :is(.pcard,.panel,.next-ride,.home-search,.start-promo,.chat-panel,.form-card){border-radius:24px}
 [data-look="blush"] .pcard.women{border-color:var(--edge)}
@@ -1428,6 +1508,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
     <section class="view" data-view="privacy" hidden aria-label="Privacy policy"><div class="doc" id="privacyBody"></div></section>
     <section class="view" data-view="terms" hidden aria-label="Terms of use"><div class="doc" id="termsBody"></div></section>
     <section class="view" data-view="delete" hidden aria-label="Delete your account"><div class="doc" id="deleteBody"></div></section>
+    <section class="view" data-view="install" hidden aria-label="Get the app"><div class="in-page" id="installBody"></div></section>
     <section class="view" data-view="contact" hidden aria-labelledby="contactTitle">
       <a class="back-link" href="#explore" data-ic="back">Home</a>
       <div class="ct">
@@ -1554,6 +1635,15 @@ inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 
 edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
 save:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
 link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.7"/>',
+nosignal:'<path d="M4 4l16 16M5 12.5a10 10 0 0 1 4.2-2.5M8.2 16a5.4 5.4 0 0 1 6.2-1M19 12.5a10 10 0 0 0-5.6-2.8"/><path d="M12 19.3h.01" stroke-width="2.6"/>',
+menu:'<path d="M5 7.2h14M5 12h14M5 16.8h14"/>',
+dots:'<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></g>',
+dotsv:'<g fill="currentColor" stroke="none"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></g>',
+up:'<path d="M12 15V3.8M8.3 7.4 12 3.7l3.7 3.7M8.6 10H6.8A1.8 1.8 0 0 0 5 11.8v6.4A1.8 1.8 0 0 0 6.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8h-1.8"/>',
+plusbox:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.4v7.2M8.4 12h7.2"/>',
+prev:'<path d="M14.5 5.5 8 12l6.5 6.5"/>', next:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+book:'<path d="M12 7c-2-1.3-4.6-1.7-7-1.5v12c2.4-.2 5 .2 7 1.5 2-1.3 4.6-1.7 7-1.5v-12c-2.4-.2-5 .2-7 1.5zM12 7v12"/>',
+tabs:'<rect x="4" y="8.5" width="11.5" height="11.5" rx="2.6"/><path d="M8.5 8.5V6.6A2.6 2.6 0 0 1 11.1 4h6.3A2.6 2.6 0 0 1 20 6.6v6.3a2.6 2.6 0 0 1-2.6 2.6h-1.9"/>',
 leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1A11 11 0 0 1 12 13"/>'
 };
 function ic(name, size){ size = size || 18; return '<svg class="ic" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||"")+'</svg>'; }
@@ -1969,8 +2059,8 @@ if (!canWomen()){ openWomenCheck(); return; }
 state.womenMode = true; renderTop(); renderView(); toast("Showing women-only pools.");
 }, SAY_WOMEN);
 });
-const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","admin"];
-const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", admin:"Admin"};
+const VIEWS = ["explore","find","start","rides","board","profile","privacy","terms","contact","delete","install","admin"];
+const HOME_TITLE = document.title, TITLES = {find:"Find a pool", start:"Start a pool", rides:"My rides", board:"Pool chat", profile:"Profile", privacy:"Privacy policy", terms:"Terms of use", contact:"Contact", delete:"Delete your account", install:"Get the app", admin:"Admin"};
 function paintTitle(unread){
 const t = (unread ? "(" + unread + ") " : "") + (TITLES[state.view] ? TITLES[state.view] + " | Travel Saathi" : HOME_TITLE);
 if (document.title !== t) document.title = t;
@@ -1995,16 +2085,19 @@ show("find"); return;
 show(VIEWS.indexOf(v)>=0 ? v : "explore");
 }
 function show(v){
-const changed = state.view !== v;
+const was = state.view, changed = was !== v;
 state.view = v;
+document.documentElement.classList.toggle("bare", v === "install" && !isStandalone());
 if (changed && v === "admin") adminEnter();
+if (changed && v === "install") installEnter(was);
+if (changed && was === "install") installLeave();
 $$(".view").forEach(s => { const on = s.dataset.view===v; s.hidden = !on; if (on && changed){ s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); } });
 if (changed) $$("#toasts .here").forEach(t => t.remove());
 renderTop(); renderView(); placeToasts();
 if (changed){ window.scrollTo({top:0, behavior:"auto"}); const h = $('[data-view="'+v+'"] .page-title, [data-view="'+v+'"] h1'); if (h) h.focus({preventScroll:true}); }
 }
 function renderView(){
-({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, admin:renderAdmin})[state.view]();
+({explore:renderExplore, find:renderFind, start:renderStart, rides:renderRides, board:renderBoardView, profile:renderProfile, privacy:()=>renderDoc("privacy"), terms:()=>renderDoc("terms"), contact:()=>{}, delete:renderDeletePage, install:renderInstall, admin:renderAdmin})[state.view]();
 }
 function redraw(){ renderTop(); if (state.view === "start") checkWaiting(); else if (["privacy", "terms", "contact"].indexOf(state.view) < 0) renderView(); }
 window.addEventListener("hashchange", route);
@@ -2613,7 +2706,7 @@ if (er){ er.textContent = text; er.hidden = false; } else toast(text);
 }
 function closeDialog(){ const d = $("#dlg"); if (d.open) d.close(); }
 function dialogIs(t){ return t === dlgTicket && $("#dlg").open; }
-function dialogBusy(){ const si = $("#dlgSignin"), ap = $("#arisPop"); return $("#dlg").open || !!(si && si.open) || !!$("#wrapView") || !!(ap && !ap.hidden); }
+function dialogBusy(){ const si = $("#dlgSignin"), ap = $("#arisPop"); return state.view === "install" || $("#dlg").open || !!(si && si.open) || !!$("#wrapView") || !!(ap && !ap.hidden); }
 $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target===d) d.close(); }));
 $$("dialog").forEach(d => d.addEventListener("close", () => { placeToasts(); flushAris(); }));
 function joinPool(p){
@@ -2877,7 +2970,6 @@ $("#dlg").addEventListener("close", () => { if (thumbUrl) setTimeout(() => URL.r
 });
 }
 const PUSH = {reg:null, sub:null, busy:false};
-function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
 function pushSupported(){ return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
 function pushState(){
@@ -2932,20 +3024,28 @@ else if (Notification.permission === "granted" && pushPrefGet(pushFlag("off")) !
 }
 } catch(e){}
 renderPushBits();
-if (LIVE.uid && me) pushMaybeAsk();
+if (LIVE.uid && me) pushMaybeAsk(CAN_RING);
 }
-function pushMaybeAsk(){
-if (pushState() !== "off" || Notification.permission !== "default" || pushPrefGet(pushFlag("off")) === "1") return;
-if (Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
-const ask = left => setTimeout(() => {
-if (!me || !LIVE.uid || pushState() !== "off" || Notification.permission !== "default") return;
-if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
-pushPrefSet(pushFlag("ask"), String(Date.now()));
-openDialog(ic("bell",22)+" Turn on phone notifications?",
+const CAN_RING = {
+ok:() => pushState() === "off" && Notification.permission === "default" && pushPrefGet(pushFlag("off")) !== "1",
+open:() => openDialog(ic("bell",22)+" Turn on phone notifications?",
 '<p style="margin:0 0 8px">Know the moment a co-rider writes, someone joins your pool, or its time changes, even when Travel Saathi is closed.</p>'+
 '<p class="hint" style="margin:0">Your browser will ask you to allow it. You can turn it off any time in Profile.</p>'+
 '<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="pushAskOn">'+ic("bell",16)+'Turn on</button></div>',
-body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }));
+body => $("#pushAskOn", body).addEventListener("click", () => { closeDialog(); pushTurnOn(); }))
+}, COULD_RING = {
+ok:() => pushState() === "ios-install" && iphoneRings(),
+open:() => openDialog(ic("bell",22)+" Should your "+thisApple()+" ring?",
+'<p style="margin:0 0 8px">When a co-rider writes or the time of your pool changes, your '+thisApple()+' can tell you. For that, Travel Saathi has to be on your Home Screen.</p>'+
+'<p class="hint" style="margin:0">It takes a few taps. We show you which.</p>'+
+'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><a class="btn btn-primary" href="#install">Show me how</a></div>', closeOnLeave)
+};
+function pushMaybeAsk(which){
+if (!which.ok() || Date.now() - (+(pushPrefGet(pushFlag("ask")) || 0)) < 7 * 86400000) return;
+const ask = left => setTimeout(() => {
+if (!me || !LIVE.uid || !which.ok()) return;
+if (dialogBusy() || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ if (left) ask(left - 1); return; }
+pushPrefSet(pushFlag("ask"), String(Date.now())); which.open();
 }, 2500);
 ask(48);
 }
@@ -3004,11 +3104,12 @@ function pushCardHtml(){
 const s = pushState(), on = s === "on" || s === "demo";
 const msg = {
 "unsupported": "This browser can’t show notifications. Try Chrome on Android, or Safari on iPhone after adding the site to your Home Screen.",
-"ios-install": "On iPhone: tap the Share button, then “Add to Home Screen”. Open Travel Saathi from your Home Screen and turn this on there.",
+"ios-install": iphoneRings() ? "They work once Travel Saathi is on your Home Screen. Turn them on there." : "They need iOS 16.4 or newer.",
 "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back."
 }[s] || "";
 let btns = "";
 if (s === "off") btns = '<button class="btn btn-primary btn-sm" type="button" id="pushOn"'+(PUSH.busy?" disabled":"")+'>'+ic("bell",15)+(PUSH.busy?"Turning on…":"Turn on")+'</button>';
+if (s === "ios-install" && iphoneRings()) btns = '<a class="btn btn-ghost btn-sm" href="#install">Show me how</a>';
 if (on) btns = '<button class="btn btn-soft btn-sm" type="button" id="pushTest">Send a test</button>'+(LIVE.on ? '<button class="btn btn-ghost btn-sm" type="button" id="pushOff"'+(PUSH.busy?" disabled":"")+'>Turn off</button>' : '');
 return '<div class="toggle-card push-card"><div><b>Phone notifications</b>'+(msg ? '<small>'+msg+'</small>' : '')+(btns ? '<div class="push-btns">'+btns+'</div>' : '')+'</div></div>'+
 (on && hasFeature("chatPush") ? switchHTML(CHAT_SWITCH) : '');
@@ -4010,7 +4111,7 @@ const switchHTML = s => '<label class="toggle-card">'+(s[6] ? '<span><b>'+s[1]+'
 const PROFILE_FRAME = '<div id="pfAdmin"></div><div class="profile-layout"><div><div class="panel" id="pfCard"></div><div class="panel sos-card" id="pfSos"></div></div>'+
 '<div><div id="pfStats"></div><div id="pfThanks"></div><div id="wrapEntry"></div><div class="tabs" role="tablist" aria-label="Profile" id="pfTabs"></div><div class="panel" role="tabpanel" id="pfTab"></div></div></div>';
 const switchName = s => s[1]+(s[0] === "prRemind" && hasFeature("moveEmails") ? " or moved" : "");
-const SETTINGS = '<div id="pfData"></div><div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
+const SETTINGS = '<div id="pfApp"></div><div id="pfData"></div><div id="pfLooks"></div>'+switchHTML(SWITCHES[0])+'<div id="pushBox"></div>'+SWITCHES.slice(1).map(switchHTML).join("")+'<div id="pfBlocked"></div>'+
 '<div class="toggle-card pf-help"><b>Help shape Travel Saathi</b><div class="cta-row"><a class="btn btn-ghost btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">Suggestions form</a><a class="btn btn-ghost btn-sm" href="#contact">Contact us</a></div></div>';
 const PHONE_HELP = "That number doesn’t look right. Enter your 10-digit mobile number, or a full number starting with + for other countries.";
 function renderProfile(){
@@ -4052,7 +4153,7 @@ return '<h2 class="box-h">'+ic("phone",17)+'Emergency contact</h2>'+(c ?
 function dialable(v){ const n = String(v || "").replace(/[^+\d]/g, ""); return n.length > 2 ? n : ""; }
 function anyPhone(v){ const d = String(v || "").replace(/\D/g, ""); return cleanPhone(v) || (/^0\d{10}$/.test(d) ? d : ""); }
 function drawSettings(){
-paint($("#pfTab"), SETTINGS);
+paint($("#pfTab"), SETTINGS); renderAppCard();
 paint($("#pfData"), dataCard());
 paint($("#pfLooks"), '<div class="toggle-card pf-theme"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">'+
 [["auto","Phone"],["light","Light"],["dark","Dark"]].map(o => '<button type="button" data-theme-set="'+o[0]+'" aria-pressed="'+(themeMode()===o[0])+'">'+o[1]+'</button>').join("")+'</div></div>'+lookCardHTML());
@@ -4466,18 +4567,148 @@ $("#deleteBody").addEventListener("click", e => {
 if (e.target.closest("#delOpen")){ if (me) openDelete(); }
 else if (e.target.closest("#delSignIn")) requireSignIn(() => { if (me && state.view === "delete") openDelete(); }, {say:"Sign in with your UPES email to delete your account."});
 });
+const INSTALL_LINK = "https://travelsaathi.site/install", SHORT_LINK = "travelsaathi.site/install", IN_THE_DEMO = "This is the demo. On travelsaathi.site this puts the app on your phone.";
+const CHROME_LINK = "intent://"+SHORT_LINK+"#Intent;scheme=https;package=com.android.chrome;end";
+const LINK_CODE = "1fd43f7f105968411747e45d1751195d17438e5d104c46411fd5557f001eca0016e2dc4b00a636f11dfa6cb6048de6e10ed80e2c0d0682470add5ea71d80b0921de327ba0a93a9ae176b248400a51ce4085ebffc0012df1f1fda975a105b111b174469f617527f9917595a251049f19a1fd2178a";
+function linkCode(){
+let d = "";
+LINK_CODE.match(/.{8}/g).forEach((row, y) => parseInt(row, 16).toString(2).padStart(29, "0").replace(/1+/g, (run, x) => { d += "M"+x+" "+y+"h"+run.length+"v1h-"+run.length+"z"; }));
+return '<div class="in-qr"><svg viewBox="-4 -4 37 37" role="img" aria-label="QR code that opens '+SHORT_LINK+'" shape-rendering="crispEdges"><path d="'+d+'"/></svg></div>';
+}
+const APP_ICON = '<svg class="in-icon" viewBox="0 0 64 64" aria-hidden="true"><path fill="#FF8133" d="M0 0h64v64H0z"/><path d="M15.3 32h33.4M33.6 16.9 48.7 32 33.6 47.1" fill="none" stroke="#0A1033" stroke-width="5.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function onAndroid(){ const ua = navigator.userAgent; return /Android/.test(ua) || /Linux/.test(ua) && TOUCH.matches; }
+function insideApp(){
+const ua = navigator.userAgent, m = /Instagram|Snapchat|LinkedIn|Telegram|WhatsApp|Pinterest/.exec(ua);
+return m ? m[0] : /Twitter/.test(ua) ? "X" : /\bFBA[NV]\b|FB_IAB/.test(ua) ? "Facebook" : /\bGSA\//.test(ua) ? "The Google app" : /; wv\)/.test(ua) || isIOS() && !/Safari\//.test(ua) ? "Another app" : "";
+}
+function safariHere(){ const ua = navigator.userAgent, m = /Version\/(\d+(?:\.\d+)?)/.exec(ua); return m && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|YaBrowser|Brave/.test(ua) ? +m[1] : 0; }
+function iphoneRings(){ const v = safariHere(), m = /OS (\d+)_(\d+)/.exec(navigator.userAgent); return v ? v >= 16.4 : !m || +m[1] > 16 || +m[1] === 16 && +m[2] >= 4; }
+function thisApple(){ return /iPhone|iPod/.test(navigator.userAgent) || INSTALL.as ? "iPhone" : "iPad"; }
+const canAsk = () => !!(INSTALL.ask || navigator.install || "onbeforeinstallprompt" in window);
+function installWay(){
+if (INSTALL.as) return INSTALL.as;
+if (isStandalone()) return "app";
+if (insideApp()) return isIOS() ? "insideIphone" : "inside";
+if (isIOS()) return "iphone";
+if (!onAndroid()) return "laptop";
+if (INSTALL.done || INSTALL.adding) return "done";
+return canAsk() && !INSTALL.hand ? "android" : INSTALL.hand && /like Gecko\) Chrome\/[\d.]+ (Mobile )?Safari\/[\d.]+$/.test(navigator.userAgent) ? "hand" : "other";
+}
+const inTop = (title, text, more) => '<div class="in-top"><div class="in-head">'+APP_ICON+'<h1 class="page-title" id="installTitle" tabindex="-1">'+title+'</h1></div><p>'+text+'</p>'+(more || "")+'</div>';
+const GET_THE_APP = 'Get the <span class="hl">app</span>', STEP_FIRST = 'One step <span class="hl">first</span>';
+const sign = (icon, name) => '<span class="in-key" role="img" aria-label="'+name+'">'+ic(icon,18)+'</span>', hit = icon => '<span class="in-hit">'+ic(icon,18)+'</span>';
+const bar = (left, right, kind) => '<span class="in-bar'+(kind || "")+'">'+left+right+'</span>', address = "<span>travelsaathi.site</span>";
+function stepsHTML(list){
+return '<ol class="in-steps">'+list.map((s, i) => '<li><span class="in-no" aria-hidden="true">'+(i + 1)+'</span><div class="in-do"><div class="in-say"><span>'+s[0]+'</span>'+(s[1] || "")+'</div>'+
+(s[2] ? '<small>'+s[2]+'</small>' : "")+(s[3] ? '<div class="in-pic" aria-hidden="true">'+s[3]+'</div>' : "")+'</div></li>').join("")+'</ol>';
+}
+const reason = (icon, title, text) => '<li><span class="in-ic">'+ic(icon,22)+'</span><span><b>'+title+'</b>'+text+'</span></li>';
+const REASONS = () => '<ul class="in-list">'+reason("home", "One tap away", "On your Home Screen, like any other app.")+reason("bell", "Your phone rings", "When a co-rider writes, or your pool moves to another time.")+
+reason("nosignal", "Works without signal", "Your next ride, its chat and the numbers stay on your phone.")+'</ul>';
+const MORE = '<p class="in-more" id="inMore"></p>', HERE = '<div class="in-here" id="inHere"></div>';
+const wayOn = () => me || waitingForMe() ? 'Not now? <a class="link-btn" href="#'+(INSTALL.from || "explore")+'">Go back</a>' : 'Not sure yet? <a class="link-btn" href="#explore">Look around first</a>';
+const thisComputer = () => INSTALL.done ? '<p>'+ic("check",18)+'It’s on this computer, too.</p>'
+: '<button class="btn btn-ghost'+(INSTALL.ask || navigator.install || INSTALL.as ? "" : " in-later")+'" type="button" data-in="install">'+ic("save",18)+'Install it on this computer</button>';
+const copyCard = where => '<div class="in-card"><h2>Or copy the link</h2><p>Then paste it into '+where+'.</p><div class="in-copy"><span class="in-bar"><span>'+SHORT_LINK+'</span></span><button class="btn btn-ghost btn-sm" type="button" data-in="copy">Copy</button></div></div>';
+const friendCard = () => '<div class="in-card"><h2>Get a friend on board</h2><p>They point their camera at this code. It works on every phone.</p>'+linkCode()+'<p class="in-addr">'+SHORT_LINK+'</p><button class="btn btn-primary btn-block" type="button" data-in="send">'+ic("share",18)+'Send the link</button></div>';
+const openChrome = '<a class="btn btn-primary btn-block" data-in="chrome" href="'+CHROME_LINK+'">Open in Chrome'+ic("external",19)+'</a>';
+const smallBrowser = who => who+' opened this page in a small browser of its own. Nothing can be installed from there.';
+function iphoneFirst(v, iphone){
+const share = ["Tap <b>Share</b>", sign("up", "Share: a box with an arrow up"), "In sight already? Skip step 1."];
+if (!iphone) return [["Tap "+sign("up", "Share: a box with an arrow up")+" next to the address", "", v ? "" : "Not there? Then open this page in Safari.", bar(address, hit("up"))]];
+if (v >= 27) return [["Tap "+sign("menu", "the three lines")+" next to the address", "", "", bar(hit("menu"), address, " left")], share];
+if (v >= 26) return [["Tap "+sign("dots", "the three dots")+" next to the address", "", "", bar(address, hit("dots"))], share];
+return [["Tap "+sign("up", "Share: a box with an arrow up")+" at the bottom of Safari", "", "", bar(ic("prev",19)+ic("next",19)+hit("up"), ic("book",19)+ic("tabs",19), " tools")]];
+}
+const INSTALL_PAGES = {
+android:() => inTop(GET_THE_APP, "Free for UPES students. You don’t need the Play Store.", '<button class="btn btn-primary btn-block" type="button" data-in="install">'+ic("save",21)+'Install</button>')+REASONS()+MORE,
+hand:() => inTop(GET_THE_APP, "Chrome isn’t ready for one tap yet. By hand it goes like this:")+stepsHTML([
+["Tap "+sign("dotsv", "the three dots")+" next to the address", "", "", bar(address, hit("dotsv"))],
+["Tap <b>Install and create shortcut</b>", "", "It can also be called “Add to Home screen”."],
+["Tap <b>Install</b>", "", "", '<span class="in-sheet">'+APP_ICON+'<span>Travel Saathi</span><span class="in-chip">Install</span></span>']])+MORE,
+other:() => inTop(STEP_FIRST, "This browser can’t put the app on your phone in one tap. Chrome can.", openChrome)+copyCard("Chrome"),
+inside:() => inTop(STEP_FIRST, smallBrowser(INSTALL.as ? "Instagram" : insideApp()), openChrome)+copyCard("Chrome"),
+insideIphone:() => { const who = INSTALL.as ? "Instagram" : insideApp(), insta = who === "Instagram"; return inTop(STEP_FIRST, smallBrowser(who))+stepsHTML([
+insta ? ["Tap "+sign("dots", "the three dots")+" at the top right", "", "", bar(address, hit("dots"))] : ["Open the app’s menu", sign("dots", "often three dots")],
+["Tap <b>"+(insta ? "Open in external browser" : "Open in Safari")+"</b>", sign("external", "an arrow out of a box"), insta ? "" : "It can also be called “Open in browser”."]])+copyCard("Safari"); },
+iphone(){
+const v = INSTALL.as ? 27 : safariHere(), what = thisApple();
+return inTop(GET_THE_APP, "A few taps"+(v ? " in Safari" : "")+", no App Store."+(iphoneRings() ? ' Then it can ring when a <span class="in-one">co-rider</span> writes.' : ""))+stepsHTML(iphoneFirst(v, v && what === "iPhone").concat([
+["Tap <b>Add to Home Screen</b>", sign("plusbox", "a plus in a box"), v && v < 26 ? "Scroll down a little to find it." : "Not there? Scroll down, or tap “View More”."],
+["Tap <b>Add</b>", v && v < 26 ? "" : '<span class="in-tick" aria-hidden="true"></span>', v && v < 26 ? "" : v ? "Leave “Open as Web App” on." : "If it asks, leave “Open as Web App” on."]]))+
+'<p class="in-note">'+ic("user",20)+'<span><b>Then open it there and sign in.</b> Your '+what+' keeps the app apart from '+(v ? "Safari" : "the browser")+'.</span></p>'+MORE;
+},
+done:() => (INSTALL.adding && !INSTALL.done ? inTop('Almost <span class="hl">there</span>', "Your phone is putting it on your Home Screen. That can take half a minute. From then on, open it with this icon.")
+: inTop('It’s on your <span class="hl">phone</span>', "From now on, open it with this icon."))+friendCard(),
+app:() => inTop('It’s on your <span class="hl">'+device()+'</span>', "You’re in the app right now.")+friendCard(),
+laptop:() => '<div class="in-top"><div class="in-head">'+APP_ICON+'<h1 class="page-title" id="installTitle" tabindex="-1">'+GET_THE_APP+'</h1></div>'+
+'<p>Point your phone’s camera at the code, or type <b>'+SHORT_LINK+'</b> there. Free for UPES students, and without any app store.</p>'+linkCode()+HERE+'</div>'+REASONS()+MORE
+};
+const DEMO_PHONES = [["android", "Android"], ["iphone", "iPhone"], ["inside", "inside Instagram"], ["done", "once it’s installed"], ["laptop", "a laptop"]];
+const demoPhones = () => LIVE.on ? "" : '<div class="in-demo"><p>Demo: see it on</p><div class="chips">'+DEMO_PHONES.map(p => '<button class="chip" type="button" data-as="'+p[0]+'" aria-pressed="'+(p[0] === installWay())+'">'+p[1]+'</button>').join("")+'</div></div>';
+function renderInstall(){
+const way = installWay(), body = $("#installBody"); body.className = "in-page in-"+way;
+paint(body, INSTALL_PAGES[way]()+demoPhones());
+[["#inHere", thisComputer], ["#inMore", wayOn]].forEach(x => { const el = $(x[0], body); if (el) paint(el, x[1]()); });
+}
+function installEnter(from){ INSTALL.from = from; lookInstalled(); }
+function installLeave(){ INSTALL.hand = false; flushAris(); }
+function lookInstalled(){
+if (!LIVE.on || INSTALL.looked || isStandalone() || !navigator.getInstalledRelatedApps) return;
+INSTALL.looked = true; navigator.getInstalledRelatedApps().then(apps => { if (apps.length && !INSTALL.ask){ INSTALL.done = true; INSTALL.tell(); } }, () => {});
+}
+INSTALL.tell = () => {
+if (INSTALL.done && INSTALL.adding){ INSTALL.adding = false; if (state.view !== "install") toast("Travel Saathi is on your Home Screen."); }
+if (INSTALL.here) INSTALL.here();
+if (state.view === "install") renderInstall(); else if (state.view === "profile" && me) renderAppCard();
+};
+async function askInstall(){
+if (!INSTALL.ask && !navigator.install){ await Promise.race([new Promise(go => { INSTALL.here = go; }), waitFor(3500)]); INSTALL.here = null; }
+try {
+if (INSTALL.ask){ const q = INSTALL.ask; INSTALL.ask = null; await q.prompt(); return (await q.userChoice).outcome === "accepted" ? "yes" : "no"; }
+if (navigator.install){ await navigator.install(); return "yes"; }
+} catch(e){ if (e && e.name === "AbortError") return "no"; }
+return "";
+}
+async function installNow(btn){
+if (!LIVE.on){ toast(IN_THE_DEMO); return; }
+const done = working(btn, "One moment…"), said = await askInstall(); done();
+if (said === "no") return;
+if (said && onAndroid() && !INSTALL.done) INSTALL.adding = true; else if (said) INSTALL.done = true; else INSTALL.hand = true;
+if (state.view !== "install"){ if (said) renderAppCard(); else go("install"); return; }
+renderInstall(); $("#installTitle").focus({preventScroll:true}); window.scrollTo({top:0, behavior:"instant"});
+}
+function sendLink(){
+const copied = () => { const words = () => toast(INSTALL_LINK); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(INSTALL_LINK).then(() => toast("Copied. Paste it in any chat."), words); else words(); };
+if (navigator.share) navigator.share({title:"Travel Saathi", text:"Cab pools for UPES students. Get the app:", url:INSTALL_LINK}).catch(e => { if (!e || e.name !== "AbortError") copied(); }); else copied();
+}
 document.addEventListener("click", e => {
-const b = e.target.closest("[data-copy-email]"); if (!b) return;
-const addr = b.dataset.copyEmail;
-const flash = (text, ms) => { b.textContent = text; setTimeout(() => { b.textContent = "Copy email"; }, ms); };
+const b = e.target.closest("[data-in]"), as = e.target.closest("[data-as]");
+if (as){ INSTALL.as = as.dataset.as; renderInstall(); window.scrollTo({top:0, behavior:"instant"}); }
+if (!b) return;
+if (b.dataset.in === "install") installNow(b);
+else if (b.dataset.in === "copy") copyWords(b, INSTALL_LINK, $(".in-bar span", b.parentNode));
+else if (b.dataset.in === "send") sendLink();
+else if (!LIVE.on){ e.preventDefault(); toast(IN_THE_DEMO); }
+});
+function appCardHTML(){
+if (isStandalone() || onAndroid() && INSTALL.done) return "";
+const android = onAndroid() && !insideApp(), where = isIOS() ? "Free, and without the App Store." : onAndroid() ? "Free, and without the Play Store." : "Free, and without any app store.";
+return '<div class="toggle-card pf-app"><b>Get the app</b><p class="hint">'+(INSTALL.adding ? "Your phone is putting it on your Home Screen. That can take half a minute." : "On your "+(TOUCH.matches ? "" : "phone’s ")+"Home Screen, one tap away. "+where)+'</p>'+
+(INSTALL.adding ? "" : android && INSTALL.ask ? '<button class="btn btn-primary btn-sm" type="button" data-in="install">'+ic("save",16)+'Install</button>' : '<a class="btn btn-primary btn-sm" href="#install">'+(android ? ic("save",16)+"Install" : "Show me how")+'</a>')+'</div>';
+}
+function renderAppCard(){ const el = $("#pfApp"); if (el){ paint(el, appCardHTML()); lookInstalled(); } }
+function copyWords(b, words, shown){
+const name = b.dataset.name = b.dataset.name || b.textContent, flash = (text, ms) => { b.textContent = text; setTimeout(() => { b.textContent = name; }, ms); };
 const selectIt = () => {
-const m = b.closest(".ct-main").querySelector(".ct-mail"), s = window.getSelection && window.getSelection();
-if (m && s){ const r = document.createRange(); r.selectNodeContents(m); s.removeAllRanges(); s.addRange(r); }
+const s = window.getSelection && window.getSelection();
+if (shown && s){ const r = document.createRange(); r.selectNodeContents(shown); s.removeAllRanges(); s.addRange(r); }
 flash("Selected. Now copy it", 2600);
 };
-if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(() => flash("Copied", 1800), selectIt);
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(words).then(() => flash("Copied", 1800), selectIt);
 else selectIt();
-});
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-copy-email]"); if (b) copyWords(b, b.dataset.copyEmail, $(".ct-mail", b.closest(".ct-main"))); });
 const THEME_ICONS = {
 light:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 dark:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -5526,7 +5757,7 @@ clearStartForm();
 const p = findPool(id);
 if (!p){ toast("Pool published. It shows here once your connection is back."); go("rides"); return; }
 state.boardPool = id; state.boardTab = "chat"; offerReturn(p); go("board");
-setTimeout(() => sharePool(p, {fresh:true}), 450);
+setTimeout(() => sharePool(p, {fresh:true}), 450); pushMaybeAsk(COULD_RING);
 }
 async function liveJoin(p, ticket, btn, share){
 const done = working(btn, "Joining…");
@@ -5547,6 +5778,7 @@ go("board");
 const full = !!q && free(q) === 0;
 if (full && arisPopPool !== q.id) setTimeout(() => celebrateFull(q), 250);
 toast(q && askedMe(q) ? "You’re in, but the host has just changed the time: see the chat." : full ? "You’re in, and the pool is full!" : "You joined the pool. Say hi to your co-riders.");
+pushMaybeAsk(COULD_RING);
 }
 function liveShareNumber(id, share){
 if (!share) return null;

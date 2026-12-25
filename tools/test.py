@@ -45,9 +45,9 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "liveAdminCheck", "joinPool", "canThank", "thanksStrip", "thanksLine", "liveThanksLoad", "liveThank", "liveSignOut",
                   "initLive", "requireSignIn", "liveAfterAuth", "paintLook", "makeClient", "openSafety", "openContacts", "leavePool", "openSharedPool", "liveRefresh",
                   "openNotify", "sharePool", "signOut", "liveErr", "openPool", "openMove", "moveHere", "askedMe", "simulateMove", "fromWorker",
-                  "rideDay", "saysWhere", "savedRide", "savedNumber", "retry"]
+                  "rideDay", "saysWhere", "savedRide", "savedNumber", "retry", "installWay", "renderInstall", "renderAppCard"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "CHAT", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH", "PUSH"]
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH", "PUSH", "INSTALL"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 
@@ -137,6 +137,7 @@ def serve_live(folder):
             pass
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=str(folder)))
     server.daemon_threads = True
+    server.handle_error = lambda *a: None   # a page that closes stops its downloads halfway: nothing to report
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -163,16 +164,21 @@ def make_test_copy(folder):
 
 class Browser:
     """A headless browser of its own for each run: a temporary profile, and a free port that the browser picks itself.
-    (With a fixed port, a run could meet a browser left open by an earlier one, with that one's saved settings.)"""
+    (With a fixed port, a run could meet a browser left open by an earlier one, with that one's saved settings.)
+    It gets no extensions and no updates, and keeps its temporary files in the profile, which goes at the end. Before, every
+    new browser unpacked Chrome's own extensions once more and left them behind: 8 GB in two days, until the disk was full."""
     def __init__(self, extra=()):
         import websocket  # noqa: F401  (fails early with a clear message if the tools' Python isn't used)
         program = find_browser()
         self.profile = tempfile.mkdtemp(prefix="ts-browser-")
+        its = os.path.join(self.profile, "tmp"); os.mkdir(its)
         flags = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=0", "--user-data-dir=" + self.profile,
-                 "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check"]
+                 "--allow-file-access-from-files", "--no-first-run", "--no-default-browser-check",
+                 "--disable-extensions", "--disable-default-apps", "--disable-component-update", "--disable-sync"]
         if sys.platform.startswith("linux"):
             flags.append("--no-sandbox")   # needed on most Linux build machines, such as GitHub's
-        self.proc = subprocess.Popen([program] + flags + list(extra) + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.proc = subprocess.Popen([program] + flags + list(extra) + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     env=dict(os.environ, TMP=its, TEMP=its, TMPDIR=its))
         self.door = None
         for _ in range(80):
             try:   # the browser writes its port here once it is up
@@ -316,7 +322,7 @@ SMALL_TO_TAP = """(function(){
   css.remove(); return seen < 20 ? "only " + seen + " things to tap were found" : small.join("; ");
 })()"""
 HOME_CHECKS = ("storyLaptop", "storyPhone", "storyStill", "homeSearchBack", "homeSections", "homeNarrow", "homeReadable")
-HEADER_CHECKS = ("headersApp", "headersHome", "wrongAddress", "wwwMovesOn")
+HEADER_CHECKS = ("headersApp", "headersHome", "wrongAddress", "wwwMovesOn", "shortAddress")
 
 
 def landing_checks(b, folder, wanted):
@@ -384,6 +390,11 @@ def landing_checks(b, folder, wanted):
             R["opensAt_" + part] = p.ev(there % part); errors += p.errors; p.close()
         p = b.page(url, 390, 844); p.wait_loaded(); long = p.ev("document.documentElement.scrollHeight")
         p.ev(end); time.sleep(0.5)
+        # v63: "Is there an app?" and the link at the bottom lead to the page that puts it on the phone
+        p.ev("(function(){var d=[].slice.call(document.querySelectorAll('#faq details')).filter(function(x){return /Is there an app/.test(x.textContent)})[0];if(d)d.querySelector('summary').click()})();1"); time.sleep(0.4)
+        R["isThereAnApp"] = p.ev("(function(){var a=document.querySelector('#faq details[open] a[href$=\"app.html#install\"]');return !!a&&a.getBoundingClientRect().height>0&&a.textContent==='travelsaathi.site/install'})()") is True
+        R["linkAtTheBottom"] = p.ev("(function(){var a=document.querySelector('footer a[href$=\"app.html#install\"]');return !!a&&a.textContent==='Get the app'})()") is True
+        p.ev("[].slice.call(document.querySelectorAll('#faq details[open] summary')).forEach(function(s){s.click()});1"); time.sleep(0.4); p.ev(end); time.sleep(0.4)
         for part in ("faq", "safety", "how"):
             p.ev("document.querySelector('footer a[href=\"#%s\"]').click();1" % part); time.sleep(1.4)
             R["footerTo_" + part] = p.ev(there % part); p.ev(end); time.sleep(0.4)
@@ -431,9 +442,21 @@ def header_checks(b, wanted):
     names = [n for n in HEADER_CHECKS if n in wanted]
     if not names:
         return results
-    extra = [(h["key"], h["value"]) for h in json.loads((SITE / "vercel.json").read_bytes().decode("utf-8"))["headers"][0]["headers"]]
+    rules = json.loads((SITE / "vercel.json").read_bytes().decode("utf-8"))
+    extra = [(h["key"], h["value"]) for h in rules["headers"][0]["headers"]]
+    short = {r["source"]: r["destination"] for r in rules["redirects"]}
 
     class AsVercel(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):   # a short address leads on, and hands over what stands behind it
+            path, mark, more = self.path.partition("?")
+            if path not in short:
+                return super().do_GET()
+            page, hash_, view = short[path].partition("#")
+            self.send_response(307)
+            self.send_header("Location", short[path] + mark + more if "last" in more else page + mark + more + hash_ + view)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
         def end_headers(self):
             for k, v in extra:
                 self.send_header(k, v)
@@ -474,6 +497,9 @@ def header_checks(b, wanted):
                 continue
             if name == "wwwMovesOn":
                 results.append(www_moves_on(b, server.server_port))
+                continue
+            if name == "shortAddress":
+                results.append(short_address(b, server.server_port, listen))
                 continue
             page = "app.html" if name == "headersApp" else "index.html"
             p = b.page("about:blank", 390, 844)
@@ -521,6 +547,27 @@ def wrong_address(b, port, listen):
                 R["easyToTap"] = p.ev("Array.from(document.querySelectorAll('a')).every(function(a){ return a.getBoundingClientRect().height >= 40; })") is True
             errors += p.errors; p.close()
     return report("wrongAddress", R, errors)
+
+
+def short_address(b, port, listen):
+    """travelsaathi.site/install (v63), typed, from the code, or tapped in Instagram, which puts something behind it. What stood behind may
+    come before the page's name or after it: the app opens the page all the same, with only the logo above."""
+    R, errors = {}, []
+    for name, more in (("typed", ""), ("fromInstagram", "?fbclid=IwZXh0bgNhZW0"), ("theOtherWay", "?fbclid=IwZXh0bgNhZW0&last")):
+        p = b.page("about:blank", 390, 844)
+        p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+        p.call("Page.navigate", url="http://127.0.0.1:%d/install%s" % (port, more)); p.wait_loaded()
+        there = ("location.pathname === '/app.html' && location.hash === '#install' && !!document.querySelector('.in-head h1') && getComputedStyle(document.body).visibility !== 'hidden' && "
+                 "document.title.indexOf('Get the app') === 0 && document.querySelector('.top-end').offsetParent === null && window.__no.length === 0")
+        for _ in range(40):
+            if p.ev(there) is True:
+                break
+            time.sleep(0.2)
+        R[name] = p.ev(there) is True
+        if not R[name]:
+            R[name + "Saw"] = p.ev("location.href + ' ' + document.title + ' ' + window.__no.join()")
+        errors += p.errors; p.close()
+    return report("shortAddress", R, errors)
 
 
 def www_moves_on(b, port):

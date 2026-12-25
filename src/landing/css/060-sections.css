@@ -85,6 +85,6 @@
 @media (max-width:480px){
   #safety,#routes,#faq,.site-foot{content-visibility:auto;contain-intrinsic-size:auto 1220px}
   #routes{padding-bottom:8px;margin-bottom:-8px;contain-intrinsic-size:auto 950px}
-  #faq{contain-intrinsic-size:auto 1160px}
+  #faq{contain-intrinsic-size:auto 1230px}
   .site-foot{contain-intrinsic-size:auto 840px}
 }

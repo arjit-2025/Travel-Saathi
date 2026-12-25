@@ -24,7 +24,7 @@
   /* ---------- every page opens without errors ---------- */
   S.pages = async (T, R, h) => {
     signIn(T);
-    for (const v of ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact", "delete"]){
+    for (const v of ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact", "delete", "install"]){
       T.go(v); await h.wait(250);
       const sec = document.querySelector('[data-view="' + v + '"]');
       R[v + "Shown"] = !!sec && !sec.hidden && T.state.view === v && sec.textContent.trim().length > 20;
@@ -723,7 +723,7 @@
     for (const theme of ["light", "dark"]){
       document.documentElement.setAttribute("data-theme", theme); await h.wait(100); await h.still();   // colours fade over: measure after
       const found = [];
-      for (const v of ["explore", "find", "start", "rides", "board", "profile", "delete", "admin"]){
+      for (const v of ["explore", "find", "start", "rides", "board", "profile", "delete", "install", "admin"]){
         T.go(v); await h.wait(v === "admin" ? 500 : 250); await h.still();
         window.__readable(document.body).forEach(x => found.push(v + ": " + x));
       }
@@ -1035,7 +1035,7 @@
   const called = e => (e.id ? "#" + e.id : e.tagName.toLowerCase() + "." + String(e.className).split(" ")[0]) + " “" + (e.innerText || e.getAttribute("aria-label") || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 24) + "”";
   const joined = T => { const p = T.pools.find(x => !x.cancelled && !T.isDeparted(x) && !x.women && T.free(x) > 1 && !x.members.includes("me")); p.members.push("me"); T.state.boardPool = p.id; return p; };
   const press = (e, key) => e.dispatchEvent(new KeyboardEvent("keydown", {key:key, bubbles:true, cancelable:true}));
-  const PAGES = ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "contact", "delete"];
+  const PAGES = ["explore", "find", "start", "rides", "board", "profile", "privacy", "terms", "install", "contact", "delete"];
   const screenWide = () => document.documentElement.clientWidth;   // not innerWidth: a phone zooms out when a page is too wide, and innerWidth grows with it
 
   /* No page is wider than a narrow phone, and nothing in the top bar overlaps. On the pool cards the seats, the price and the day
@@ -1718,5 +1718,128 @@
     T.go("delete"); await h.wait(60); const words = () => one("#deleteBody").textContent; R.title = /^Delete your account/.test(document.title) && document.activeElement === one("#deleteTitle"); R.names = /Travel Saathi, the app and website at travelsaathi\.site/.test(words()); R.steps = all("#deleteBody ol li").length === 3 && !!one('#deleteBody a[href^="mailto:"]');
     R.whatAndHowLong = all("#deleteBody tbody tr").length === 5 && all("#deleteBody tbody tr").every(r => /days|a year|suspension/.test(r.cells[2].textContent)); one("#delSignIn").click(); R.signIn = one("#dlgSignin").open && /delete your account/.test(one("#siSay").textContent); signIn(T); R.thenTheBox = await h.until(() => one("#dlg").open && !!one("#delForm")); R.buttonNow = !!one("#delOpen") && !one("#delSignIn"); T.closeDialog();
     T.go("contact"); R.fromContact = !!one('[data-view="contact"] a[href="#delete"]'); for (const v of ["privacy", "terms"]){ T.go(v); await h.wait(30); R["from_" + v] = !!one('[data-view="' + v + '"] .doc a[href="#delete"]'); } T.go("explore"); const d = document.createElement("button"); d.dataset.doc = "privacy"; document.body.appendChild(d); d.click(); R.noLinkInTheBox = one("#dlg").open && !one('#dlgBody a[href="#delete"]') && /download what we keep about you/.test(one("#dlgBody").textContent); d.remove();
+  };
+
+  /* ---------- the install page (v63) ---------- */
+  /* Browsers under the names they give themselves, and what the page has to be for each: its kind, the signs in its steps, and words it has ("!" in
+     front: must not have). The last word is something else about the device. */
+  const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) ", IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ", CHROME = ANDROID + "Chrome/158.0.0.0 Mobile Safari/537.36",
+    SAMSUNG = ANDROID + "SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36", INSIDE = ANDROID.replace("10; K", "14; Pixel 8 Build/UP1A.231005.007; wv") + "Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36", LINUX = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    SHARE = "Share: a box with an arrow up", PLUS = "a plus in a box", OUT = "an arrow out of a box", OPENS_CHROME = "intent://travelsaathi.site/install#Intent;scheme=https;package=com.android.chrome;end";
+  const BROWSERS = {
+    chrome:[CHROME, "android", [], ["Get the app", "You don’t need the Play Store", "Your phone rings", "Look around first"]],
+    chromeDesktopSite:[LINUX, "android", [], ["You don’t need the Play Store"], "touch"],
+    chromeByHand:[CHROME, "hand", ["the three dots"], ["next to the address", "Install and create shortcut", "“Add to Home screen”"], "hand"],
+    samsung:[SAMSUNG, "android", [], ["You don’t need the Play Store"]],
+    samsungCant:[SAMSUNG, "other", [], ["One step first", "Chrome can.", "paste it into Chrome", "travelsaathi.site/install", "!Look around"], "hand"],
+    edgeCant:[CHROME + " EdgA/158.0.0.0", "other", [], ["Chrome can."], "hand"],
+    firefox:["Mozilla/5.0 (Android 14; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0", "other", [], ["Chrome can."], "never"],
+    instagram:[INSIDE + " Instagram 400.0.0.30.109 Android (34/14; 420dpi)", "inside", [], ["One step first", "Instagram opened this page", "paste it into Chrome"]],
+    anotherApp:[INSIDE, "inside", [], ["Another app opened this page"]],
+    twitter:[INSIDE + " TwitterAndroid", "inside", [], ["X opened this page"]],
+    iphone27:[IPHONE + "Version/27.0 Mobile/15E148 Safari/604.1", "iphone", ["the three lines", SHARE, PLUS], ["A few taps in Safari, no App Store", "it can ring", "Skip step 1", "Leave “Open as Web App” on", "Then open it there and sign in", "Your iPhone keeps", "Look around first"]],
+    iphone26:[IPHONE + "Version/26.1 Mobile/15E148 Safari/604.1", "iphone", ["the three dots", SHARE, PLUS], ["Skip step 1", "“View More”"]],
+    iphone18:[IPHONE + "Version/18.6 Mobile/15E148 Safari/604.1", "iphone", [SHARE, PLUS], ["at the bottom of Safari", "Scroll down a little", "it can ring", "!Web App", "!View More"]],
+    iphone15:[IPHONE.replace("18_7", "15_6") + "Version/15.6 Mobile/15E148 Safari/604.1", "iphone", [SHARE, PLUS], ["at the bottom of Safari", "!it can ring"]],
+    chromeOnIphone:[IPHONE + "CriOS/158.0.7000.10 Mobile/15E148 Safari/604.1", "iphone", [SHARE, PLUS], ["next to the address", "Then open this page in Safari", "apart from the browser", "it can ring"]],
+    ipad:["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15", "iphone", [SHARE, PLUS], ["next to the address", "Your iPad keeps", "!Skip step"], "ipad"],
+    instagramOnIphone:[IPHONE + "Mobile/15E148 Instagram 400.0.0.30.109 (iPhone16,1; iOS 27_0)", "insideIphone", ["the three dots", OUT], ["Instagram opened this page", "at the top right", "Open in external browser", "paste it into Safari", "!Chrome"]],
+    linkedinOnIphone:[IPHONE + "Mobile/15E148 [LinkedInApp]/9.31", "insideIphone", ["often three dots", OUT], ["LinkedIn opened this page", "Open in Safari", "“Open in browser”"]],
+    googleOnIphone:[IPHONE + "GSA/380.0.0 Mobile/15E148 Safari/604.1", "insideIphone", ["often three dots", OUT], ["The Google app opened this page"]],
+    laptop:["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36", "laptop", [], ["Point your phone’s camera at the code", "travelsaathi.site/install", "without any app store"]],
+    linuxLaptop:[LINUX, "laptop", [], ["Point your phone’s camera"]]
+  };
+  const pretend = (o, k, v) => Object.defineProperty(o, k, {value:v, configurable:true});
+  /* The page as this browser gets it. */
+  const asBrowser = (T, name) => {
+    const ua = BROWSERS[name][0], more = BROWSERS[name][4], pad = more === "ipad"; if (more === "never") delete window.onbeforeinstallprompt; else window.onbeforeinstallprompt = null;
+    pretend(navigator, "userAgent", ua); pretend(navigator, "platform", pad ? "MacIntel" : ""); pretend(navigator, "maxTouchPoints", pad ? 5 : 0); pretend(navigator, "install", undefined); pretend(T.TOUCH, "matches", pad || more === "touch" || /Mobile/.test(ua));
+    Object.assign(T.INSTALL, {as:null, ask:null, done:false, adding:false, hand:more === "hand"}); T.renderInstall(); one("#installBody").getAnimations({subtree:true}).forEach(a => a.finish()); return one("#installBody");   // the marker is drawn over a second
+  };
+  S.installBrowsers = async (T, R, h) => {
+    T.go("install"); await h.wait(60); const saw = [];
+    for (const name in BROWSERS){
+      const [, kind, signs, words] = BROWSERS[name], page = asBrowser(T, name).cloneNode(true); page.querySelectorAll(".in-demo, [aria-hidden]").forEach(e => e.remove());
+      const said = page.innerHTML.replace(/<[^>]*>/g, "").replace(/\s+/g, " "), chrome = page.querySelector('[data-in="chrome"]'), wrong = [];
+      if (T.installWay() !== kind) wrong.push("it’s " + T.installWay());
+      if (Array.from(page.querySelectorAll(".in-key")).map(e => e.getAttribute("aria-label")).join() !== signs.join()) wrong.push("other signs");
+      if (page.querySelectorAll(".in-steps li").length !== ({hand:3, insideIphone:2, iphone:signs.length + 1}[kind] || 0)) wrong.push("another number of steps");
+      words.forEach(w => { if (w[0] === "!" ? said.indexOf(w.slice(1)) >= 0 : said.indexOf(w) < 0) wrong.push(w); });
+      if (/^(inside|other)$/.test(kind) ? !chrome || chrome.getAttribute("href") !== OPENS_CHROME : !!chrome) wrong.push("the way to Chrome");
+      if (!!page.querySelector('.in-top [data-in="install"]') !== /^(android|laptop)$/.test(kind)) wrong.push("the button");
+      if (page.querySelectorAll("h1").length !== 1 || /undefined|null|\[object/.test(said)) wrong.push("the title or the words");
+      R[name] = !wrong.length; if (wrong.length) saw.push(name + ": " + wrong.join(", "));
+    }
+    if (saw.length) R.saw = saw.join(" / ").slice(0, 500);
+  };
+  /* A camera has to read our own address in the code. Read here as a camera does: the squares, the kind of mask, the bits in their order, and the
+     correction at the end, which fits only when every single square is right. */
+  S.installCode = async (T, R, h) => {
+    T.go("install"); T.INSTALL.as = "done"; T.renderInstall(); await h.wait(60); const svg = one(".in-qr svg"), path = one(".in-qr path").getAttribute("d"), dark = Array.from({length:29}, () => Array(29).fill(false));
+    path.replace(/M(\d+) (\d+)h(\d+)v1h-\d+z/g, (all, x, y, n) => { for (let i = 0; i < +n; i++) dark[+y][+x + i] = true; });
+    const eye = (y, x) => [0, 1, 2, 3, 4, 5, 6].every(i => [0, 1, 2, 3, 4, 5, 6].every(j => dark[y + i][x + j] === (i % 6 === 0 || j % 6 === 0 || i > 1 && i < 5 && j > 1 && j < 5))); R.threeEyes = eye(0, 0) && eye(0, 22) && eye(22, 0);
+    const kind = parseInt([0, 1, 2, 3, 4].map(i => +dark[8][i]).join(""), 2) ^ 0b10101, mask = [(y, x) => (y + x) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => ((y >> 1) + Math.floor(x / 3)) % 2, (y, x) => y * x % 2 + y * x % 3, (y, x) => (y * x % 2 + y * x % 3) % 2, (y, x) => ((y + x) % 2 + y * x % 3) % 2][kind & 7];
+    const fixed = (y, x) => y < 9 && (x < 9 || x > 20) || y > 20 && x < 9 || y === 6 || x === 6 || y > 19 && y < 25 && x > 19 && x < 25, bits = []; let up = true;
+    for (let x = 28; x > 0; x -= 2, up = !up){ if (x === 6) x--; for (let i = 0; i < 29; i++) for (const c of [x, x - 1]){ const y = up ? 28 - i : i; if (!fixed(y, c)) bits.push(dark[y][c] !== (mask(y, c) === 0) ? 1 : 0); } }
+    const byte = i => parseInt(bits.slice(i, i + 8).join(""), 2), words = Array.from({length:70}, (_, i) => byte(i * 8)), length = byte(4), said = Array.from({length:length}, (_, i) => String.fromCharCode(byte(12 + i * 8))).join("");
+    R.mediumCorrection = kind >> 3 === 0; R.ourAddress = parseInt(bits.slice(0, 4).join(""), 2) === 4 && said === "https://travelsaathi.site/install"; if (!R.ourAddress) R.read = said.slice(0, 60);
+    const times2 = a => a < 128 ? a * 2 : a * 2 ^ 285; let a = 1, whole = true; for (let k = 0; k < 26; k++){ let sum = 0; for (const w of words){ let m = 0; for (let b = 128; b; b >>= 1) m = times2(m) ^ (a & b ? sum : 0); sum = m ^ w; } if (sum) whole = false; a = times2(a); } R.everySquareRight = whole;
+    const s = svg.getBoundingClientRect(); R.whiteAround = svg.getAttribute("viewBox") === "-4 -4 37 37" && getComputedStyle(one(".in-qr")).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(svg).fill === "rgb(10, 16, 51)"; R.bigEnough = s.width >= 200 && Math.abs(s.width - s.height) < 1; R.said = /QR code that opens travelsaathi\.site\/install/.test(svg.getAttribute("aria-label"));
+  };
+  /* One job there: only the logo above, nothing opens by itself, and one way on. A visitor is led to the pools, a student back to where they came from. */
+  S.installPage = async (T, R, h) => {
+    const bars = () => [".top-end", ".tabbar", "main > footer"].filter(s => onScreen(one(s))).length, leave = () => { const a = one(".in-more a"); a.click(); return a.textContent; };
+    T.go("find"); await h.wait(60); R.before = bars() === 3; T.go("install"); await h.wait(60); R.title = /^Get the app \|/.test(document.title) && document.activeElement === one("#installTitle"); R.onlyTheLogo = !bars() && onScreen(one(".topbar .brand")); R.nothingOpens = T.dialogBusy();
+    R.visitorLooksAround = leave() === "Look around first" && await h.until(() => T.state.view === "explore") && bars() === 3 && !T.dialogBusy(); signIn(T); T.go("rides"); await h.wait(60); T.go("install"); await h.wait(60); R.studentGoesBack = leave() === "Go back" && await h.until(() => T.state.view === "rides") && bars() === 3;
+    // ARIS and his "Pool full!" wait until the page is left
+    const p = fullPool(T); T.go("install"); await h.wait(60); T.celebrateFull(p); await h.wait(400); R.arisWaits = !popOpen(); T.go("rides"); R.thenComes = await h.until(popOpen); T.closeArisPop();
+    // the installed app opened this address itself: it keeps its bars
+    pretend(navigator, "standalone", true); T.go("install"); await h.wait(60); R.inTheApp = T.installWay() === "app" && bars() >= 2 && /You’re in the app right now/.test(one("#installBody").textContent) && !!one(".in-qr"); T.go("profile"); await h.wait(60); R.noCardThere = !one("#pfApp").textContent; pretend(navigator, "standalone", undefined); T.renderProfile(); R.cardElse = /^Get the app/.test(one("#pfApp").textContent) && one("#pfTab").firstElementChild === one("#pfApp");
+  };
+  /* The demo shows the page as other phones see it, and installs nothing. Copying and sending are real. */
+  S.installDemo = async (T, R, h) => {
+    T.go("install"); await h.wait(60); const as = name => { const b = all(".in-demo .chip").find(x => x.textContent === name); b.click(); return all('.in-demo [aria-pressed="true"]').map(x => x.textContent).join() === name; }, says = w => { const good = w.test(one("#toasts").textContent); one("#toasts").textContent = ""; return good; };
+    R.android = as("Android") && !!one(".in-android"); one('[data-in="install"]').click(); await h.wait(30); R.saysSo = says(/This is the demo/) && !!one(".in-android"); R.iphone = as("iPhone") && all(".in-steps li").length === 4; R.instagram = as("inside Instagram") && /Instagram opened this page/.test(one("#installBody").textContent);
+    let gone = true; const see = e => { gone = !e.defaultPrevented; e.preventDefault(); }; window.addEventListener("click", see); one('[data-in="chrome"]').click(); window.removeEventListener("click", see); R.staysInTheDemo = !gone && says(/This is the demo/);
+    const copy = one('[data-in="copy"]'); let copied = ""; pretend(navigator, "clipboard", {writeText:t => { copied = t; return Promise.resolve(); }}); copy.click(); R.copies = await h.until(() => copy.textContent === "Copied") && copied === "https://travelsaathi.site/install"; R.thenAsBefore = await h.until(() => copy.textContent === "Copy", 4000);
+    navigator.clipboard.writeText = () => Promise.reject(new Error("not allowed")); copy.click(); R.elseByHand = await h.until(() => /Selected/.test(copy.textContent)) && String(getSelection()) === "travelsaathi.site/install"; copy.click(); await h.until(() => copy.textContent === "Copy", 6000); await h.wait(300); R.nameKept = copy.textContent === "Copy";
+    R.done = as("once it’s installed") && /on your phone/.test(one("#installTitle").textContent); const send = one('[data-in="send"]'); let sent = null, end; pretend(navigator, "share", x => { sent = x; return new Promise((yes, no) => { end = no; }); }); send.click(); R.sends = sent.url === "https://travelsaathi.site/install" && /UPES/.test(sent.text);
+    end(Object.assign(new Error("closed"), {name:"AbortError"})); await h.wait(30); R.closingIsFine = !one("#toasts").textContent; navigator.clipboard.writeText = t => { copied = t; return Promise.resolve(); }; copied = ""; send.click(); end(new Error("not allowed")); R.elseCopies = await h.until(() => /Copied\. Paste it/.test(one("#toasts").textContent)) && copied === "https://travelsaathi.site/install";
+    pretend(navigator, "share", undefined); navigator.clipboard.writeText = () => Promise.reject(new Error("not allowed")); one("#toasts").textContent = ""; send.click(); R.elseSaysIt = await h.until(() => /travelsaathi\.site\/install/.test(one("#toasts").textContent)); R.laptop = as("a laptop") && !!one(".in-laptop .in-qr");
+  };
+  /* The same button on the contact page, for our email address. */
+  S.copyEmail = async (T, R, h) => {
+    T.go("contact"); await h.wait(60); const b = one("[data-copy-email]"), name = b.textContent; let copied = ""; pretend(navigator, "clipboard", {writeText:x => { copied = x; return Promise.resolve(); }}); b.click(); R.copies = await h.until(() => b.textContent === "Copied") && copied === b.dataset.copyEmail && /@/.test(copied); R.asBefore = await h.until(() => b.textContent === name, 4000);
+    navigator.clipboard.writeText = () => Promise.reject(new Error("not allowed")); b.click(); R.elseByHand = await h.until(() => /Selected/.test(b.textContent)) && String(getSelection()).trim() === one(".ct-mail").textContent.trim();
+  };
+  /* On the narrowest phones, for every browser: the words stay inside their box, "co-rider" stays one word, and everything to tap is big enough. */
+  S.installNarrow = async (T, R, h) => {
+    T.go("install"); await h.font(); const bad = [];
+    for (const name of Object.keys(BROWSERS).concat("done", "adding")){
+      if (BROWSERS[name]) asBrowser(T, name); else { asBrowser(T, "chrome"); T.INSTALL[name] = true; T.renderInstall(); } await h.still(); const w = document.documentElement.scrollWidth; if (w > screenWide()) bad.push(name + " is " + w + " px wide");
+      all("#installBody a, #installBody button").filter(onScreen).forEach(e => { const r = e.getBoundingClientRect(); if (getComputedStyle(e).display !== "inline" && (r.width < 39.5 || r.height < 39.5) || r.right > screenWide() - 8) bad.push(name + ": " + called(e) + " " + Math.round(r.width) + "x" + Math.round(r.height)); });
+      const words = document.createTreeWalker(one("#installBody"), NodeFilter.SHOW_TEXT), line = document.createRange();
+      while (words.nextNode()){ const e = words.currentNode; if (!e.data.trim()) continue; line.selectNodeContents(e); const rows = Array.from(line.getClientRects()), box = e.parentElement.closest(".in-chip, .in-bar, .in-sheet, .btn, .in-card, .in-steps, .in-top, #installBody").getBoundingClientRect();
+        if (rows.some(r => r.right > box.right - 4 && r.width > 1 || r.right > screenWide() - 8)) bad.push(name + ": “" + e.data.slice(0, 24) + "” leaves its box"); if (e.parentElement.matches(".in-one") && rows.length !== 1) bad.push(name + ": “co-rider” is broken"); }
+    }
+    R.everythingFits = !bad.length; if (bad.length) R.where = bad.slice(0, 8).join("; ");
+  };
+  /* Readable for every kind of browser, light and dark, in both looks. The app's icon keeps its colours, as on the Home Screen. */
+  const installReads = gender => async (T, R, h) => {
+    if (gender) signIn(T, gender); T.go("install"); await h.wait(60); const icons = new Set();
+    for (const theme of ["light", "dark"]){
+      document.documentElement.setAttribute("data-theme", theme); await h.still(); const faint = [];
+      for (const name of ["chrome", "chromeByHand", "instagram", "iphone27", "iphone18", "laptop", "done"]){ if (name === "done"){ T.INSTALL.as = "done"; T.renderInstall(); } else asBrowser(T, name); await h.still(); window.__readable(one("#installBody")).forEach(x => faint.push(name + ": " + x)); icons.add(getComputedStyle(one(".in-icon path")).fill); }
+      R[theme] = !faint.length; if (faint.length) R[theme + "Faint"] = faint.slice(0, 6).join(" | ");
+    }
+    R.look = (document.documentElement.getAttribute("data-look") || "") === (gender ? "blush" : ""); R.iconStays = Array.from(icons).join() === "rgb(255, 129, 51)";
+  };
+  S.installReadable = installReads();
+  S.installReadableBlush = installReads("woman");
+  /* A laptop: words and button on the left, the code on the right. The button's place is kept until it's sure that this browser can install, so nothing moves. */
+  S.installLaptop = async (T, R, h) => {
+    T.go("install"); await h.font(); asBrowser(T, "laptop"); await h.still(); const b = () => one('[data-in="install"]'), title = one("#installTitle"), at = () => ["h1", ".in-qr", ".in-list"].map(s => Math.round(one("#installBody " + s).getBoundingClientRect().top)).join(), was = at(); R.notYet = getComputedStyle(b()).visibility === "hidden";
+    title.focus({preventScroll:true}); T.INSTALL.ask = {}; T.INSTALL.tell(); await h.still(); R.thenThere = onScreen(b()) && b().textContent === "Install it on this computer"; R.nothingMoves = at() === was && title.isConnected && document.activeElement === title; const code = one(".in-qr").getBoundingClientRect(), text = one(".in-top p").getBoundingClientRect(); R.sideBySide = code.left > text.right && code.width > 250; R.inOneScreen = one(".in-list").getBoundingClientRect().bottom < innerHeight;
+    T.INSTALL.done = true; T.renderInstall(); await h.still(); R.hereToo = /It’s on this computer, too/.test(one(".in-here").textContent) && !b() && at() === was && title.isConnected;
   };
 })();

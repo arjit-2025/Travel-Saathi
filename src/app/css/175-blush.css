@@ -22,8 +22,8 @@
   --hard:#8E2C5E; --cobalt-ink:#FF9DB8; --brand-ink:#FF9DB8;
 }
 /* the big panels and the next-ride ticket are softly shaded, and the cards are rounder */
-[data-look="blush"] .home-main,[data-look="blush"] .search-panel{background:linear-gradient(160deg,#C2185B,#A3195B 60%,#8A1450)}
-[data-look="blush"] .home-main > *,[data-look="blush"] .search-panel > *{--hard:var(--edge)}
+[data-look="blush"] :is(.home-main,.search-panel,.in-top){background:linear-gradient(160deg,#C2185B,#A3195B 60%,#8A1450)}
+[data-look="blush"] :is(.home-main,.search-panel,.in-top) > *{--hard:var(--edge)}
 [data-look="blush"] .next-ride{background:linear-gradient(160deg,#FFB0BF,#FF7A93)}
 [data-look="blush"] :is(.pcard,.panel,.next-ride,.home-search,.start-promo,.chat-panel,.form-card){border-radius:24px}
 /* Women only: a solid berry label, so it still stands out on a pink page */
