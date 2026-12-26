@@ -1,3 +1,5 @@
+PAGE.runs = true;   // the whole page is here (006-stuck-page)
+
 /* ---------- The app's connection, and two small helpers ---------- */
 /* on: the real site (false: sample data). mode: see setMode (400-live-state). sb: the connection (makeClient).
    wait: a promise while the app is still starting; what needs the sign-in waits for it (whenStarted, 490-live-startup).

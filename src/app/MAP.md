@@ -8,7 +8,8 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | --- | ---: | --- |
 | js/000-config.js | 11 | ; vars: SUPABASE_URL, SUPABASE_KEY, LIVE_FALLBACK, TURNSTILE_SITE_KEY, MAP_MODE |
 | js/005-opening.js | 70 | slowLine, libraryHere, loadLibrary, askOpen, savedSignIn, ticketFirst, isStandalone; vars: LIBRARY, LIBRARY_MARK, INSTALL, OPENING |
-| js/008-state.js | 9 | ; vars: LIVE, reduce, MIN |
+| js/006-stuck-page.js | 78 | ; vars: PAGE |
+| js/008-state.js | 11 | ; vars: LIVE, reduce, MIN |
 | js/010-icons.js | 63 | ic, hydrateIcons; vars: ICONS |
 | js/020-data.js | 138 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, isGone, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, GONE, now0, seq, pools, state, startForm |
 | js/030-utils.js | 89 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, hasFeature, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, listed, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
@@ -78,7 +79,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | file | lines | inside |
 | --- | ---: | --- |
 | css/000-tokens-base.css | 74 | dark mode: only the page goes deep navy, with sand words on it; shadows turn blue so cards still lift off it; a name or a place can be one very long word: it breaks rather than run out of its card; weak on purpose (:where): the dark-mode list in 170-look must be able to give a light box that is a li |
-| css/010-topbar.css | 55 | Top bar; where the bar is too narrow for all of it (large text, small phones), the name gives way: it falls onto a second line, out of sight; a visitor has no notifications (renderTop, and 005-opening before the app is here); phones: the notifications menu hangs under the whole top bar (on the bell  |
+| css/010-topbar.css | 56 | Top bar; where the bar is too narrow for all of it (large text, small phones), the name gives way: it falls onto a second line, out of sight; a visitor has no notifications (renderTop, and 005-opening before the app is here); phones: the notifications menu hangs under the whole top bar (on the bell  |
 | css/020-tabbar.css | 12 | Phone tab bar: Home, Search, Start (centre), Chats, Rides |
 | css/030-buttons.css | 33 | Buttons; Chips |
 | css/040-views.css | 83 | Pages; the heading of a box: Blocked students, Report a problem, Earlier rides; what a page shows in place of its cards, across the whole row; and a card drawn again where it stands (035-paint): it doesn't come in a second time; Empty state: the words and the button first, ARIS small beside them (v5 |

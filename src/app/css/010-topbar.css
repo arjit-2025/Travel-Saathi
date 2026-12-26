@@ -34,7 +34,8 @@
 .demo-note{background:var(--brand-tint);color:var(--brand-ink);font-size:.84rem;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--brand) 18%,transparent)}
 .demo-note p{margin:0;padding:8px 0}
 .demo-note a{color:inherit;font-weight:650}
-#docNote .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#docNote .wrap,#stuck .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#stuck .btn{flex:none;margin:8px 3px 11px 0}
 .theme-btn .ic{transition:transform .3s ease}
 .theme-btn:hover .ic{transform:rotate(20deg)}
 .net-note{background:var(--yellow-tint);color:var(--yellow-ink);border-bottom-color:color-mix(in srgb,var(--yellow) 25%,transparent)}

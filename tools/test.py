@@ -8,9 +8,9 @@
 
 App checks live in tools/tests/app-scenarios.js and run in a demo-mode copy of site/app.html; the ones about how the app opens
 and behaves on the real site are in tools/tests/live-scenarios.js. The checks of the home page, the security headers, wrong
-addresses and the www address are written below in Python. Results: "ok" or "FAIL" per check.
+addresses, the www address and a page that gets stuck on its way are written below in Python. Results: "ok" or "FAIL" per check.
 """
-import base64, functools, hashlib, http.server, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request
+import base64, functools, hashlib, http.server, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -323,6 +323,7 @@ SMALL_TO_TAP = """(function(){
 })()"""
 HOME_CHECKS = ("storyLaptop", "storyPhone", "storyStill", "homeSearchBack", "homeSections", "homeNarrow", "homeReadable")
 HEADER_CHECKS = ("headersApp", "headersHome", "wrongAddress", "wwwMovesOn", "shortAddress")
+STUCK_CHECKS = ("stuckPage", "stuckLine", "stuckNewer", "stuckBack", "slowPage")
 
 
 def landing_checks(b, folder, wanted):
@@ -434,21 +435,23 @@ def landing_checks(b, folder, wanted):
     return results
 
 
-def header_checks(b, wanted):
-    """Both pages exactly as Vercel serves them, with the headers from site/vercel.json (v55): the browser runs the pages' own
-    scripts, may load the libraries they use, and refuses everything else. The other checks open files, without headers, so
-    they can't notice a script that the headers refuse, which would leave the live site blank."""
-    results = []
-    names = [n for n in HEADER_CHECKS if n in wanted]
-    if not names:
-        return results
+# what the security headers refuse, kept in the page
+LISTEN = 'window.__no = []; addEventListener("securitypolicyviolation", function(e){ window.__no.push(e.effectiveDirective + " " + e.blockedURI); });'
+
+
+def as_vercel(line=None):
+    """A server that sends the site as Vercel does, with the headers and the short addresses of site/vercel.json. line: see Line."""
     rules = json.loads((SITE / "vercel.json").read_bytes().decode("utf-8"))
     extra = [(h["key"], h["value"]) for h in rules["headers"][0]["headers"]]
     short = {r["source"]: r["destination"] for r in rules["redirects"]}
 
     class AsVercel(http.server.SimpleHTTPRequestHandler):
+        mark = None   # (old, new): another fingerprint in the headers, for a newer page
+
         def do_GET(self):   # a short address leads on, and hands over what stands behind it
             path, mark, more = self.path.partition("?")
+            if line and line.answers(self, path):
+                return None
             if path not in short:
                 return super().do_GET()
             page, hash_, view = short[path].partition("#")
@@ -458,8 +461,9 @@ def header_checks(b, wanted):
             self.end_headers()
 
         def end_headers(self):
+            self.send_header("Cache-Control", "public, max-age=0, must-revalidate")
             for k, v in extra:
-                self.send_header(k, v)
+                self.send_header(k, v.replace(*self.mark) if self.mark else v)
             super().end_headers()
 
         def send_error(self, code, message=None, explain=None):   # an address that doesn't exist
@@ -478,7 +482,18 @@ def header_checks(b, wanted):
     server.daemon_threads = True
     server.handle_error = lambda *a: None   # a page that moves on stops its downloads halfway: nothing to report
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    listen = 'window.__no = []; addEventListener("securitypolicyviolation", function(e){ window.__no.push(e.effectiveDirective + " " + e.blockedURI); });'
+    return server
+
+
+def header_checks(b, wanted):
+    """Both pages exactly as Vercel serves them, with the headers from site/vercel.json (v55): the browser runs the pages' own
+    scripts, may load the libraries they use, and refuses everything else. The other checks open files, without headers, so
+    they can't notice a script that the headers refuse, which would leave the live site blank."""
+    results = []
+    names = [n for n in HEADER_CHECKS if n in wanted]
+    if not names:
+        return results
+    server = as_vercel()
     # adds one script or style from an address: "refused" by the headers, or "allowed" (loaded, or only the network failed)
     load = '''(function(url){ return new Promise(function(done){
       var js = /\\.js$/.test(url), el = document.createElement(js ? "script" : "link");
@@ -493,17 +508,17 @@ def header_checks(b, wanted):
     try:
         for name in names:
             if name == "wrongAddress":
-                results.append(wrong_address(b, server.server_port, listen))
+                results.append(wrong_address(b, server.server_port))
                 continue
             if name == "wwwMovesOn":
                 results.append(www_moves_on(b, server.server_port))
                 continue
             if name == "shortAddress":
-                results.append(short_address(b, server.server_port, listen))
+                results.append(short_address(b, server.server_port))
                 continue
             page = "app.html" if name == "headersApp" else "index.html"
             p = b.page("about:blank", 390, 844)
-            p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+            p.call("Page.addScriptToEvaluateOnNewDocument", source=LISTEN)
             p.call("Page.navigate", url="http://127.0.0.1:%d/%s" % (server.server_port, page)); p.wait_loaded()
             if page == "app.html":   # it can't reach the database here, says so, and still draws the page
                 ran = 'getComputedStyle(document.body).visibility !== "hidden" && !document.documentElement.classList.contains("booting") && !!document.getElementById("signInTop")'
@@ -527,13 +542,13 @@ def header_checks(b, wanted):
     return results
 
 
-def wrong_address(b, port, listen):
+def wrong_address(b, port):
     """404.html, for an address that doesn't exist (v56): it fits every screen, is easy to read in light and dark, and leads back."""
     R, errors = {}, []
     for w, h in ((320, 640), (390, 844), (1280, 800)):
         for dark in (False, True):
             p = b.page("about:blank", w, h, dark=dark)
-            p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+            p.call("Page.addScriptToEvaluateOnNewDocument", source=LISTEN)
             p.call("Page.navigate", url="http://127.0.0.1:%d/no/such-page" % port); p.wait_loaded()
             p.ev(READABLE + "; 1")
             size = "%s%d" % ("dark" if dark else "light", w)
@@ -549,13 +564,13 @@ def wrong_address(b, port, listen):
     return report("wrongAddress", R, errors)
 
 
-def short_address(b, port, listen):
+def short_address(b, port):
     """travelsaathi.site/install (v63), typed, from the code, or tapped in Instagram, which puts something behind it. What stood behind may
     come before the page's name or after it: the app opens the page all the same, with only the logo above."""
     R, errors = {}, []
     for name, more in (("typed", ""), ("fromInstagram", "?fbclid=IwZXh0bgNhZW0"), ("theOtherWay", "?fbclid=IwZXh0bgNhZW0&last")):
         p = b.page("about:blank", 390, 844)
-        p.call("Page.addScriptToEvaluateOnNewDocument", source=listen)
+        p.call("Page.addScriptToEvaluateOnNewDocument", source=LISTEN)
         p.call("Page.navigate", url="http://127.0.0.1:%d/install%s" % (port, more)); p.wait_loaded()
         there = ("location.pathname === '/app.html' && location.hash === '#install' && !!document.querySelector('.in-head h1') && getComputedStyle(document.body).visibility !== 'hidden' && "
                  "document.title.indexOf('Get the app') === 0 && document.querySelector('.top-end').offsetParent === null && window.__no.length === 0")
@@ -568,6 +583,228 @@ def short_address(b, port, listen):
             R[name + "Saw"] = p.ev("location.href + ' ' + document.title + ' ' + window.__no.join()")
         errors += p.errors; p.close()
     return report("shortAddress", R, errors)
+
+
+class Line:
+    """The app's page over a line that a check holds in its hand (v64). cuts: for each time the page is asked for, how much of it comes
+    before the line goes silent, in bytes (0: no answer at all). Every time after these brings the whole page. go(n) lets the rest of the
+    nth answer through. ends: the first one ends there, as if that were all. newer: from that answer on it's a newer version, with headers
+    of its own. gone: from that one on the server can't be reached. worker: the site's service worker is there; without it a page never
+    meets one."""
+    PAGE = (SITE / "app.html").read_bytes()
+    NEWER = PAGE.replace(b"PAGE.runs = true;", b"PAGE.runs = true; window.__newer = 1;")
+
+    def __init__(self, *cuts, ends=False, newer=99, gone=99, worker=False):
+        self.upto, self.ends, self.newer, self.gone, self.worker, self.asked = dict(enumerate(cuts)), ends, newer, gone, worker, []
+
+    def go(self, n, upto=None):
+        self.upto[n] = upto or len(self.NEWER)
+
+    def answers(self, h, path):
+        if path == "/sw.js" and not self.worker:
+            h.send_error(404)
+            return True
+        if path != "/app.html":
+            return False
+        if "sw.js" in (h.headers.get("Referer") or ""):   # the worker fetches its copy: not the page's own question
+            return False
+        n = len(self.asked)
+        self.asked.append(h.headers.get("Sec-Fetch-Mode"))
+        if n >= self.gone:
+            h.connection.shutdown(socket.SHUT_RDWR)
+            return True
+        page = self.NEWER if n >= self.newer else self.PAGE
+        if page is self.NEWER:
+            mark = lambda t: base64.b64encode(hashlib.sha256(INLINE.findall(t.decode("utf-8"))[-1].encode("utf-8")).digest()).decode()
+            h.mark = (mark(self.PAGE), mark(page))
+        sent, until = 0, time.time() + 60
+        while sent < len(page) and time.time() < until:
+            upto = min(self.upto.get(n, len(page)), len(page))
+            if upto <= sent:
+                time.sleep(0.01)
+                continue
+            if not sent:
+                h.send_response(200)
+                h.send_header("Content-Type", "text/html; charset=utf-8")
+                h.send_header(*(("Connection", "close") if self.ends and not n else ("Content-Length", str(len(page)))))
+                h.send_header("ETag", '"newer"' if page is self.NEWER else '"page"')
+                h.end_headers()
+            h.wfile.write(page[sent:upto])
+            h.wfile.flush()
+            sent = upto
+            if self.ends and not n:
+                h.close_connection = True
+                return True
+        return True
+
+
+INLINE = re.compile(r"<script(?![^>]*(?:\bsrc=|ld\+json))[^>]*>(.*?)</script>", re.S)   # as in build.py
+# In these checks a second passes when the check says so: 006-stuck-page is the only one that counts them. __starts: how often the app has
+# started, __ready: how often the page was told that it's complete.
+SECONDS = """(function(){ var real = window.setInterval; window.__starts = window.__ready = 0; window.__second = null;
+document.addEventListener("DOMContentLoaded", function(){ window.__ready++; });
+window.setInterval = function(f, ms){ if (ms === 1000){ window.__second = f; return -1; } if (ms === 60000) window.__starts++; return real.apply(window, arguments); }; })();"""
+STUCK_IN = {"script": Line.PAGE.index(b'<script id="app">') + 150000, "markup": Line.PAGE.index(b"<main>") + 3000, "styles": Line.PAGE.index(b"<style>") + 50000}
+APP_RUNS = "PAGE.runs === true && window.__starts === 1 && !!document.getElementById('signInTop') && document.querySelectorAll('body').length === 1 && !document.getElementById('stuck') && window.__no.length === 0"
+LINE_SHOWS = "(function(){ var n = document.getElementById('stuck'); return !!n && !n.hidden && n.getBoundingClientRect().height > 0; })()"
+DRAWN = "performance.getEntriesByName('first-contentful-paint').length === 1"
+
+
+def stuck_checks(b, wanted):
+    """The app's page gets stuck on its way (v64, 006-stuck-page), with the real security headers. A second passes only when a check says so,
+    and a line brings only what it's told to: nothing here depends on how fast the computer is."""
+    results = []
+
+    def opened(line, hash_=""):
+        p = b.page("about:blank", 390, 844)
+        p.call("Network.enable")
+        p.call("Network.setBlockedURLs", urls=["*://*.googleapis.com/*", "*://cdn.jsdelivr.net/*", "*://unpkg.com/*"])   # nothing may depend on them
+        p.call("Page.addScriptToEvaluateOnNewDocument", source=LISTEN + SECONDS)
+        p.server = as_vercel(line)
+        p.address = "http://127.0.0.1:%d/app.html%s" % (p.server.server_port, hash_)
+        p.call("Page.navigate", url=p.address)
+        return p
+
+    def until(p, js, ms=10000):
+        end = time.time() + ms / 1000
+        while time.time() < end:
+            if (js() if callable(js) else p.ev(js)) is True:
+                return True
+            time.sleep(0.03)
+        return False
+
+    def arrived(p, place):
+        """What was sent is on the page: it's there, and has stopped growing."""
+        there = {"script": "!!document.getElementById('app')", "markup": "!!document.querySelector('main')", "styles": "!!document.querySelector('style')"}[place]
+        until(p, there)
+        size, same = 0, 0
+        while same < 4:
+            now = p.ev("document.documentElement.textContent.length")
+            size, same = now, same + 1 if now == size else 0
+            time.sleep(0.05)
+
+    def seconds(p, ready, most=30):
+        """Lets seconds pass, one by one, until something happens. Says how many it took."""
+        for n in range(1, most + 1):
+            p.ev("window.__second && window.__second(); 1")
+            if until(p, ready, 150):
+                return n
+        return 0
+
+    def closed(p):
+        p.server.shutdown()
+        bad = p.errors
+        p.close()
+        return bad
+
+    if "stuckPage" in wanted:
+        # in the script (then the page around it stays as it is), in the markup and in the styles. Later the old line wakes up: nothing starts twice
+        R, errors = {}, []
+        for place, cut in STUCK_IN.items():
+            line = Line(cut)
+            p = opened(line, "#find")
+            arrived(p, place)
+            p.ev("if (document.body) document.body.same = 1; 1")
+            n = seconds(p, lambda: len(line.asked) == 2)
+            R[place] = until(p, APP_RUNS) and n >= 5 and p.ev("location.hash") == "#find"   # one second of growth, four of silence
+            R[place + "Drawn"] = until(p, DRAWN)
+            R[place + "TellsWhoWaits"] = p.ev("window.__ready") == 1   # 005: on a slow line a visitor's font and library wait for the page
+            if place == "script":
+                R["staysAsItIs"] = p.ev("document.body.same") == 1
+            line.go(0)
+            R[place + "WakesUp"] = until(p, "document.readyState === 'complete'") and p.ev(APP_RUNS) is True and len(line.asked) == 2
+            errors += closed(p)
+            if not all(R.values()):   # whatever is wrong takes long to wait for: once is enough
+                break
+        else:   # an answer that ends too early leaves an empty page with half of the styles: both come anew
+            p = opened(Line(STUCK_IN["styles"], ends=True))
+            until(p, "document.readyState !== 'loading'")
+            seconds(p, "PAGE.runs")
+            full = Line.PAGE[Line.PAGE.index(b"<style>") + 7:Line.PAGE.index(b"</style>")].decode("utf-8")
+            R["endsTooEarly"] = until(p, APP_RUNS) and p.ev("Array.from(document.querySelectorAll('style')).filter(function(s){ return s.textContent === %s; }).length" % json.dumps(full)) == 1
+            errors += closed(p)
+        results.append(report("stuckPage", R, errors))
+    if "stuckLine" in wanted:
+        # nothing answers any more: after ten seconds a line says so. The tap asks once more; and when the rest comes by itself, the line goes
+        R, errors = {}, []
+        big = "(function(){ var r = document.querySelector('#stuck button').getBoundingClientRect(), n = document.getElementById('stuck').getBoundingClientRect(); return r.width >= 40 && r.height >= 40 && n.top >= 0 && r.bottom < 250 && r.right <= innerWidth; })()"
+        for place, how in (("script", "tap"), ("styles", "tap"), ("markup", "byItself")):
+            line = Line(STUCK_IN[place], 0, gone=2 if how == "byItself" else 99)
+            p = opened(line)
+            arrived(p, place)
+            n = seconds(p, LINE_SHOWS)
+            R[place] = n >= 11 and len(line.asked) == 2 and "got stuck while loading" in (p.ev("document.getElementById('stuck').innerText") or "") and until(p, DRAWN)
+            R[place + "EasyToTap"] = p.ev(big) is True
+            if place != "styles":
+                p.ev(READABLE + "; 1")
+                faint = p.ev("window.__readable(document.getElementById('stuck'))")
+                R[place + "Readable"] = faint == []
+            if how == "tap":
+                p.ev("document.querySelector('#stuck button').click(); 1")
+                R[place + "Tap"] = until(p, APP_RUNS) and len(line.asked) == 3
+            else:   # without a connection the tap changes nothing, and the button can be tapped again
+                R["saysLoading"] = p.ev("(function(){ var b = document.querySelector('#stuck button'), w = b.offsetWidth; b.click(); return b.innerText + ' ' + b.disabled + ' ' + (b.offsetWidth - w); })()") == "Loading… true 0"
+                R["tapAgain"] = until(p, "document.querySelector('#stuck button').innerText === 'Load it again' && !document.querySelector('#stuck button').disabled")
+                line.go(0)
+                until(p, "PAGE.runs")
+                p.ev("window.__second(); 1")
+                R[place + "ComesByItself"] = until(p, APP_RUNS)
+            errors += closed(p)
+            if not all(R.values()):
+                break
+        results.append(report("stuckLine", R, errors))
+    if "stuckNewer" in wanted:
+        # the second answer is a newer version, whose script may not run in this page: the page is loaded anew, at the same place
+        line = Line(STUCK_IN["script"], newer=1)
+        p = opened(line, "#start")
+        arrived(p, "script")
+        seconds(p, lambda: len(line.asked) >= 2)
+        R = {"newerPage": until(p, "window.__newer === 1 && " + APP_RUNS), "samePlace": p.ev("location.hash") == "#start", "askedThreeTimes": line.asked == ["navigate", "cors", "navigate"]}
+        results.append(report("stuckNewer", R, closed(p)))
+    if "stuckBack" in wanted:
+        # a phone that was here before: its worker has a page. A newer one gets stuck, and then there's no signal at all: the tap opens the page it has
+        line = Line(worker=True)
+        p = opened(line)
+        until(p, "PAGE.runs")
+        p.ev("navigator.serviceWorker.register('/sw.js').then(function(){ return 1; })")   # the app does that as soon as the database has answered
+        R = {"keepsAPage": until(p, "!!navigator.serviceWorker.controller && caches.open('app').then(function(c){ return c.match('/app.html'); }).then(Boolean)")}
+        line.upto, line.newer, line.gone = {1: STUCK_IN["script"]}, 1, 2
+        p.call("Page.navigate", url="about:blank")
+        p.call("Page.navigate", url=p.address)
+        until(p, lambda: len(line.asked) == 2)
+        arrived(p, "script")
+        R["stuck"] = seconds(p, LINE_SHOWS) >= 11 and p.ev("PAGE.runs") is False
+        p.ev("document.querySelector('#stuck button').click(); 1")
+        R["opensThePageItHas"] = until(p, "window.__newer === undefined && " + APP_RUNS)
+        results.append(report("stuckBack", R, closed(p)))
+    if "slowPage" in wanted:
+        # a slow line with pauses: whoever waits for the page doesn't make it slower still by asking for it again at every one of them
+        here = "document.documentElement.textContent.length"
+        line, R, said = Line(STUCK_IN["styles"], 0), {}, []
+        p = opened(line)
+
+        def pause(n):   # a second in which more has come, and n without
+            arrived(p, "styles")
+            for _ in range(n + 1):
+                p.ev("window.__second(); 1")
+                said.append(p.ev(LINE_SHOWS))
+            until(p, lambda: len(line.asked) == 2, 150)   # it has asked by now, if it does
+            before, sent = p.ev(here), line.upto[0]
+            while p.ev(here) == before and sent < len(Line.PAGE) - 9000:   # Chrome puts a long script into the page in steps, up to two seconds apart
+                sent += 500
+                line.go(0, sent)
+                time.sleep(0.05)
+        pause(3)
+        pause(3)
+        R["leavesItAlone"] = len(line.asked) == 1
+        pause(7)
+        R["asksOnce"] = until(p, lambda: len(line.asked) == 2)   # on a slow computer the question takes a moment to get here
+        pause(9)   # not clearly longer than seven
+        R["learnsFromThat"] = len(line.asked) == 2 and not any(said)
+        line.go(0)
+        R["runs"] = until(p, APP_RUNS) and len(line.asked) == 2
+        results.append(report("slowPage", R, closed(p)))
+    return results
 
 
 def www_moves_on(b, port):
@@ -664,7 +901,7 @@ def main():
     b, ok = None, []
     try:
         picked = lambda names: [n for n in names if not args or any(a.lower() in n.lower() for a in args)]
-        kinds = [picked(make_test_copy(folder)), picked(make_live_copy(folder)), picked(HOME_CHECKS + HEADER_CHECKS)]
+        kinds = [picked(make_test_copy(folder)), picked(make_live_copy(folder)), picked(HOME_CHECKS + HEADER_CHECKS + STUCK_CHECKS)]
         if part:   # every third check, for example, so that each part has its share of the long ones
             mine = sum(kinds, [])[nth - 1::parts]
             kinds = [[n for n in names if n in mine] for names in kinds]
@@ -680,6 +917,7 @@ def main():
             server.shutdown()
         ok += landing_checks(b, folder, pages)
         ok += header_checks(b, pages)
+        ok += stuck_checks(b, pages)
         if "--shots" in sys.argv:
             screenshots(b, folder)
     finally:

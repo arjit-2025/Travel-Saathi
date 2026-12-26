@@ -27,7 +27,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
 /*@@include js/000-config.js@@*/
-/*@@include js/005-opening.js@@*/</script>
+/*@@include js/005-opening.js@@*/
+/*@@include js/006-stuck-page.js@@*/</script>
 <style>
 /*@@include css/*.css@@*/</style>
 <!-- Vercel Web Analytics: counts visits, no cookies. Switch it on in Vercel > your project > Analytics. -->
@@ -288,10 +289,11 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="toasts news" id="news" aria-live="polite"></div>
 
-<script>
+<script id="app">
 (function(){
 "use strict";
 /*@@include js/*.js@@*/})();
 </script>
+<i id="whole" hidden></i>
 </body>
 </html>
