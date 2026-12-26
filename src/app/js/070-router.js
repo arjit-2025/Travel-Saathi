@@ -32,6 +32,7 @@ function show(v){
   const was = state.view, changed = was !== v;
   state.view = v;
   document.documentElement.classList.toggle("bare", v === "install" && !isStandalone());   // one job there: no menu that leads away (327)
+  if (changed) state.since = Date.now();   // this page was opened just now
   if (changed && v === "admin") adminEnter();
   if (changed && v === "install") installEnter(was);
   if (changed && was === "install") installLeave();

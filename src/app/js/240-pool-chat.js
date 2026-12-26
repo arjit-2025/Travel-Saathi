@@ -70,8 +70,7 @@ function renderBoardView(){
     '<button class="btn btn-soft btn-sm" type="button" data-act="safety" data-id="'+p.id+'">'+ic("shield",16)+'Safety</button>'+
     (isDeparted(p) ? '' : '<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share pool">'+ic("share",17)+'</button>'));
   if ($("#poolSel")) $("#poolSel").value = p.id;
-  const fold = $("#sbThanks details"), open = !!fold && fold.open && fold.dataset.pool === p.id;
-  if (paint($("#sbThanks"), p.cancelled ? cancelledCard(p, true) : thanksFold(p)) && open && $("#sbThanks details")) $("#sbThanks details").open = true;
+  paint($("#sbThanks"), p.cancelled ? cancelledCard(p, true) : thanksBar(p));
   paintTabs($("#boardTabs"), "btab", [["chat", ic("chat",15)+'Chat'+(p.unread ? ' <span class="cnt">'+p.unread+' new</span>' : '')], ["split", ic("calc",15)+'Fare plan'], ["trip", ic("ticket",15)+'Trip']].filter(t => t[0] !== "split" || !p.cancelled), tab, "boardTabBody");
   $(".chat-panel").classList.toggle("fit", tab === "chat");   // only the messages scroll in a box of their own
   paint($("#sbTrip"), ONE_COLUMN.matches ? "" : tripHTML(p));

@@ -18,7 +18,7 @@
 .status.open{background:var(--brand-tint);color:var(--brand-ink)}
 .status.past{background:var(--surface-2);color:var(--ink-3)}
 .status.off{background:var(--red-tint);color:var(--red-ink)}
-.ride > :is(.book-banner,.thx){margin:0}
+.ride > .book-banner{margin:0}
 /* a pool that was cancelled under me (235): what happened, and what to do now */
 .gone-why{margin:0}
 .gone-why b{color:var(--red-ink)}

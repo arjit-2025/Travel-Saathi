@@ -34,11 +34,12 @@ const DATA_CSS = "body{margin:0;background:#F2E6D6;color:#0A1033;font:16px/1.5 s
   "li,dl div{padding:10px 0;border-bottom:1px solid #DDD1C0}li:last-child,dl div:last-child{border:0}li b,li span,dt,dd{display:block;margin:0;overflow-wrap:anywhere}li span,dt{color:#4A5170;font-size:.92rem}dd{font-weight:600}a{color:#1F4BFF}"+
   "@media (min-width:520px){dl div{display:grid;grid-template-columns:220px 1fr;gap:16px}}@media print{body{background:#fff}ul,dl{border-width:1px}li,dl div{break-inside:avoid}}";
 function dataPage(d){
-  const P = d.profile || {}, list = x => Array.isArray(x) ? x : [], way = x => esc(x.from+" → "+x.to), kinds = Object.fromEntries(THANKS_KINDS), slots = Object.fromEntries(ALERT_SLOTS);
+  const P = d.profile || {}, list = x => Array.isArray(x) ? x : [], way = x => esc(x.from+" → "+x.to), slots = Object.fromEntries(ALERT_SLOTS);
   const day = t => t.getDate()+" "+MONTHS[t.getMonth()]+" "+t.getFullYear(), at = iso => { const t = new Date(iso); return day(t)+", "+fmt12(t); }, on = v => v ? "On" : "Off";
   const rows = pairs => '<dl>'+pairs.filter(Boolean).map(x => '<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl>';
   const item = (head, lines) => '<li><b>'+head+'</b>'+lines.filter(Boolean).map(x => '<span>'+x+'</span>').join("")+'</li>';
   const part = (title, items, none) => '<h2>'+title+(items.length ? ' <small>('+items.length+')</small>' : '')+'</h2>'+(items.length ? '<ul>'+items.join("")+'</ul>' : '<p>'+none+'</p>');
+  const kinds = {on_time:"On time", friendly:"Friendly", fair:"Fair with the fare", safe:"Felt safe"};   // until v65 one could say what for
   const thanked = x => item('For the ride on '+at(x.ride), [list(x.kinds).map(k => esc(kinds[k] || k)).join(", ")]);
   const pool = x => item(at(x.at)+' · '+way(x), [
     (x.host ? 'You started this pool'+(x.posted ? ' on '+at(x.posted) : '') : 'You joined on '+at(x.joined)+(x.left ? ' and left on '+at(x.left) : ''))+(x.cancelled ? '. It was cancelled.' : '.'),

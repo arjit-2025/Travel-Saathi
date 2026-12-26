@@ -656,7 +656,7 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .status.open{background:var(--brand-tint);color:var(--brand-ink)}
 .status.past{background:var(--surface-2);color:var(--ink-3)}
 .status.off{background:var(--red-tint);color:var(--red-ink)}
-.ride > :is(.book-banner,.thx){margin:0}
+.ride > .book-banner{margin:0}
 .gone-why{margin:0}
 .gone-why b{color:var(--red-ink)}
 .ride.in-chat{margin:0 0 12px}
@@ -787,31 +787,27 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .plan-note.warn{background:var(--red-tint);border-color:transparent;color:var(--red-ink)}
 .agreed-tag{color:var(--green-ink);font-weight:600}
 .agreed-tag .ic{display:inline-block;margin-right:3px;vertical-align:-2px}
-.thx{margin:4px 0 14px;padding:14px 16px;border-radius:16px;background:var(--brand-tint);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--hard)}
-.thx-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
-.thx-head > span{width:38px;height:38px;flex:none;border-radius:12px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;border:2px solid var(--edge)}
-.thx-head b{display:block;font-size:1.02rem}
-.thx-head small{display:block;color:var(--ink-2);font-size:.85rem;line-height:1.4}
-.thx-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.thx-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--edge);border-radius:12px;padding:7px 8px 7px 10px}
-.thx-list b{display:block;font-size:.93rem}
-.thx-list small{display:block;color:var(--ink-3);font-size:.78rem}
-.thx-done{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;background:var(--green-tint);color:var(--green-ink);font-weight:700;font-size:.88rem}
-.thx.fold{margin:0 0 10px;padding:0 14px}
-.thx.fold summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
-.thx.fold summary::-webkit-details-marker{display:none}
-.thx.fold summary .ic{color:var(--brand-ink);flex:none}
-.thx.fold summary span{margin-left:auto;font-weight:700;color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
-.thx.fold[open]{padding-bottom:14px}
-.thx.fold[open] summary span{visibility:hidden}
-.thx-who{display:flex;gap:12px;align-items:center;margin:0 0 12px}
-.thx-who b{display:block}
-.thx-who small{color:var(--ink-2);font-size:.86rem}
-.thx-ask{margin:0 0 6px;font-weight:650}
-.thx-ask span{color:var(--ink-3);font-weight:500}
-.thx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
-.thx-chips .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
-.thx-note{margin:0 0 14px;color:var(--ink-2);font-size:.86rem}
+.thx{padding:12px 14px 14px;border-radius:16px;background:var(--brand-tint);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--hard)}
+.thx > b{display:block;font-size:1.02rem}
+.thx > small{display:block;color:var(--ink-2);font-size:.85rem;line-height:1.4}
+.thx > small span{display:inline-block}
+.hearts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.heart{max-width:100%;height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 11px 0 5px;border:1.5px solid var(--edge);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:.93rem;font-weight:600;cursor:pointer}
+@media (hover:hover){.heart:hover{background:var(--surface-2)}}
+.heart span:not(.avatar){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heart .ic{flex:none}
+.heart[aria-pressed="true"] .ic{fill:var(--brand)}
+.heart[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.thx.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 10px;padding:4px 6px 4px 14px}
+.thx.bar .hearts{margin:0;gap:6px}
+@media (max-width:760px){
+.thx.bar{gap:4px 8px;padding:4px 5px 4px 12px}
+.thx.bar > b{font-size:.95rem}
+.thx.bar .hearts{gap:5px}
+.thx.bar .heart{gap:6px;padding:0 8px 0 4px}
+.thx.bar .heart span:not(.avatar){display:none}
+.thx.bar:has(.heart:nth-child(5)) .hearts{display:contents}
+}
 .thx-me{display:flex;gap:14px;align-items:center;margin-top:12px}
 #pfStats:empty + #pfThanks .thx-me{margin-top:0}
 .thx-me .thx-big{font-size:1.65rem;font-weight:650;letter-spacing:-.03em;line-height:1.1}
@@ -941,7 +937,7 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .pay-line b{font-size:.94rem;font-weight:650;overflow-wrap:anywhere}
 .pay-line small{font-size:.84rem;color:var(--ink-2)}
 .pay-line .btn{flex:none}
-.ride .pay-line{margin:4px 0 14px;padding:10px 14px;border:2px solid var(--edge);border-radius:14px}
+.ride .pay-line{padding:10px 14px;border:2px solid var(--edge);border-radius:14px}
 .pay-each{margin:0 0 14px;font-size:.95rem;line-height:1.45}
 .pay-each:empty{display:none}
 .pay-each .no{color:var(--red-ink);font-weight:600}
@@ -1403,7 +1399,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 .me-chip{height:42px;min-width:42px;justify-content:center;padding:0 5px}
 .nav a{height:42px}
 .chip,.qchip,.date-chips button,.date-pick,.seg button,.toast button{height:40px}
-.code-inp,.fb-row .btn{height:44px}
+.code-inp,.fb-row .btn,.heart{height:44px}
 .dp-clear{width:40px;height:40px;margin:0 -4px 0 -6px}
 .stop-chip{padding:0 0 0 14px;gap:0}
 .stop-chip button{width:40px;height:40px;background:transparent}
@@ -1893,8 +1889,8 @@ const state = {
 womenMode:false,
 find:{from:null, to:null, date:"", cab:"any", women:false, code:""},
 ridesTab:"active", boardPool:null, boardTab:"chat", profileTab:"prefs",
-notifs:[], blocked:[], typing:null, view:"explore", editingProfile:false, isAdmin:false,
-thanks:{count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}
+notifs:[], blocked:[], typing:null, view:"explore", since:0, editingProfile:false, isAdmin:false,
+thanks:{count:0, sent:{}, mine:{}, counts:{}, demoBack:false}
 };
 let startForm = {from:null, to:null, cab:"sedan", stops:[]};
 const $ = (s, r) => (r||document).querySelector(s);
@@ -2212,6 +2208,7 @@ function show(v){
 const was = state.view, changed = was !== v;
 state.view = v;
 document.documentElement.classList.toggle("bare", v === "install" && !isStandalone());
+if (changed) state.since = Date.now();
 if (changed && v === "admin") adminEnter();
 if (changed && v === "install") installEnter(was);
 if (changed && was === "install") installLeave();
@@ -3870,8 +3867,7 @@ paint($("#sbBar"), (mine.length > 1 ? '<label class="sr" for="poolSel">Pool</lab
 '<button class="btn btn-soft btn-sm" type="button" data-act="safety" data-id="'+p.id+'">'+ic("shield",16)+'Safety</button>'+
 (isDeparted(p) ? '' : '<button class="icon-btn" type="button" data-act="share" data-id="'+p.id+'" aria-label="Share pool">'+ic("share",17)+'</button>'));
 if ($("#poolSel")) $("#poolSel").value = p.id;
-const fold = $("#sbThanks details"), open = !!fold && fold.open && fold.dataset.pool === p.id;
-if (paint($("#sbThanks"), p.cancelled ? cancelledCard(p, true) : thanksFold(p)) && open && $("#sbThanks details")) $("#sbThanks details").open = true;
+paint($("#sbThanks"), p.cancelled ? cancelledCard(p, true) : thanksBar(p));
 paintTabs($("#boardTabs"), "btab", [["chat", ic("chat",15)+'Chat'+(p.unread ? ' <span class="cnt">'+p.unread+' new</span>' : '')], ["split", ic("calc",15)+'Fare plan'], ["trip", ic("ticket",15)+'Trip']].filter(t => t[0] !== "split" || !p.cancelled), tab, "boardTabBody");
 $(".chat-panel").classList.toggle("fit", tab === "chat");
 paint($("#sbTrip"), ONE_COLUMN.matches ? "" : tripHTML(p));
@@ -4260,81 +4256,75 @@ else if (what === "copy") copyWords(b, payState(p).upi, $("[data-upi-id]", b.clo
 else if (what === "done"){ const s = payState(p); if (s.me && s.me.owes){ paidAt = Date.now(); sendMsg(p, PAY.share(s.me.left), firstName(s.by)+" knows that you’ve paid."); } }
 else takeBack(p, PAY[what]);
 });
-const THANKS_KINDS = [["on_time", "On time"], ["friendly", "Friendly"], ["fair", "Fair with the fare"], ["safe", "Felt safe"]];
-const THANKS_WORDS = {on_time:"being on time", friendly:"being friendly", fair:"being fair with the fare", safe:"making the ride feel safe"};
+const HEARTS = {wait:4000};
 const DEMO_THANKS = {u1:12, u2:9, u3:4, u4:2, u5:7, u6:1, u7:5, u8:6, u9:3, u11:8, u12:2, u13:3, u14:1};
-function thanksReset(){ state.thanks = {count:0, kinds:{}, sent:{}, counts:{}, demoBack:false}; }
+function thanksReset(){ state.thanks = {count:0, sent:{}, mine:{}, counts:{}, demoBack:false}; }
 function thanksCount(id){ return LIVE.on ? (state.thanks.counts[id] || 0) : (DEMO_THANKS[id] || 0); }
-function thanksSent(p, id){ return !!state.thanks.sent[p.id + ":" + id]; }
+function thanksSent(p, id){ const key = p.id + ":" + id; return !!(state.thanks.sent[key] || state.thanks.mine[key]); }
 function thanksPeople(p){ return p.members.filter(m => m !== "me" && !isGone(m) && state.blocked.indexOf(m) < 0); }
 function canThank(p){
 return !!me && isMember(p) && !p.cancelled && isOver(p) &&
 Date.now() - p.time.getTime() < timing("boardDays")*86400000 && thanksPeople(p).length > 0;
 }
 function thanksStrip(p){
-if (!canThank(p)) return "";
-const until = fullDay(new Date(p.time.getTime() + timing("boardDays")*86400000));
-return '<div class="thx"><div class="thx-head"><span>'+ic("heart",20)+'</span><div><b>How was the ride?</b>'+
-'<small>Say thanks to your co-riders. You can until '+until+'.</small></div></div>'+thanksList(p)+'</div>';
+return canThank(p) ? '<div class="thx"><b>Good ride?</b><small><span>A heart says thanks.</span> <span>Only they see it’s from you.</span></small>'+hearts(p)+'</div>' : "";
 }
-function thanksFold(p){
-if (!canThank(p) || thanksPeople(p).every(m => thanksSent(p, m))) return "";
-return '<details class="thx fold" data-pool="'+esc(p.id)+'"><summary>'+ic("heart",18)+'<b>How was the ride?</b><span>Say thanks</span></summary>'+thanksList(p)+'</details>';
+function thanksBar(p){
+const now = m => { const h = state.thanks.mine[p.id + ":" + m]; return !!h && h.at > state.since; };
+return canThank(p) && thanksPeople(p).some(m => !thanksSent(p, m) || now(m)) ? '<div class="thx bar"><b>Good ride?</b>'+hearts(p)+'</div>' : "";
 }
-function thanksList(p){
-return '<ul class="thx-list">'+thanksPeople(p).map(m => '<li>'+avatar(m,"sm")+'<span><b>'+esc(nm(m))+'</b><small>'+(m === p.host ? "Host" : "Co-rider")+'</small></span>'+
-(thanksSent(p, m) ? '<span class="thx-done">'+ic("check",16)+'Thanked</span>'
-: '<button class="btn btn-ghost btn-sm" type="button" data-thank="'+esc(m)+'" data-pool="'+esc(p.id)+'">'+ic("heart",15)+'Thank</button>')+'</li>').join("")+'</ul>';
+function hearts(p){
+return '<div class="hearts" role="group" aria-label="A heart says thanks">'+thanksPeople(p).map(m => { const on = thanksSent(p, m);
+return '<button class="heart" type="button" data-thank="'+esc(m)+'" data-pool="'+esc(p.id)+'" aria-pressed="'+on+'" aria-label="Thank '+esc(nm(m))+'"'+(offline() && !on ? ' aria-disabled="true"' : "")+'>'+
+avatar(m,"sm")+'<span>'+esc(firstName(m))+'</span>'+ic("heart",20)+'</button>'; }).join("")+'</div>';
 }
 function thanksCardHTML(){
 const T = state.thanks; if (T.lost && !T.count) return '<div class="panel"><p class="hint" style="margin:0">Your thanks didn’t load. They show here once the connection is better.</p></div>';
-const top = Object.keys(T.kinds).filter(k => THANKS_WORDS[k] && T.kinds[k] > 0).sort((a, b) => T.kinds[b] - T.kinds[a]).slice(0, 2);
 return '<div class="panel thx-me"><span>'+ic("heart",20)+'</span><div><div class="thx-big">'+T.count+'</div><small>'+
-(T.count ? "Thanks from co-riders"+(top.length ? " · most often for "+top.map(k => THANKS_WORDS[k]).join(" and ") : "")
-: "No thanks yet. After a ride, your co-riders can thank you here.")+'</small></div></div>';
+(T.count ? "Thanks from co-riders" : "No thanks yet. After a ride, your co-riders can thank you here.")+'</small></div></div>';
 }
 function thanksLine(id){
 const n = me ? thanksCount(id) : 0;
 return n ? '<p class="thx-host">'+ic("heart",14)+'Thanked '+n+(n === 1 ? " time" : " times")+' by co-riders</p>' : "";
 }
-function openThank(p, id){
-const first = nm(id).split(" ")[0];
-const t = openDialog(ic("heart",22)+" Thank "+esc(first)+"?",
-'<div class="thx-who">'+avatar(id)+'<div><b>'+esc(nm(id))+'</b><small>'+(id === p.host ? "Host" : "Co-rider")+' of your ride to '+esc(ends(p)[1].name)+'</small></div></div>'+
-'<p class="thx-ask">What went well? <span>(optional)</span></p>'+
-'<div class="thx-chips" role="group" aria-label="What went well">'+THANKS_KINDS.map(k => '<button class="chip" type="button" data-kind="'+k[0]+'" aria-pressed="false">'+k[1]+'</button>').join("")+'</div>'+
-'<p class="thx-note">'+esc(first)+' gets a notice. Only they see who thanked them.</p>'+
-'<div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" id="thxSend">'+ic("heart",16)+'Send thanks</button></div>',
-box => {
-$$(".thx-chips .chip", box).forEach(c => c.addEventListener("click", () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true"))));
-const send = $("#thxSend", box);
-send.addEventListener("click", async () => {
-const kinds = $$('.thx-chips .chip[aria-pressed="true"]', box).map(c => c.dataset.kind);
-if (LIVE.on){ const done = working(send, "Sending…"); if (!(await liveThank(p, id, kinds))){ done(); return; } }
-else demoThank(p, id);
-state.thanks.sent[p.id + ":" + id] = true;
-if (dialogIs(t)) closeDialog();
-toast("Thanks sent to "+first+".");
-renderView();
-});
-});
+function showHearts(){
+$$(".heart").forEach(b => { const p = findPool(b.dataset.pool); if (p) b.setAttribute("aria-pressed", String(thanksSent(p, b.dataset.thank))); });
 }
+document.addEventListener("click", e => {
+const b = e.target.closest("[data-thank]"), p = b && findPool(b.dataset.pool), id = b && b.dataset.thank;
+if (!p || !canThank(p) || thanksPeople(p).indexOf(id) < 0) return;
+const key = p.id + ":" + id, mine = state.thanks.mine, h = mine[key];
+if (h && h.timer){
+if (Date.now() - h.at < 600) return;
+clearTimeout(h.timer); delete mine[key]; showHearts(); return;
+}
+if (thanksSent(p, id)){ toast(firstName(id)+" already has your thanks."); return; }
+if (offline()){ toast("No connection. You can say thanks once you’re back online."); return; }
+mine[key] = {pool:p.id, to:id, at:Date.now(), timer:setTimeout(sendHeart, HEARTS.wait, key)};
+showHearts();
+const heart = $(".ic", b); if (!reduce && heart.animate) heart.animate([{transform:"none"}, {transform:"scale(1.4)"}, {transform:"none"}], {duration:320, easing:"ease-out"});
+});
+async function sendHeart(key){
+const T = state.thanks, h = T.mine[key]; if (!h || !h.timer) return;
+clearTimeout(h.timer); h.timer = 0;
+const p = findPool(h.pool); if (!p || thanksPeople(p).indexOf(h.to) < 0){ delete T.mine[key]; return; }
+const no = LIVE.on ? await liveThank(p, h.to) : demoThank(p, h.to);
+if (!no || state.thanks !== T) return;
+delete T.mine[key]; showHearts(); toast(firstName(h.to)+" didn’t get your thanks. "+no);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) Object.keys(state.thanks.mine).forEach(key => sendHeart(key)); });
 function demoThank(p, id){
-if (state.thanks.demoBack) return;
+if (state.thanks.demoBack) return "";
 state.thanks.demoBack = true;
 const back = thanksPeople(p).find(m => m !== id) || id;
 setTimeout(() => {
 if (!me || LIVE.on) return;
-state.thanks.count++; state.thanks.kinds.friendly = (state.thanks.kinds.friendly || 0) + 1;
-state.notifs.unshift({text:nm(back)+" thanked you for the ride to "+ends(p)[1].name+": friendly.", at:new Date(), read:false, view:"profile", pool:null, kind:"thanks"});
+state.thanks.count++;
+state.notifs.unshift({text:nm(back)+" thanked you for the ride to "+ends(p)[1].name+".", at:new Date(), read:false, view:"profile", pool:null, kind:"thanks"});
 renderTop(); if (state.view === "profile") renderView();
 }, 2500);
+return "";
 }
-document.addEventListener("click", e => {
-const b = e.target.closest("[data-thank]"); if (!b) return;
-const p = findPool(b.dataset.pool); if (!p || !canThank(p) || thanksPeople(p).indexOf(b.dataset.thank) < 0 || dialogBusy()) return;
-openThank(p, b.dataset.thank);
-});
 function contactsOver(){ return '<p class="hint" style="margin:0 0 14px">Numbers show only until '+timing("chatGraceHours")+' hours after the ride, so they’re hidden again now.</p>'; }
 function shareSwitch(id){
 return !me || !me.phone ? "" : '<label class="toggle-card share-card"><span><b>Share my number</b><small>'+esc(me.phone)+'. Only co-riders who share theirs see it.</small></span><span class="switch"><input type="checkbox" role="switch" class="ok" id="'+id+'"'+(me.shareDefault ? " checked" : "")+'></span></label>';
@@ -4558,11 +4548,12 @@ const DATA_CSS = "body{margin:0;background:#F2E6D6;color:#0A1033;font:16px/1.5 s
 "li,dl div{padding:10px 0;border-bottom:1px solid #DDD1C0}li:last-child,dl div:last-child{border:0}li b,li span,dt,dd{display:block;margin:0;overflow-wrap:anywhere}li span,dt{color:#4A5170;font-size:.92rem}dd{font-weight:600}a{color:#1F4BFF}"+
 "@media (min-width:520px){dl div{display:grid;grid-template-columns:220px 1fr;gap:16px}}@media print{body{background:#fff}ul,dl{border-width:1px}li,dl div{break-inside:avoid}}";
 function dataPage(d){
-const P = d.profile || {}, list = x => Array.isArray(x) ? x : [], way = x => esc(x.from+" → "+x.to), kinds = Object.fromEntries(THANKS_KINDS), slots = Object.fromEntries(ALERT_SLOTS);
+const P = d.profile || {}, list = x => Array.isArray(x) ? x : [], way = x => esc(x.from+" → "+x.to), slots = Object.fromEntries(ALERT_SLOTS);
 const day = t => t.getDate()+" "+MONTHS[t.getMonth()]+" "+t.getFullYear(), at = iso => { const t = new Date(iso); return day(t)+", "+fmt12(t); }, on = v => v ? "On" : "Off";
 const rows = pairs => '<dl>'+pairs.filter(Boolean).map(x => '<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>').join("")+'</dl>';
 const item = (head, lines) => '<li><b>'+head+'</b>'+lines.filter(Boolean).map(x => '<span>'+x+'</span>').join("")+'</li>';
 const part = (title, items, none) => '<h2>'+title+(items.length ? ' <small>('+items.length+')</small>' : '')+'</h2>'+(items.length ? '<ul>'+items.join("")+'</ul>' : '<p>'+none+'</p>');
+const kinds = {on_time:"On time", friendly:"Friendly", fair:"Fair with the fare", safe:"Felt safe"};
 const thanked = x => item('For the ride on '+at(x.ride), [list(x.kinds).map(k => esc(kinds[k] || k)).join(", ")]);
 const pool = x => item(at(x.at)+' · '+way(x), [
 (x.host ? 'You started this pool'+(x.posted ? ' on '+at(x.posted) : '') : 'You joined on '+at(x.joined)+(x.left ? ' and left on '+at(x.left) : ''))+(x.cancelled ? '. It was cancelled.' : '.'),
@@ -6182,25 +6173,27 @@ if (state.view === "profile") renderProfile();
 }
 async function liveThanksLoad(hostIds, force){
 if (!LIVE.on || !LIVE.uid) return;
-if (!force && Date.now() - (state.thanks.at || 0) < 60000) return;
-state.thanks.at = Date.now();
+const T = state.thanks;
+if (!force && Date.now() - (T.at || 0) < 60000) return;
+T.at = Date.now();
 try {
 const both = await Promise.all([LIVE.sb.rpc("my_thanks"), LIVE.sb.rpc("thanks_counts", {p_users:(hostIds || []).filter(Boolean)})]);
 const mine = both[0].data, counts = both[1].data;
 if (!both[0].error && mine){
-state.thanks.count = +mine.count || 0; state.thanks.kinds = mine.kinds || {};
-state.thanks.sent = {}; (mine.sent || []).forEach(s => { state.thanks.sent[s.pool + ":" + s.to] = true; });
+T.count = +mine.count || 0;
+T.sent = {}; (mine.sent || []).forEach(s => { T.sent[s.pool + ":" + s.to] = true; });
 }
-if (!both[1].error && counts) state.thanks.counts = counts;
-state.thanks.lost = !!both[0].error;
-} catch(e){ state.thanks.lost = true; }
-if (state.thanks.lost) state.thanks.at = 0;
+if (!both[1].error && counts) T.counts = counts;
+T.lost = !!both[0].error;
+} catch(e){ T.lost = true; }
+if (T.lost) T.at = 0;
 if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
 }
-async function liveThank(p, id, kinds){
-const r = await LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:kinds});
-if (r.error) toast(liveErr(r.error));
-return !r.error;
+async function liveThank(p, id){
+const ask = () => LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:[]});
+let r = await ask();
+if (r.error && noAnswer(r.error)) r = await ask();
+return r.error ? liveErr(r.error) : "";
 }
 async function liveMove(p, to, ticket, btn){
 const done = working(btn, "Moving…"), res = await LIVE.sb.rpc("change_pool_time", {p_pool:p.id, p_was:p.time.toISOString(), p_to:to.toISOString()});

@@ -47,7 +47,7 @@ HOOK_FUNCTIONS = ["go", "show", "renderView", "finishSignIn", "openWrap", "close
                   "openNotify", "sharePool", "signOut", "liveErr", "openPool", "openMove", "moveHere", "askedMe", "simulateMove", "fromWorker",
                   "rideDay", "saysWhere", "savedRide", "savedNumber", "retry", "installWay", "renderInstall", "renderAppCard", "payState"]
 HOOK_VARIABLES = ["LIVE", "pools", "state", "me", "CHAT", "wrapState", "arisPopPool", "arisWaiting", "fullSeen", "fullSeenUid",
-                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH", "PUSH", "INSTALL"]
+                  "ridesCache", "sharedPool", "dlgTicket", "TURNSTILE_SITE_KEY", "BOT", "lookPick", "lookTold", "SESSION", "OPENING", "startForm", "users", "MAPS", "TOUCH", "PUSH", "INSTALL", "HEARTS"]
 READABLE = (ROOT / "tools" / "tests" / "readable.js").read_bytes().decode("utf-8")   # faint-words finder, shared by app and home checks
 HOOK_LINE = re.compile(r'if \(location\.hostname === "localhost" \|\| location\.hostname === "127\.0\.0\.1"\) window\.__ts = \{.*?\};')
 

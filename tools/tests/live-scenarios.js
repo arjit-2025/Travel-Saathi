@@ -473,8 +473,6 @@
       net.on("pool_alerts.insert", null); R.formStays = await h.until(() => /Alert set for/.test(text("#toasts"))) && $("#nSlot").value === "evening" && !$("#nSet").disabled && $("#dlg").open;
       $("[data-alert-del]").click(); R.saysRemoving = says("[data-alert-del]", "Removing…"); net.on("pool_alerts", []); net.on("pool_alerts.delete", null); R.removed = await h.until(() => /no alerts yet/.test(text("#nList"))); T.closeDialog();
 
-      T.state.ridesTab = "history"; T.go("rides"); await h.until(() => $("[data-thank]")); $("[data-thank]").click(); $("#thxSend").click(); R.saysSending = says("#thxSend", "Sending…");
-      net.on("thank_rider", LOST); R.thanksCanGoAgain = await h.until(() => !$("#thxSend").disabled) && $("#dlg").open; T.closeDialog();
       T.go("profile"); await h.until(() => $("[data-unblock]")); $("[data-unblock]").click(); R.saysUnblocking = says("[data-unblock]", "Unblocking…");
       net.on("blocks", []); net.on("blocks.delete", null); R.unblocked = await h.until(() => !$("[data-unblock]"));
       T.openSafety(p); net.on("riders_who_left", LOST); R.whoLeftUnknown = await h.until(() => /Their name didn’t load/.test(body()));
@@ -592,10 +590,34 @@
       R.tooLateToLeave = !first.querySelector('[data-act="leave"]') && !first.querySelector(".thx");
       T.state.boardPool = null; T.go("board"); await h.wait(60); R.chatOpensOnIt = T.state.boardPool === id(1) && !$("#sbThanks .thx") && !!$("#chatInput");
       let mine = [withMe(1, -2.1), withMe(2, 20)]; student(net, mine, mine); await T.liveRefresh(); await h.wait(60);
-      const fold = $("#sbThanks details"); R.thanksInOneLine = !!fold && !fold.open && fold.offsetHeight < 60; if (fold){ fold.open = true; T.redraw(); R.staysUnfolded = $("#sbThanks details").open && !!$("#sbThanks [data-thank]"); }
+      const bar = $("#sbThanks .thx"); R.thanksInOneLine = !!bar && bar.offsetHeight < 60 && !!bar.querySelector('[data-thank="' + AMAN + '"]');
       T.go("explore"); await h.wait(60); R.thenTheNextOne = chat(2) && /Your next ride/.test(ticket());
       mine = [withMe(1, -0.2, {members_count:1, riders:[{user_id:ME.id, joined_at:iso(-8), who:{name:"Riya S."}}], host_id:ME.id}), withMe(2, 20)]; student(net, mine, mine); await T.liveRefresh(); await h.wait(60);
       R.notWhenAlone = chat(2);
+    }
+  };
+  /* A heart (v66) goes out a few seconds after the tap, once, or at once when the phone is put away. One that can't go is empty
+     again, and a line says why; when only the answer got lost it's asked once more. Without signal the tap says so. Whoever was
+     blocked meanwhile gets none, and after signing out nothing goes, nor does a late answer count for the next student. */
+  const phoneAway = () => [true, false].forEach(away => { Object.defineProperty(document, "hidden", {value:away, configurable:true}); document.dispatchEvent(new Event("visibilitychange")); });
+  L.heartGoes = {
+    before(net){ signedIn(net); student(net, [], [withMe(1, -3, {members_count:3, riders:[{user_id:AMAN, joined_at:iso(-9), who:{name:"Aman K."}}].concat(TWO)})]); net.on("db_features", V22); },
+    async run(T, R, h, net){
+      await h.until(() => !!T.me && !booting()); T.HEARTS.wait = 1e7; T.state.ridesTab = "history"; T.go("rides"); await h.until(() => all("#ridesList .heart").length === 2);
+      const heart = who => $('#ridesList [data-thank="' + who + '"]'), full = who => heart(who).getAttribute("aria-pressed") === "true", went = () => net.count("thank_rider"), toasts = () => text("#toasts"), clean = () => { T.state.thanks.mine = {}; $("#toasts").textContent = ""; T.redraw(); };
+      heart(DEV).click(); R.waitsFirst = full(DEV) && !full(AMAN) && !went();
+      phoneAway(); R.goesWhenPutAway = went() === 1 && JSON.stringify(asks(net, "thank_rider")[0].detail) === JSON.stringify({p_pool:id(1), p_to:DEV, p_kinds:[]});
+      phoneAway(); net.on("thank_rider", null); await h.wait(60); R.onlyOnce = went() === 1 && full(DEV) && !toasts();
+      net.on("thank_rider", () => { throw new Error("Thanks can only be sent in the first 7 days after a ride."); }); T.HEARTS.wait = 20; heart(AMAN).click(); R.goesByItself = await h.until(() => went() === 2);
+      await h.until(() => !!toasts()); R.refused = !full(AMAN) && full(DEV) && toasts() === "Aman didn’t get your thanks. Thanks can only be sent in the first 7 days after a ride.";
+      let lost = true; net.on("thank_rider", () => { if (lost){ lost = false; LOST(); } return null; }); clean(); heart(AMAN).click(); R.asksOnceMore = await h.until(() => went() === 4); await h.wait(60); R.andThatArrives = full(AMAN) && !toasts() && went() === 4;
+      net.on("thank_rider", LOST); clean(); heart(DEV).click(); await h.until(() => !!toasts()); R.noConnection = !full(DEV) && /^Dev didn’t get your thanks\. Can’t reach the server/.test(toasts()) && went() === 6;
+      T.HEARTS.wait = 1e7; net.on("thank_rider", null); clean(); heart(DEV).click(); T.state.blocked.push(DEV); phoneAway(); T.state.blocked.pop(); R.notToTheBlocked = went() === 6; clean();
+      noSignal(net, true); const rests = () => heart(DEV).getAttribute("aria-disabled") === "true"; await h.until(rests, 4000); clean(); heart(DEV).click(); R.saysNoSignal = rests() && +getComputedStyle(heart(DEV)).opacity < .6 && !full(DEV) && toasts() === "No connection. You can say thanks once you’re back online.";
+      noSignal(net, false); R.andBack = await h.until(() => !rests(), 9000); clean();
+      net.off("thank_rider"); heart(AMAN).click(); phoneAway(); heart(DEV).click(); net.off("my_thanks"); T.liveThanksLoad([], true); net.on("signOut", {}); visitors(net, [row(2, 9)]); await T.liveSignOut(); phoneAway();
+      net.on("my_thanks", {count:7, kinds:{}, sent:[{pool:id(1), to:DEV}]}); net.on("thank_rider", () => { throw new Error("No."); }); await h.wait(60);
+      R.nothingAfterSigningOut = went() === 7; R.norForTheNext = T.state.thanks.count === 0 && !Object.keys(T.state.thanks.sent).length && !/your thanks/.test(toasts());
     }
   };
   /* Every notice leads to its own pool: never to another one's chat, or nowhere. Opening the bell is seeing what's new, so the number
@@ -1369,7 +1391,7 @@
       T.go("rides"); await h.wait(60); const list = text("#ridesList"); R.myRides = /Hosted by a deleted account/.test(list) && /With Dev P and a deleted account/.test(list); R.cancelled = /This pool was cancelled\. Its host has deleted their account\. You still need a ride\?/.test(list); if (!R.myRides || !R.cancelled) R.list = list.slice(0, 700);
       let t = await inChat(T, h, 1); R.saysItOnce = t.split("The host has deleted their account, so their messages are gone.").length === 2; t = await inChat(T, h, 3); R.two = /2 people have deleted their accounts, so their messages are gone\./.test(t);
       t = await inChat(T, h, 1, "split"); R.planAgreed = /Everyone agreed to this plan/.test(t); t = await inChat(T, h, 3, "split"); R.planAsksTheRest = /Agreed so far: 2 of 3\./.test(t); t = await inChat(T, h, 1, "trip"); R.trip = /Deleted\u00a0account \(host\)\s*Started this pool/.test($('[data-view="board"]').textContent) && !/Numbers show if both share/.test(t);
-      R.thanksWithoutThem = T.canThank(p(3)) !== false && !/Deleted/.test((T.openSafety(p(3)), text("#dlgBody").replace("Someone who has deleted their account", ""))); T.closeDialog(); R.nobodyLeftToThank = !T.canThank(p(5)); net.on("pool_contacts", []); T.openContacts(p(5)); R.contacts = await h.until(() => /Everyone else on this ride has deleted their account/.test(text("#dlgBody")));
+      const strip = document.createElement("div"); strip.innerHTML = T.thanksStrip(p(3)); R.heartsWithoutThem = Array.from(strip.querySelectorAll(".heart")).map(b => b.dataset.thank).join() === AMAN + "," + DEV; R.thanksWithoutThem = T.canThank(p(3)) !== false && !/Deleted/.test((T.openSafety(p(3)), text("#dlgBody").replace("Someone who has deleted their account", ""))); T.closeDialog(); R.nobodyLeftToThank = !T.canThank(p(5)); net.on("pool_contacts", []); T.openContacts(p(5)); R.contacts = await h.until(() => /Everyone else on this ride has deleted their account/.test(text("#dlgBody")));
       R.historyRight = (T.go("rides"), await h.wait(30), true); const kept = JSON.stringify(T.pools.map(x => x.members.length)); await T.liveRefresh(); R.sameAfterARefresh = JSON.stringify(T.pools.map(x => x.members.length)) === kept;
     }
   };

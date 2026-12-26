@@ -534,63 +534,57 @@
     R.offWithoutKey = sent.length === 3 && !("captchaToken" in sent[2].options);
   };
 
-  /* ---------- thanks after a ride (v52) ---------- */
-  /* The demo: the finished ride in My rides > History has a thanks card with a Thank button for every co-rider, the
-     host too. Thanking opens the box with the optional reasons; then that co-rider shows "Thanked", a co-rider thanks
-     you back (the demo's made-up notice: a heart in the bell, opens Profile) and Profile counts it. The same card is at
-     the top of that ride's pool chat; upcoming pools and rides over a week old have none; the join box shows how often
-     a host was thanked, only to signed-in students; the words are readable in light and dark. */
+  /* ---------- thanks after a ride (v52), with a heart (v66) ---------- */
+  /* The page goes out of sight, as when the phone is put away, and comes back. */
+  const putAway = () => [true, false].forEach(away => { Object.defineProperty(document, "hidden", {value:away, configurable:true}); document.dispatchEvent(new Event("visibilitychange")); });
+  /* The demo: the finished ride in My rides > History has a heart beside every co-rider, the host too. One tap fills it, without a
+     box, and a second one takes it back; what stays goes out once. Then a co-rider thanks you, too (the demo's made-up notice: a
+     heart in the bell, opens Profile), and Profile counts it. The same hearts stand above that ride's chat, until everyone has one
+     and the chat is opened again. Upcoming pools and rides over a week old have none; the join box shows how often a host was
+     thanked, only to signed-in students. */
   S.thanksDemo = async (T, R, h) => {
-    signIn(T);
-    const past = T.pools.find(p => T.isMember(p) && T.isDeparted(p) && !p.cancelled);
-    R.demoRide = !!past;
-    if (!past) return;
-    const others = past.members.filter(m => m !== "me"), who = others.find(m => m !== past.host);
-    T.state.ridesTab = "history"; T.go("rides"); await h.wait(400);
-    let card = document.querySelector("#ridesList .thx");
-    R.cardOnRide = !!card && /How was the ride\?/.test(card.textContent) && /You can until/.test(card.textContent);
-    R.buttonPerCoRider = !!card && card.querySelectorAll("[data-thank]").length === others.length && !!card.querySelector('[data-thank="' + past.host + '"]');
-    if (!card) return;
+    signIn(T); T.HEARTS.wait = 1e7;   // nothing goes out by itself: the check says when
+    const past = T.pools.find(p => T.isMember(p) && T.isDeparted(p) && !p.cancelled), others = past.members.filter(m => m !== "me"), who = others.find(m => m !== past.host), key = past.id + ":" + who;
+    const rides = "#ridesList .thx ", chat = "#sbThanks .thx ", heart = (where, m) => one(where + '[data-thank="' + m + '"]'), toasts = () => one("#toasts").textContent, mine = () => T.state.thanks.mine;
+    const full = b => b.getAttribute("aria-pressed") === "true" && getComputedStyle(b.querySelector(".ic")).fill !== "none", empty = b => b.getAttribute("aria-pressed") === "false" && getComputedStyle(b.querySelector(".ic")).fill === "none";
+    const open = async (v, there) => { T.go(v); await h.until(() => T.state.view === v && there()); await h.wait(20); };
+    T.state.ridesTab = "history"; await open("rides", () => !!heart(rides, who)); one("#toasts").textContent = "";
+    const card = one(rides), list = Array.from(card.querySelectorAll(".heart"));
+    R.oneForEveryCoRider = list.map(b => b.dataset.thank).join() === others.join() && others.indexOf(past.host) >= 0 && list.every(empty);
+    R.heartsNotWords = list.every(b => !/thank/i.test(b.textContent) && /^Thank \S/.test(b.getAttribute("aria-label")));
+    heart(rides, who).focus(); heart(rides, who).click(); R.oneTapFillsIt = full(heart(rides, who)) && list.filter(full).length === 1 && !one("#dlg").open && !toasts() && !T.state.thanks.demoBack;
+    heart(rides, who).click(); R.aDoubleTapIsOne = full(heart(rides, who));
+    T.redraw(); R.keyboardStays = full(heart(rides, who)) && document.activeElement === heart(rides, who);
     for (const theme of ["light", "dark"]){
       document.documentElement.setAttribute("data-theme", theme); await h.wait(100); await h.still();   // colours fade over: measure after
-      const faint = window.__readable(card);
+      const faint = window.__readable(one(rides));
       R[theme + "Readable"] = faint.length === 0;
       if (faint.length) R[theme + "Faint"] = faint.slice(0, 4).join(" | ");
     }
-    document.documentElement.removeAttribute("data-theme"); await h.wait(300);
-    card.querySelector('[data-thank="' + who + '"]').click(); await h.wait(300);
-    const dlg = document.getElementById("dlg");
-    R.boxOpens = dlg.open && /Thank /.test(document.getElementById("dlgTitle").textContent) && dlg.querySelectorAll(".thx-chips .chip").length === 4;
-    const chip = dlg.querySelector('.thx-chips [data-kind="on_time"]');
-    chip.click();
-    R.reasonPicked = chip.getAttribute("aria-pressed") === "true";
-    R.boxReadable = window.__readable(dlg).length === 0;
-    document.getElementById("thxSend").click(); await h.wait(400);
-    card = document.querySelector("#ridesList .thx");
-    R.boxCloses = !dlg.open;
-    R.showsThanked = !!card && !card.querySelector('[data-thank="' + who + '"]') && /Thanked/.test(card.textContent) &&
-      card.querySelectorAll("[data-thank]").length === others.length - 1;
-    await h.wait(2800);
-    const n = T.state.notifs[0];
-    R.thankedBack = !!n && n.kind === "thanks" && /thanked you for the ride/.test(n.text);
+    document.documentElement.removeAttribute("data-theme"); await h.still();
+    mine()[key].at -= 1000; heart(rides, who).click(); R.aSecondTapTakesItBack = empty(heart(rides, who)) && !mine()[key]; putAway(); R.thenNothingGoes = !T.state.thanks.demoBack;
+    heart(rides, who).click(); putAway(); R.goesOutOnce = T.state.thanks.demoBack && full(heart(rides, who));
+    mine()[key].at -= 1000; heart(rides, who).click(); R.stays = full(heart(rides, who)) && toasts() === T.users[who].name.split(" ")[0] + " already has your thanks.";
+    R.thankedBack = await h.until(() => T.state.notifs.some(n => n.kind === "thanks" && /^\S+ \S+ thanked you for the ride to [^:]+\.$/.test(n.text)), 9000);
     document.getElementById("bellBtn").click(); await h.wait(200);
     const item = document.querySelector("#bellMenu [data-n]");
     R.heartInBell = !!item && item.innerHTML.indexOf("M20.8 4.6") >= 0;
     if (item) item.click();
-    await h.wait(400);
-    R.opensProfile = T.state.view === "profile";
-    const mine = document.querySelector(".thx-me");
-    R.profileCounts = !!mine && mine.querySelector(".thx-big").textContent === "1" && /most often for being friendly/.test(mine.textContent);
-    T.state.boardPool = past.id; T.go("board"); await h.wait(400);
-    R.inPoolChat = !!document.querySelector('[data-view="board"] .thx');
+    R.opensProfile = await h.until(() => T.state.view === "profile" && !!one(".thx-me"));
+    R.profileCounts = one(".thx-me .thx-big").textContent === "1" && one(".thx-me small").textContent === "Thanks from co-riders";
+    T.state.boardPool = past.id; T.state.boardTab = "chat"; await open("board", () => !!heart(chat, who)); await h.font(); await h.still();
+    R.aboveTheChat = one(chat).offsetHeight < 60 && all(chat + ".heart").length === others.length && all(chat + ".heart").filter(full).length === 1 && full(heart(chat, who));
+    others.filter(m => m !== who).forEach(m => heart(chat, m).click()); T.redraw(); R.staysWhileYouAreThere = !!one(chat) && all(chat + ".heart").every(full);
+    putAway(); T.redraw(); R.alsoOnceTheyAreOut = !!one(chat);
+    await open("rides", () => !!one(rides)); R.allFullOnTheRide = others.every(m => full(one('#ridesList [data-pool="' + past.id + '"][data-thank="' + m + '"]'))); await open("board", () => !!one("#chatLog")); R.goneTheNextTime = !one(chat);
     const soon = T.pools.find(p => !T.isDeparted(p));
     R.noneBeforeLeaving = T.thanksStrip(Object.assign({}, soon, {members:["me"].concat(soon.members)})) === "";
     R.noneAfterAWeek = T.thanksStrip(Object.assign({}, past, {time:new Date(Date.now() - 8*86400000)})) === "";
     T.state.blocked.push(past.host);
     const strip = document.createElement("div"); strip.innerHTML = T.thanksStrip(past);
-    R.blockedLeftOut = !strip.querySelector('[data-thank="' + past.host + '"]') && strip.querySelectorAll("li").length === others.length - 1;
+    R.blockedLeftOut = !strip.querySelector('[data-thank="' + past.host + '"]') && strip.querySelectorAll(".heart").length === others.length - 1;
     T.state.blocked.pop();
-    const jp = T.pools.find(p => !T.isDeparted(p) && !T.isMember(p) && !p.women && T.free(p) > 0 && T.thanksLine(p.host));
+    const jp = T.pools.find(p => !T.isDeparted(p) && !T.isMember(p) && !p.women && T.free(p) > 0 && T.thanksLine(p.host)), dlg = document.getElementById("dlg");
     if (jp) T.joinPool(jp);
     await h.wait(300);
     R.joinBoxLine = !!jp && dlg.open && /Thanked \d+ times? by co-riders/.test(dlg.querySelector(".thx-host") ? dlg.querySelector(".thx-host").textContent : "");
@@ -599,10 +593,21 @@
     R.noneForVisitors = !!jp && T.thanksLine(jp.host) === "";
     T.me = keep;
   };
-  /* Thanks on the live site (v52), with a pretend database: nothing at all until update 17 is installed (no calls, no
-     card, no privacy policy lines); then the numbers load (at most once a minute, unless a new thanks notice came in),
-     "Thanked" comes from the database, Profile and the join box show the numbers, sending calls thank_rider with the
-     reasons, a refusal is shown, and a thanks notice from the database opens Profile. */
+  /* On small phones: above the chat three co-riders fit in one line beside the words at 360 px, a full SUV takes two rows. A name
+     that's too long is cut, never its heart. */
+  S.thanksNarrow = async (T, R, h) => {
+    signIn(T); const p = T.pools.find(x => T.isMember(x) && T.isDeparted(x) && !x.cancelled && x.members.length === 4), others = p.members.filter(m => m !== "me"), wide = innerWidth >= 360;
+    T.users[others[0]].name = "Venkatanarasimharajuvaripetachandrashekhar R."; T.users[others[1]].name = "Chandrashekhar V.";
+    const inside = where => { const box = one(where).getBoundingClientRect(); return all(where + " .heart").every(b => { const r = b.getBoundingClientRect(), i = b.querySelector(".ic").getBoundingClientRect(); return r.height >= 40 && r.width >= 40 && r.right <= box.right - 4 && i.width >= 19 && i.right <= r.right - 4; }); };
+    T.state.ridesTab = "history"; T.go("rides"); await h.until(() => !!one("#ridesList .thx")); await h.font(); await h.still(); R.onTheRide = inside("#ridesList .thx") && one('#ridesList [data-thank="' + others[2] + '"] span:not(.avatar)').offsetWidth > 20;
+    const high = async () => { T.state.boardPool = p.id; T.state.boardTab = "chat"; T.go("board"); T.redraw(); await h.until(() => T.state.view === "board" && !!one("#sbThanks .thx")); await h.still(); return one("#sbThanks .thx").offsetHeight; };
+    const three = await high(); R.aboveTheChat = inside("#sbThanks .thx") && three < (wide ? 60 : 90);
+    p.cab = "suv"; p.members = p.members.concat(Object.keys(T.users).filter(u => u !== "me" && p.members.indexOf(u) < 0).slice(0, 2)); const five = await high(); R.aFullSuv = all("#sbThanks .heart").length === 5 && inside("#sbThanks .thx") && five < 112;
+    if (!R.aboveTheChat || !R.aFullSuv) R.high = three + ", " + five;
+  };
+  /* Thanks on the live site (v52), with a pretend database: the numbers load at most once a minute, unless a new thanks notice came
+     in. Who has a heart already comes from the database, Profile and the join box show the numbers, thank_rider is called with whom
+     and for which ride, a refusal comes back in its own words, and a thanks notice opens Profile. */
   S.thanksLive = async (T, R, h) => {
     const calls = [], thanksCalls = () => calls.filter(c => /thank/.test(c[0]));
     const data = {my_thanks:{count:3, kinds:{fair:2, on_time:1}, sent:[{pool:"p-9", to:"s-2"}]}, thanks_counts:{"s-2":5}};
@@ -621,19 +626,19 @@
     R.onceAMinute = thanksCalls().length === 2;
     T.go("profile"); await h.wait(300);
     const mine = document.querySelector(".thx-me");
-    R.profileCard = !!mine && mine.querySelector(".thx-big").textContent === "3" && /most often for being fair with the fare and being on time/.test(mine.textContent);
+    R.profileCard = !!mine && mine.querySelector(".thx-big").textContent === "3" && /Thanks from co-riders$/.test(mine.textContent);
     R.joinLine = /Thanked 5 times by co-riders/.test(T.thanksLine("s-2"));
     R.canThankNow = T.canThank(past);
     const ride = Object.assign({}, past, {id:"p-9", host:"s-2", members:["s-2", "me", "s-3"]});
     const d = document.createElement("div"); d.innerHTML = T.thanksStrip(ride);
-    R.thankedFromDatabase = !d.querySelector('[data-thank="s-2"]') && !!d.querySelector('[data-thank="s-3"]') && /Thanked/.test(d.textContent);
+    R.heartsFromDatabase = Array.from(d.querySelectorAll(".heart")).map(b => b.dataset.thank + " " + b.getAttribute("aria-pressed")).join() === "s-2 true,s-3 false";
     T.go("privacy"); await h.wait(200);
     R.policyMentions = /Thanks after a ride/.test(document.getElementById("privacyBody").textContent);
     calls.length = 0;
-    R.sendCalls = (await T.liveThank(ride, "s-3", ["friendly"])) === true && calls.length === 1 && calls[0][0] === "thank_rider" &&
-      JSON.stringify(calls[0][1]) === JSON.stringify({p_pool:"p-9", p_to:"s-3", p_kinds:["friendly"]});
+    R.sendCalls = (await T.liveThank(ride, "s-3")) === "" && calls.length === 1 && calls[0][0] === "thank_rider" &&
+      JSON.stringify(calls[0][1]) === JSON.stringify({p_pool:"p-9", p_to:"s-3", p_kinds:[]});
     refuse = true;
-    R.refusalShown = (await T.liveThank(ride, "s-3", [])) === false && /first 7 days/.test(document.getElementById("toasts").textContent);
+    R.refusalInItsWords = (await T.liveThank(ride, "s-3")) === "Thanks can only be sent in the first 7 days after a ride.";
     // a thanks notice from the database: opens Profile, and brings the numbers straight away
     const notice = {id:41, kind:"thanks", body:"Riya S. thanked you for the ride to ISBT Dehradun: on time.", pool_id:null, read:false, created_at:new Date().toISOString()};
     const table = name => { const q = new Proxy({}, {get(_, k){

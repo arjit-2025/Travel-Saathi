@@ -10,7 +10,7 @@
   .me-chip{height:42px;min-width:42px;justify-content:center;padding:0 5px}
   .nav a{height:42px}
   .chip,.qchip,.date-chips button,.date-pick,.seg button,.toast button{height:40px}
-  .code-inp,.fb-row .btn{height:44px}
+  .code-inp,.fb-row .btn,.heart{height:44px}
   .dp-clear{width:40px;height:40px;margin:0 -4px 0 -6px}
   .stop-chip{padding:0 0 0 14px;gap:0}
   .stop-chip button{width:40px;height:40px;background:transparent}

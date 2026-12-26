@@ -209,7 +209,7 @@ Update 15 had a mistake: starting a pool, joining one and writing in a pool chat
 
 ## Update 17: thanks after a ride
 
-Once a pool has left, everyone who rode in it can thank each co-rider, the host too, for 7 days: from that ride in **My rides** or at the top of its pool chat, once per person per ride, with what went well if they like (on time, friendly, fair with the fare, felt safe). The person thanked gets a notice in the app and on their phone (no email). Only they see who thanked them; their Profile shows how many thanks they’ve had and what for most often, and other signed-in students see just the number when they join that person’s pool. Thanks are positive only: problems still go to **Report**. They are deleted 400 days after the ride, like ride history. Finished rides now stay in My rides for 7 days instead of 4, so the thanks card is there the whole time.
+Once a pool has left, everyone who rode in it can thank each co-rider, the host too, for 7 days: from that ride in **My rides** or at the top of its pool chat, once per person per ride, with one tap on the heart beside their name (until app v65 they could also say what went well). The person thanked gets a notice in the app and on their phone (no email). Only they see who thanked them; their Profile shows how many thanks they’ve had, and other signed-in students see just the number when they join that person’s pool. Thanks are positive only: problems still go to **Report**. They are deleted 400 days after the ride, like ride history. Finished rides now stay in My rides for 7 days instead of 4, so the thanks card is there the whole time.
 
 Set it up (about 2 minutes), **after the new website (app v52) is live**:
 

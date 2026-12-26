@@ -17,7 +17,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/040-toasts.js | 42 | placeToasts, placeNews, toast, burst, burstCenter |
 | js/050-notifications.js | 115 | notify, readKey, readMap, markRead, bellItems, bellSeen, noticesRead, noticesOver, onScreen, shortNotice, tellNews, noticeLeads, openNotice, renderBell, closeBell; vars: BELL, SHORT, BELL_ICONS |
 | js/060-topbar-nav.js | 28 | renderTop |
-| js/070-router.js | 50 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
+| js/070-router.js | 51 | paintTitle, go, route, show, renderView, redraw; vars: VIEWS, HOME_TITLE, TITLES |
 | js/080-pool-card.js | 48 | whenHTML, routeHTML, poolCard, emptyState |
 | js/085-placeholders.js | 22 | notYet, waitingForMe, ghostLines, ghostCards, ghostRows, ghostPanels, noConnection, waitForBoard, waitForMine, waitForMe |
 | js/087-no-signal.js | 40 | offline, device, lowWindow, boardTime, boardAsOf, bandInSight, arisBack, paintNet; vars: MODE_NOTES |
@@ -39,12 +39,12 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/235-cancelled.js | 32 | hiddenPools, fellThrough, hidePool, cancelReason, sameWay, cancelledCard; vars: CANCEL_WORDS |
 | js/237-change-time.js | 95 | sameTime, noAnswerYet, askedMe, canMove, moveButton, movedTime, movedCard, moveLines, withMoves, moveHere, openMove, moveTo, moveProblem, movedToast, timeWorks, yesToast |
 | js/238-ride-day.js | 81 | saysWhere, outNow, rideDay, crewWords, crewTitle, crewFace, crewHTML, crewBar, imHere, cabHere, openLate; vars: RIDE_DAY, SAYS, crewOpen, hereAt |
-| js/240-pool-chat.js | 316 | chatReset, keepUnsent, keptOut, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, quickReplies, renderChat, keepEnd, chatItems, stillOut, sendMsg, showOut, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, setPlan, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, DAY_REPLIES, QUICK_REPLIES, MESSAGE_BOX, roomWatch |
+| js/240-pool-chat.js | 315 | chatReset, keepUnsent, keptOut, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, quickReplies, renderChat, keepEnd, chatItems, stillOut, sendMsg, showOut, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, setPlan, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, DAY_REPLIES, QUICK_REPLIES, MESSAGE_BOX, roomWatch |
 | js/242-pay-share.js | 207 | saysPaid, payState, planNow, canPay, twoSay, payLine, payAsk, payView, payLink, fillCodes, openCode, upiWrong, upiKept, sharesOf, sameForAll, openPaid, takeBack; vars: PAY, FARE_MAX, PAID_LINE, SHARE_LINE, upiShown, payTap, UPI_ID, paidAt |
-| js/245-thanks.js | 92 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksFold, thanksList, thanksCardHTML, thanksLine, openThank, demoThank; vars: THANKS_KINDS, THANKS_WORDS, DEMO_THANKS |
+| js/245-thanks.js | 93 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksBar, hearts, thanksCardHTML, thanksLine, showHearts, sendHeart, demoThank; vars: HEARTS, DEMO_THANKS |
 | js/250-contacts-safety.js | 86 | contactsOver, shareSwitch, wireAsk, openContacts, ridersWhoLeft, callsHTML, openSafety; vars: shareChosen, ASK_NUMBER, askNumber |
 | js/260-profile.js | 129 | renderProfile, profileCard, profileForm, sosCard, dialable, anyPhone, drawSettings, drawMyHistory, saveProfile, addEmergency, removeEmergency; vars: SWITCHES, CHAT_SWITCH, switchHTML, PROFILE_FRAME, switchName, SETTINGS, PHONE_HELP, pfTop |
-| js/265-your-data.js | 117 | dataCard, getData, handOver, dataPage, browserWords, pushMaker, demoData, openDelete; vars: DATA_CSS, ACCOUNT_GONE |
+| js/265-your-data.js | 118 | dataCard, getData, handOver, dataPage, browserWords, pushMaker, demoData, openDelete; vars: DATA_CSS, ACCOUNT_GONE |
 | js/270-notify-alerts.js | 27 | alertBox, openNotify; vars: ALERT_SLOTS |
 | js/280-co2.js | 13 | openCo2Info |
 | js/290-sign-in.js | 90 | siStep, requireSignIn, finishSignIn, goOn, siEnding, signOut, forgetStudent; vars: pending, SIGN, SIGN_HELLO, UPES_MAIL |
@@ -67,7 +67,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/450-live-alerts.js | 43 | alertText, liveWaiting, liveAlerts; vars: SLOT_NAMES |
 | js/460-live-actions.js | 188 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
-| js/475-live-thanks.js | 23 | liveThanksLoad, liveThank |
+| js/475-live-thanks.js | 27 | liveThanksLoad, liveThank |
 | js/477-live-change-time.js | 16 | liveMove, liveTimeWorks |
 | js/480-live-settings.js | 14 | liveSavePrefs, liveReport |
 | js/482-live-your-data.js | 23 | liveMyData, liveDelete, forgetAccount, accountGone |
@@ -92,7 +92,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/085-waiting.css | 7 | Students waiting for a trip: the note on Start (135) |
 | css/090-rides.css | 49 | My rides; two cards side by side on a laptop; a pool that was cancelled under me (235): what happened, and what to do now; the way back: one line on a ride, and once in its chat; the three tabs stay on one row, also at 360px; narrow cards: the chat on its own row, the other buttons below it, without |
 | css/100-pool-chat.css | 122 | only the messages scroll in a box of their own; the fare plan and the trip are as long as they are (v57); the chat stays in sight while longer trip details scroll by; the trip; the messages; on its way to the server, and one that didn't get there; the fare plan |
-| css/105-thanks.css | 33 | Thanks after a ride (v52); folded into one line at the top of the pool chat |
+| css/105-thanks.css | 31 | Thanks after a ride: a heart beside every co-rider (245-thanks); initials, name and heart are one button; above the messages of the chat: one line. On phones the initials do, so that three co-riders fit beside the words at 360 px; how many thanks: Profile, and the host's in the join box |
 | css/107-change-time.css | 28 | Another time for a pool (237-change-time); the question to a rider: a card of its own below the last message, a part of the ride in My rides; what the host sees until everybody has answered; on Home's ticket, under the new time; the host's box; a host's ride has one button more: on phones two and tw |
 | css/108-ride-day.css | 76 | Ride day (238-ride-day), and Home's ticket (095-next-ride); who's at the pickup: a face each, with a dot and the words below it; the ticket's buttons, two and two; without a connection: what this phone has saved; the same on top of the chat; where the faces leave no room for the words, the words are |
 | css/109-pay-share.css | 61 | Pay your share (242-pay-share); the card on top of the Fare plan tab; the ID has a line of its own: people compare it letter by letter; the code: always dark squares on white, with white around them, or a camera doesn't find it; who has paid; the line above the messages, and the same on a ride in My |
