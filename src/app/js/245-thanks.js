@@ -68,16 +68,18 @@ document.addEventListener("click", e => {
   showHearts();
   const heart = $(".ic", b); if (!reduce && heart.animate) heart.animate([{transform:"none"}, {transform:"scale(1.4)"}, {transform:"none"}], {duration:320, easing:"ease-out"});
 });
-async function sendHeart(key){
+async function sendHeart(key, last){
   const T = state.thanks, h = T.mine[key]; if (!h || !h.timer) return;   // taken back, or on its way already
   clearTimeout(h.timer); h.timer = 0;
   const p = findPool(h.pool); if (!p || thanksPeople(p).indexOf(h.to) < 0){ delete T.mine[key]; return; }   // blocked in these few seconds
-  const no = LIVE.on ? await liveThank(p, h.to) : demoThank(p, h.to);
+  const no = LIVE.on ? await liveThank(p, h.to, last) : demoThank(p, h.to);
   if (!no || state.thanks !== T) return;   // it arrived, or this student has signed out meanwhile
   delete T.mine[key]; showHearts(); toast(firstName(h.to)+" didn’t get your thanks. "+no);
 }
 /* The page goes out of sight, maybe for good: what still waits goes out now. */
-document.addEventListener("visibilitychange", () => { if (document.hidden) Object.keys(state.thanks.mine).forEach(key => sendHeart(key)); });
+function lastHearts(){ Object.keys(state.thanks.mine).forEach(key => sendHeart(key, true)); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) lastHearts(); });
+window.addEventListener("pagehide", lastHearts);   // older Safari says only this when a page is left
 /* The demo: after the first heart you give, a co-rider thanks you, too. "" = it arrived, as in liveThank (475). */
 function demoThank(p, id){
   if (state.thanks.demoBack) return "";

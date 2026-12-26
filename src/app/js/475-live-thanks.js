@@ -18,9 +18,11 @@ async function liveThanksLoad(hostIds, force){
   if (T.lost) T.at = 0;   // the next refresh asks again
   if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
 }
-/* "" = it arrived (a second time changes nothing there), else why not. */
-async function liveThank(p, id){
-  const ask = () => LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:[]});
+/* "" = it arrived (a second time changes nothing there), else why not. last: the page goes out of sight. A tab that's being closed is
+   gone before the library has found the sign-in, so this heart also goes out by hand, at once and in a way that outlives the page. */
+async function liveThank(p, id, last){
+  const what = {p_pool:p.id, p_to:id, p_kinds:[]}, ask = () => LIVE.sb.rpc("thank_rider", what), token = last && savedSession().access_token;
+  if (token) fetch(SUPABASE_URL+"/rest/v1/rpc/thank_rider", {method:"POST", keepalive:true, headers:{apikey:SUPABASE_KEY, Authorization:"Bearer "+token, "Content-Type":"application/json"}, body:JSON.stringify(what)}).catch(() => {});
   let r = await ask();
   if (r.error && noAnswer(r.error)) r = await ask();   // it went out as the phone was put away, and its answer never came
   return r.error ? liveErr(r.error) : "";

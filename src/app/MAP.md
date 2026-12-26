@@ -41,7 +41,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/238-ride-day.js | 81 | saysWhere, outNow, rideDay, crewWords, crewTitle, crewFace, crewHTML, crewBar, imHere, cabHere, openLate; vars: RIDE_DAY, SAYS, crewOpen, hereAt |
 | js/240-pool-chat.js | 315 | chatReset, keepUnsent, keptOut, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, quickReplies, renderChat, keepEnd, chatItems, stillOut, sendMsg, showOut, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, setPlan, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, DAY_REPLIES, QUICK_REPLIES, MESSAGE_BOX, roomWatch |
 | js/242-pay-share.js | 207 | saysPaid, payState, planNow, canPay, twoSay, payLine, payAsk, payView, payLink, fillCodes, openCode, upiWrong, upiKept, sharesOf, sameForAll, openPaid, takeBack; vars: PAY, FARE_MAX, PAID_LINE, SHARE_LINE, upiShown, payTap, UPI_ID, paidAt |
-| js/245-thanks.js | 93 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksBar, hearts, thanksCardHTML, thanksLine, showHearts, sendHeart, demoThank; vars: HEARTS, DEMO_THANKS |
+| js/245-thanks.js | 95 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksBar, hearts, thanksCardHTML, thanksLine, showHearts, sendHeart, lastHearts, demoThank; vars: HEARTS, DEMO_THANKS |
 | js/250-contacts-safety.js | 86 | contactsOver, shareSwitch, wireAsk, openContacts, ridersWhoLeft, callsHTML, openSafety; vars: shareChosen, ASK_NUMBER, askNumber |
 | js/260-profile.js | 129 | renderProfile, profileCard, profileForm, sosCard, dialable, anyPhone, drawSettings, drawMyHistory, saveProfile, addEmergency, removeEmergency; vars: SWITCHES, CHAT_SWITCH, switchHTML, PROFILE_FRAME, switchName, SETTINGS, PHONE_HELP, pfTop |
 | js/265-your-data.js | 118 | dataCard, getData, handOver, dataPage, browserWords, pushMaker, demoData, openDelete; vars: DATA_CSS, ACCOUNT_GONE |
@@ -61,13 +61,13 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/410-live-signin.js | 161 | liveSendCode, liveVerify, liveAfterAuth, liveProfileAgain, liveLoadProfile, liveFetchProfile, liveCreateProfile, phoneCheck, askPhone, liveSignOut, liveSaveProfile; vars: PROFILE_LOST |
 | js/415-live-botcheck.js | 53 | botCheckOn, botLoad, botGot, botStart, botToken, botUsed, botStop; vars: BOT |
 | js/420-live-load.js | 140 | oneOf, listOf, askBoard, takeBoard, takeNotices, liveLoad, liveRefresh; vars: CHAT_LIMIT, POOL_AND_HOST, MY_POOLS, liveLoading, liveNext |
-| js/425-saved-ride.js | 105 | savedUser, signInId, dropSaved, keepSoon, keepRide, contactsOf, takeNumbers, askNumbers, savedNumber, whyNoNumbers, savedRide, showSaved; vars: KEPT_CHAT, KEPT_POOLS, SAVED_AFTER, NUMBERS, lastBoard, saving, whoIsIn, askingNumbers, NO_LINE |
+| js/425-saved-ride.js | 106 | savedSession, savedUser, signInId, dropSaved, keepSoon, keepRide, contactsOf, takeNumbers, askNumbers, savedNumber, whyNoNumbers, savedRide, showSaved; vars: KEPT_CHAT, KEPT_POOLS, SAVED_AFTER, NUMBERS, lastBoard, saving, whoIsIn, askingNumbers, NO_LINE |
 | js/430-live-realtime.js | 34 | rtOk, liveListen, liveWatch |
 | js/440-live-contacts.js | 47 | contactRows, savedContacts, liveContacts |
 | js/450-live-alerts.js | 43 | alertText, liveWaiting, liveAlerts; vars: SLOT_NAMES |
 | js/460-live-actions.js | 188 | keepPost, settle, postBack, postHere, livePublish, postNow, postedBefore, keepWhich, published, liveJoin, liveShareNumber, liveLeave, sayWhy, liveSendAll, lookAgain, liveSendAgain, sendLate; vars: postTry, myPosts, formWords, sameSpot, arrived, posting, whyTry, goesLater |
 | js/470-live-blocking.js | 24 | liveBlock, liveUnblock |
-| js/475-live-thanks.js | 27 | liveThanksLoad, liveThank |
+| js/475-live-thanks.js | 29 | liveThanksLoad, liveThank |
 | js/477-live-change-time.js | 16 | liveMove, liveTimeWorks |
 | js/480-live-settings.js | 14 | liveSavePrefs, liveReport |
 | js/482-live-your-data.js | 23 | liveMyData, liveDelete, forgetAccount, accountGone |

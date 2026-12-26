@@ -4304,15 +4304,17 @@ mine[key] = {pool:p.id, to:id, at:Date.now(), timer:setTimeout(sendHeart, HEARTS
 showHearts();
 const heart = $(".ic", b); if (!reduce && heart.animate) heart.animate([{transform:"none"}, {transform:"scale(1.4)"}, {transform:"none"}], {duration:320, easing:"ease-out"});
 });
-async function sendHeart(key){
+async function sendHeart(key, last){
 const T = state.thanks, h = T.mine[key]; if (!h || !h.timer) return;
 clearTimeout(h.timer); h.timer = 0;
 const p = findPool(h.pool); if (!p || thanksPeople(p).indexOf(h.to) < 0){ delete T.mine[key]; return; }
-const no = LIVE.on ? await liveThank(p, h.to) : demoThank(p, h.to);
+const no = LIVE.on ? await liveThank(p, h.to, last) : demoThank(p, h.to);
 if (!no || state.thanks !== T) return;
 delete T.mine[key]; showHearts(); toast(firstName(h.to)+" didn’t get your thanks. "+no);
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) Object.keys(state.thanks.mine).forEach(key => sendHeart(key)); });
+function lastHearts(){ Object.keys(state.thanks.mine).forEach(key => sendHeart(key, true)); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) lastHearts(); });
+window.addEventListener("pagehide", lastHearts);
 function demoThank(p, id){
 if (state.thanks.demoBack) return "";
 state.thanks.demoBack = true;
@@ -5806,9 +5808,10 @@ return liveLoading;
 }
 const KEPT_CHAT = 100, KEPT_POOLS = 60, SAVED_AFTER = 5000;
 let NUMBERS = {}, lastBoard = null, saving = 0;
-function savedUser(){
-try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), s = k && JSON.parse(localStorage.getItem(k)); return s && s.user || {}; } catch(e){ return {}; }
+function savedSession(){
+try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); return k && JSON.parse(localStorage.getItem(k)) || {}; } catch(e){ return {}; }
 }
+function savedUser(){ return savedSession().user || {}; }
 function signInId(){ return savedUser().id || ""; }
 function dropSaved(){ NUMBERS = {}; lastBoard = null; pushPrefSet("ts-saved", null); }
 function keepSoon(got, uid){
@@ -6189,8 +6192,9 @@ T.lost = !!both[0].error;
 if (T.lost) T.at = 0;
 if (state.view === "rides" || state.view === "board" || state.view === "profile") renderView();
 }
-async function liveThank(p, id){
-const ask = () => LIVE.sb.rpc("thank_rider", {p_pool:p.id, p_to:id, p_kinds:[]});
+async function liveThank(p, id, last){
+const what = {p_pool:p.id, p_to:id, p_kinds:[]}, ask = () => LIVE.sb.rpc("thank_rider", what), token = last && savedSession().access_token;
+if (token) fetch(SUPABASE_URL+"/rest/v1/rpc/thank_rider", {method:"POST", keepalive:true, headers:{apikey:SUPABASE_KEY, Authorization:"Bearer "+token, "Content-Type":"application/json"}, body:JSON.stringify(what)}).catch(() => {});
 let r = await ask();
 if (r.error && noAnswer(r.error)) r = await ask();
 return r.error ? liveErr(r.error) : "";

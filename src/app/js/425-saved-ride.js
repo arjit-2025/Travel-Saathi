@@ -9,10 +9,11 @@ const KEPT_CHAT = 100, KEPT_POOLS = 60, SAVED_AFTER = 5000;
    answer that was kept last. */
 let NUMBERS = {}, lastBoard = null, saving = 0;
 
-/* Whose sign-in is saved in this browser (supabase-js keeps it with the student's id and email address), or {}. */
-function savedUser(){
-  try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), s = k && JSON.parse(localStorage.getItem(k)); return s && s.user || {}; } catch(e){ return {}; }
+/* The sign-in that's saved in this browser (supabase-js keeps it, with the student's id and email address), or {}. */
+function savedSession(){
+  try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); return k && JSON.parse(localStorage.getItem(k)) || {}; } catch(e){ return {}; }
 }
+function savedUser(){ return savedSession().user || {}; }
 function signInId(){ return savedUser().id || ""; }
 function dropSaved(){ NUMBERS = {}; lastBoard = null; pushPrefSet("ts-saved", null); }
 /* When the page has time for it: drawing comes first, also on a slow phone. */
