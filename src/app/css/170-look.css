@@ -85,7 +85,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.pay-card,.pay-line,.in-steps,.in-card){
     --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
   :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
@@ -97,7 +97,7 @@ h1,h2,h3,.page-title,.sec-title{font-family:var(--f-sans);font-weight:800;letter
   .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
   .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
   .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
+  .story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.pay-card,.pay-line,.in-steps,.in-card){
   --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 

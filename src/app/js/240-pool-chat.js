@@ -99,10 +99,11 @@ function tripHTML(p){
 
 /* ---------- the messages ---------- */
 const DAY_REPLIES = [SAYS.here, SAYS.cab, SAYS.late(5)], QUICK_REPLIES = ["I’ll book the cab 🙋", ...DAY_REPLIES, "Booked the cab ✅", "Reached, thanks all 🙌"];
-/* On ride day (238) the ones about the pickup come first. */
+/* On ride day (238) the ones about the pickup come first. Afterwards only "Reached" still makes sense, and "I paid for the cab", which
+   opens a box (242). */
 function quickReplies(p){
-  const list = rideDay(p) ? DAY_REPLIES.concat(QUICK_REPLIES.filter(q => DAY_REPLIES.indexOf(q) < 0)) : QUICK_REPLIES;
-  return list.map(q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>').join("");
+  const day = rideDay(p) ? DAY_REPLIES : [], after = isDeparted(p) && !day.length, chip = q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>';
+  return day.map(chip).join("")+(canPay(p) && !payState(p).who.length ? payTap(p, "ask", "I paid for the cab 💸", "chip") : "")+QUICK_REPLIES.filter((q, i, all) => after ? i === all.length - 1 : day.indexOf(q) < 0).map(chip).join("");
 }
 const MESSAGE_BOX = '<div class="quick" id="quickRow" role="group" aria-label="Quick replies"></div>'+
   '<form class="composer" id="composer"><label class="sr" for="chatInput">Message your pool</label><input class="inp" id="chatInput" autocomplete="off" maxlength="300" enterkeyhint="send" placeholder="Message your pool…"><button class="send-btn" type="submit" aria-label="Send">'+ic("send",19)+'</button></form>';
@@ -111,7 +112,7 @@ function renderChat(){
   const opened = paint(host, '<div id="crewBar"></div><div class="chat-wrap"><div class="chat-body" id="chatLog" role="log" aria-label="Messages" tabindex="0" data-pool="'+p.id+'"></div>'+
     '<button class="new-pill" type="button" id="chatNew" hidden>New messages ↓</button></div><div id="chatFoot"></div>');
   const log = $("#chatLog"), atEnd = opened || CHAT.toEnd || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-  paint($("#crewBar"), crewBar(p));
+  paint($("#crewBar"), payLine(p) || crewBar(p));
   if (paint($("#chatFoot"), chatOpen(p) ? MESSAGE_BOX : '<p class="hint chat-over">'+(p.cancelled ? "This pool was cancelled" : "This ride left more than "+timing("chatGraceHours")+" hours ago")+', so its chat is closed. You can still read it.</p>') && chatOpen(p)) $("#chatInput").value = CHAT.drafts[p.id] || "";
   if ($("#quickRow")) paint($("#quickRow"), quickReplies(p));   // by itself: what's being typed below it stays as it is
   const added = paintList(log, chatItems(p)), mine = added.some(n => n.classList.contains("out"));
@@ -167,9 +168,12 @@ function sendMsg(p, text, say){
   CHAT.out.push({key:"out"+(++CHAT.no), ref:ref, pool:p.id, text:text, at:new Date(), after:p.messages.reduce((n, m) => Math.max(n, m.id || 0), 0), state:"sending", say:say});
   keepUnsent(); showOut(); liveSendAll();
 }
-/* How far my messages are shows in the chat, and on Home's ticket on ride day. Only what's on the screen is drawn: a hidden chat can't
-   go to its end, and opening it later would leave the newest messages out of sight. */
-function showOut(){ if (state.view === "board") renderChat(); else if (state.view === "explore") renderExplore(); }
+/* How far my messages are shows in the chat, on the Fare plan tab (242), and on Home's ticket on ride day. Only what's on the screen is
+   drawn: a hidden chat can't go to its end, and opening it later would leave the newest messages out of sight. */
+function showOut(){
+  const p = state.view === "board" && boardTab() === "split" && currentBoardPool();
+  if (p) renderSplit(p); else if (state.view === "board") renderChat(); else if (state.view === "explore") renderExplore();
+}
 
 /* ---------- what's tapped and typed on this page ---------- */
 document.addEventListener("click", e => {
@@ -219,12 +223,14 @@ function draftDiffers(p){
   return p.members.some(m => Math.round(+S.amounts[m]) !== p.plan.amounts[m]);
 }
 function renderSplit(p){
-  const host = $("#boardTabBody"), who = m => esc(m==="me"?"You":nm(m));
-  paint(host, '<div class="split"><h2>Fare plan</h2><p class="hint">Your group decides who pays what. Travel Saathi never handles money; pay each other by UPI after the ride.</p><div id="spNote"></div>'+
+  const host = $("#boardTabBody"), who = m => esc(m==="me"?"You":nm(m)), paid = payState(p);
+  if (paid.who.length){ paint(host, payView(p, paid)); fillCodes(host); return; }   // somebody paid for the cab: from here on it's about paying them back (242)
+  paint(host, '<div class="split"><h2>Fare plan</h2><div id="spPay"></div><p class="hint">Your group decides who pays what. '+(isDeparted(p) ? "" : "After the ride, whoever paid for the cab adds their UPI ID here. ")+'Travel Saathi never handles money.</p><div id="spNote"></div>'+
     '<div class="field sp-total"><label class="flabel" for="spTotal">Total fare</label><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="spTotal"></div></div>'+
     p.members.map(m => '<div class="split-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+who(m)+'</b>'+(m===p.host?'<small class="sp-host">Host</small>':'')+'<small class="agreed-tag" data-agreed="'+m+'" hidden>'+ic("check",13)+'Agreed</small></div></div><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" data-amt="'+m+'" aria-label="Amount for '+(m==="me"?"you":who(m))+'"></div></div>').join("")+
     '<div class="split-status" id="spStatus" role="status"></div>'+
     '<div class="cta-row"><button class="btn btn-ghost btn-sm" type="button" id="spEqual">Fill in equal shares</button><button class="btn btn-primary btn-sm" type="button" id="spPost"></button></div></div>');
+  paint($("#spPay"), payAsk(p));
   const S = planDraft(p), put = (inp, v) => { v = v == null ? "" : String(v); if (inp.value !== v && inp !== document.activeElement) inp.value = v; };
   put($("#spTotal"), S.total); $$("[data-amt]", host).forEach(inp => put(inp, S.amounts[inp.dataset.amt]));
   paintPlan(p);
@@ -284,23 +290,27 @@ async function planAgree(p, b){
   }
   p.plan.accepted.push("me"); delete CHAT.plans[p.id]; renderSplit(p); toast("You agreed to the fare plan.");
 }
+/* Makes these numbers the group's plan. "" when it worked, or what went wrong. */
+async function setPlan(p, total, amounts){
+  let now = p;
+  if (LIVE.on){
+    const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
+    const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent}); if (res.error) return liveErr(res.error);
+    now = findPool(p.id);
+  }
+  if (now) now.plan = {total:total, amounts:amounts, by:"me", accepted:["me"], version:null};   // until the board has loaded again
+  delete CHAT.plans[p.id]; return "";
+}
 async function planPropose(p, b){
   if (!planSum(p).ok){ paintPlan(p); toast(planSum(p).text); return; }
   const S = planDraft(p), total = Math.round(+S.total), amounts = {};
   p.members.forEach(m => { amounts[m] = Math.round(+S.amounts[m]); });
   const line = "Fare plan: "+p.members.map(m => (m==="me"?"me":firstName(m))+" "+rupees(amounts[m])).join(", ")+". Total "+rupees(total)+". Okay with everyone?";
-  if (LIVE.on){
-    const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
-    b.disabled = true; b.textContent = "Sending…";
-    const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
-    b.disabled = false; b.painted = null;
-    if (res.error){ if (b.isConnected) paintPlan(p); toast(liveErr(res.error)); return; }
-    const now = findPool(p.id); if (now) now.plan = {total:total, amounts:amounts, by:"me", accepted:["me"], version:null};   // until the board has loaded again
-  } else {
-    p.plan = {total:total, amounts:amounts, by:"me", accepted:["me"]};
-    setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);
-  }
-  delete CHAT.plans[p.id];
+  b.disabled = true; b.textContent = "Sending…";
+  const no = await setPlan(p, total, amounts);
+  b.disabled = false; b.painted = null;
+  if (no){ if (b.isConnected) paintPlan(p); toast(no); return; }
+  if (!LIVE.on) setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);
   if (state.boardPool === p.id){ state.boardTab = "chat"; renderBoardView(); }
   sendMsg(p, line);
 }

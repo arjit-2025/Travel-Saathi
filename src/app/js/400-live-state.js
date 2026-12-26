@@ -14,8 +14,8 @@ const SESSION = {
   setItem(k, v){ if (this.shut) return; try { localStorage.setItem(k, v); } catch(e){ this.removeItem(k); this.mem[k] = v; } },
   removeItem(k){ delete this.mem[k]; try { localStorage.removeItem(k); } catch(e){} },
   leaving(){ pushPrefSet("ts-leaving", "1"); },
-  finish(){ this.shut = true; this.mem = {}; ["ts-leaving", "ts-saved", "ts-waiting"].forEach(k => pushPrefSet(k, null));   // with the ride this phone kept (425) and what waits to go out (240)
-    try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
+  finish(){ this.shut = true; this.mem = {}; ["ts-leaving", "ts-saved", "ts-waiting"].forEach(k => pushPrefSet(k, null));   // with the ride this phone kept (425), what waits to go out (240) and the UPI ID (242)
+    try { Object.keys(localStorage).filter(k => /^(sb-.+-auth-token|ts-upi-)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
   open(){ this.shut = false; }
 };
 /* The one way to reach the database. detectSessionInUrl is off (v55): students sign in with an emailed code only, and with

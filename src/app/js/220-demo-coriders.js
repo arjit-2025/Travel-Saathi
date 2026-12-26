@@ -44,8 +44,17 @@ function simulateDay(p){
   const next = d.crew.find(c => c.is !== "here");
   replyLater(p, next ? next.id : p.members.find(m => m !== "me"), next ? SAYS.here : SAYS.cab, 3000, () => simulateDay(p));
 }
+/* Once I've said that I paid for the cab (242), the others pay their share, one after another; and whoever I paid says thanks. */
+let demoPays = 0;
+function simulatePaid(p){
+  const no = ++demoPays, next = () => demoLater(() => {
+    const s = payState(p), r = no === demoPays && s.by === "me" && s.rows.find(x => x.owes); if (r) replyLater(p, r.id, PAY.share(r.left), 0, next);
+  }, 3000);
+  next();
+}
 function autoReply(p, text){
-  const others = p.members.filter(m => m!=="me"); if (!others.length) return;
+  const others = p.members.filter(m => m!=="me"), pay = saysPaid(text); if (!others.length) return;
+  if (pay){ if (pay.is === "paid") simulatePaid(p); else if (pay.is === "share" && payState(p).by) replyLater(p, payState(p).by, "Got it, thanks! 🙌", 900); return; }
   if (rideDay(p) && /^(here|cab)$/.test((saysWhere(text) || {}).is)){ simulateDay(p); return; }
   const from = others[Math.floor(Math.random()*others.length)];
   const t = text.toLowerCase(); let reply;

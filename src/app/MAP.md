@@ -11,7 +11,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/006-stuck-page.js | 78 | ; vars: PAGE |
 | js/008-state.js | 11 | ; vars: LIVE, reduce, MIN |
 | js/010-icons.js | 63 | ic, hydrateIcons; vars: ICONS |
-| js/020-data.js | 138 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, isGone, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, GONE, now0, seq, pools, state, startForm |
+| js/020-data.js | 143 | mkPlace, placeFromKey, legacyEnds, rowEnd, spot, kmBetween, near, routeMatches, roadKm, distOf, co2For, co2Full, co2Now, kg, U, isGone, nm, firstName, initials, colorFor, avatar, roundUp10, inMin, mk, M, S; vars: PLACES, PLACE_KEYS, SPOTS, SPOTS_SHOWN, SPOT_ALIAS, CABS, BAGS, DIST, EF, COLORS, users, me, GONE, now0, seq, pools, state, startForm |
 | js/030-utils.js | 89 | esc, pad, normCode, cap, free, isLeft, poolStatus, featureKnown, hasFeature, timing, chatGrace, chatOpen, isDeparted, underway, isOver, fieldError, fieldOk, formOk, tabKeep, tabKept, newRef, safely, leavesIn, ends, fmt12, fmt24, dayKey, fmtDay, dayWords, fullDay, commas, mapsUrl, ago, rupees, listed, isoDate, findPool, isMember, routeText, forWomen, visible, openPools, myPools, ridesNearest; vars: $, $$, TIMING_DEFAULTS, RIDE_TIME, WEEKDAYS, MONTHS |
 | js/035-paint.js | 85 | paint, cover, keyboardIn, paintList, oneByOne, paintPools, paintTabs, countUpIn; vars: wasAt |
 | js/040-toasts.js | 42 | placeToasts, placeNews, toast, burst, burstCenter |
@@ -34,12 +34,13 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/190-aris.js | 43 | celebrateFull, closeArisPop, flushAris, checkNewlyFull; vars: arisPopPool, fullSeen, fullSeenUid, arisWaiting |
 | js/200-shared-links.js | 53 | openSharedPool, openPool, closeOnLeave, sameTrip, sharedSignIn; vars: sharedPool |
 | js/210-return-trip.js | 10 | leavesCampus, hasReturn, startReturn, offerReturn, returnLine |
-| js/220-demo-coriders.js | 96 | demoNews, demoLater, replyLater, demoSends, demoSignal, simulateDay, autoReply, simulateYes, simulateMove, simulateJoin; vars: demoMoved |
+| js/220-demo-coriders.js | 105 | demoNews, demoLater, replyLater, demoSends, demoSignal, simulateDay, simulatePaid, autoReply, simulateYes, simulateMove, simulateJoin; vars: demoPays, demoMoved |
 | js/230-my-rides.js | 83 | renderRides, withHistory, boardRides, earlierRides, finishedRides, withCount, drawRides, rideCard, whoBooks, rideRows, paintSums; vars: RIDES_FRAME, FIND_LINK, NO_RIDES |
 | js/235-cancelled.js | 32 | hiddenPools, fellThrough, hidePool, cancelReason, sameWay, cancelledCard; vars: CANCEL_WORDS |
 | js/237-change-time.js | 95 | sameTime, noAnswerYet, askedMe, canMove, moveButton, movedTime, movedCard, moveLines, withMoves, moveHere, openMove, moveTo, moveProblem, movedToast, timeWorks, yesToast |
-| js/238-ride-day.js | 79 | saysWhere, rideDay, crewWords, crewTitle, crewFace, crewHTML, crewBar, imHere, cabHere, openLate; vars: RIDE_DAY, SAYS, crewOpen, hereAt |
-| js/240-pool-chat.js | 306 | chatReset, keepUnsent, keptOut, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, quickReplies, renderChat, keepEnd, chatItems, stillOut, sendMsg, showOut, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, DAY_REPLIES, QUICK_REPLIES, MESSAGE_BOX, roomWatch |
+| js/238-ride-day.js | 81 | saysWhere, outNow, rideDay, crewWords, crewTitle, crewFace, crewHTML, crewBar, imHere, cabHere, openLate; vars: RIDE_DAY, SAYS, crewOpen, hereAt |
+| js/240-pool-chat.js | 316 | chatReset, keepUnsent, keptOut, unsentBack, boardTab, chatPools, chatOnScreen, currentBoardPool, renderBoardView, tripHTML, quickReplies, renderChat, keepEnd, chatItems, stillOut, sendMsg, showOut, planState, planKey, planDraft, draftDiffers, renderSplit, paintPlan, planSum, planTyped, planClick, planAgree, setPlan, planPropose; vars: CHAT, ONE_COLUMN, BOARD_FRAME, DAY_REPLIES, QUICK_REPLIES, MESSAGE_BOX, roomWatch |
+| js/242-pay-share.js | 207 | saysPaid, payState, planNow, canPay, twoSay, payLine, payAsk, payView, payLink, fillCodes, openCode, upiWrong, upiKept, sharesOf, sameForAll, openPaid, takeBack; vars: PAY, FARE_MAX, PAID_LINE, SHARE_LINE, upiShown, payTap, UPI_ID, paidAt |
 | js/245-thanks.js | 92 | thanksReset, thanksCount, thanksSent, thanksPeople, canThank, thanksStrip, thanksFold, thanksList, thanksCardHTML, thanksLine, openThank, demoThank; vars: THANKS_KINDS, THANKS_WORDS, DEMO_THANKS |
 | js/250-contacts-safety.js | 86 | contactsOver, shareSwitch, wireAsk, openContacts, ridersWhoLeft, callsHTML, openSafety; vars: shareChosen, ASK_NUMBER, askNumber |
 | js/260-profile.js | 129 | renderProfile, profileCard, profileForm, sosCard, dialable, anyPhone, drawSettings, drawMyHistory, saveProfile, addEmergency, removeEmergency; vars: SWITCHES, CHAT_SWITCH, switchHTML, PROFILE_FRAME, switchName, SETTINGS, PHONE_HELP, pfTop |
@@ -49,7 +50,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | js/290-sign-in.js | 90 | siStep, requireSignIn, finishSignIn, goOn, siEnding, signOut, forgetStudent; vars: pending, SIGN, SIGN_HELLO, UPES_MAIL |
 | js/300-global-actions.js | 31 | - |
 | js/310-women-check.js | 9 | canWomen, openWomenCheck; vars: SAY_WOMEN |
-| js/320-policies.js | 80 | docHTML, renderDoc, docsCheck, docsSeen; vars: DOC_DATE, PRIVACY_DATE, NEW_IN, OFFICER, inShort, DOC_LINK, DOCS_NOW |
+| js/320-policies.js | 82 | docHTML, renderDoc, docsCheck, docsSeen; vars: DOC_DATE, PRIVACY_DATE, NEW_IN, OFFICER, inShort, DOC_LINK, DOCS_NOW |
 | js/325-delete-page.js | 28 | renderDeletePage |
 | js/327-install-page.js | 173 | linkCode, onAndroid, insideApp, safariHere, iphoneRings, thisApple, installWay, stepsHTML, iphoneFirst, renderInstall, installEnter, installLeave, lookInstalled, askInstall, installNow, sendLink, appCardHTML, renderAppCard; vars: INSTALL_LINK, SHORT_LINK, IN_THE_DEMO, CHROME_LINK, LINK_CODE, APP_ICON, canAsk, inTop, GET_THE_APP, STEP_FIRST, sign, hit, bar, address, reason, REASONS, MORE, HERE, wayOn, thisComputer, copyCard, friendCard, openChrome, smallBrowser, INSTALL_PAGES, DEMO_PHONES, demoPhones |
 | js/330-contact.js | 14 | copyWords |
@@ -94,6 +95,7 @@ Made by `tools/build.py` on every build; don't edit by hand. Pieces are glued in
 | css/105-thanks.css | 33 | Thanks after a ride (v52); folded into one line at the top of the pool chat |
 | css/107-change-time.css | 28 | Another time for a pool (237-change-time); the question to a rider: a card of its own below the last message, a part of the ride in My rides; what the host sees until everybody has answered; on Home's ticket, under the new time; the host's box; a host's ride has one button more: on phones two and tw |
 | css/108-ride-day.css | 76 | Ride day (238-ride-day), and Home's ticket (095-next-ride); who's at the pickup: a face each, with a dot and the words below it; the ticket's buttons, two and two; without a connection: what this phone has saved; the same on top of the chat; where the faces leave no room for the words, the words are |
+| css/109-pay-share.css | 61 | Pay your share (242-pay-share); the card on top of the Fare plan tab; the ID has a line of its own: people compare it letter by letter; the code: always dark squares on white, with white around them, or a camera doesn't find it; who has paid; the line above the messages, and the same on a ride in My |
 | css/110-profile.css | 31 | Profile; the settings are rows with a thin line in between, not boxes inside a box (v56); Appearance (v40): follow the phone, light or dark |
 | css/115-your-data.css | 12 | Your data (v62): the card in Settings, what goes in the box, and the page #delete |
 | css/117-install.css | 84 | The install page (v63, 327-install-page); one job: only the logo above, no menu, no tab bar and no footer (<html class="bare">, 005 and 070). In the installed app itself they stay; phones: the panel fills the top of the page from edge to edge, as on Home; what it's good for; the steps: one card with |

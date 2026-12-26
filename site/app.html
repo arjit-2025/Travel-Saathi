@@ -901,6 +901,60 @@ textarea.inp{height:auto;min-height:5em;padding:12px 14px;resize:vertical;line-h
 .net-note.off .ic{margin-top:2px}
 .net-note.off b{font-weight:700}
 .as-of{margin:-8px 0 14px;font-size:.92rem;color:var(--ink-2)}
+.pay-card{margin:0 0 18px;padding:14px;border:2px solid var(--edge);border-radius:16px;background:var(--brand-tint)}
+.pay-card.ok{background:var(--green-tint)}
+.pay-card h3{margin:0;font-size:1.05rem;font-weight:650;line-height:1.3}
+.pay-card p{margin:6px 0 0;color:var(--ink-2);font-size:.92rem;line-height:1.4}
+.pay-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.pay-top h3{font-size:.95rem;font-weight:500}
+.pay-sum{display:block;margin:2px 0;font-size:1.75rem;font-weight:800;font-stretch:88%;letter-spacing:-.02em;line-height:1.15}
+.pay-card .pay-id{grid-column:1 / -1;margin:0;color:var(--ink-2);font-size:.95rem}
+.pay-card p b{color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+.pay-id b{user-select:all}
+.pay-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pay-acts .btn{padding:0 8px}
+.pay-acts .btn:only-child{grid-column:1 / -1}
+.pay-acts + p{margin-top:12px}
+.pay-code{box-sizing:border-box;width:112px;height:112px;padding:0;border:2px solid var(--edge);border-radius:12px;background:#FFFFFF;overflow:hidden;cursor:zoom-in}
+.pay-code[hidden]{display:none}
+.pay-code svg,.pay-big svg{display:block;width:100%;height:100%;fill:#0A1033}
+.pay-code[hidden] ~ *{grid-column:1 / -1}
+.pay-big{box-sizing:border-box;width:min(300px,100%);aspect-ratio:1;margin:0 auto;border:2px solid var(--edge);border-radius:18px;background:#FFFFFF;overflow:hidden}
+.pay-big[hidden]{display:none}
+.pay-for{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 12px;margin:12px 0 0}
+.pay-for b{font-size:1.6rem;font-weight:800;font-stretch:88%;letter-spacing:-.02em}
+.pay-for span{overflow-wrap:anywhere;color:var(--ink-2)}
+.pay-tip{margin:10px 0 0;text-align:center;text-wrap:balance}
+.pay-whose{justify-content:center;margin:0 0 14px}
+.pay-whose .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
+.pay-h{margin:0 0 2px;font-size:.92rem;font-weight:600;color:var(--ink-2)}
+.pay-list{list-style:none;margin:0 0 12px;padding:0}
+.pay-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.pay-list li > b{font-weight:650}
+.pay-list span b{display:block;font-weight:550;line-height:1.25;overflow-wrap:anywhere}
+.pay-list small{display:block;color:var(--ink-3);font-size:.82rem;line-height:1.35}
+.pay-list .ok small{color:var(--green-ink);font-weight:600}
+.pay-list small .ic{display:inline-block;margin-right:3px;vertical-align:-2px}
+.pay-undo{display:flex;flex-wrap:wrap;gap:12px 24px;margin:14px 0 0;font-size:.92rem}
+.pay-line{display:flex;align-items:center;gap:12px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--brand-tint)}
+.pay-line > span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.pay-line b{font-size:.94rem;font-weight:650;overflow-wrap:anywhere}
+.pay-line small{font-size:.84rem;color:var(--ink-2)}
+.pay-line .btn{flex:none}
+.ride .pay-line{margin:4px 0 14px;padding:10px 14px;border:2px solid var(--edge);border-radius:14px}
+.pay-each{margin:0 0 14px;font-size:.95rem;line-height:1.45}
+.pay-each:empty{display:none}
+.pay-each .no{color:var(--red-ink);font-weight:600}
+#payRows:not(:empty){margin:0 0 16px;border-top:1px solid var(--line)}
+#payRows .split-row{padding:7px 0}
+#payForm .field .hint{margin:6px 0 0}
+@media (min-width:761px){
+.split .pay-card,.pay-list,.pay-h{max-width:560px}
+.pay-code{width:176px;height:176px;grid-row:1 / 3}
+.pay-top{gap:4px 20px}
+.pay-top div{align-self:end}
+.pay-card .pay-code:not([hidden]) ~ .pay-id{grid-column:2;align-self:start}
+}
 .profile-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:920px){.profile-layout{grid-template-columns:1fr}}
 .pf-top{display:flex;gap:14px;align-items:center}
@@ -1310,7 +1364,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
 .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
 .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
+.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.pay-card,.pay-line,.in-steps,.in-card){
 --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root:not([data-theme="light"])) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 }
@@ -1322,7 +1376,7 @@ border:2px dashed color-mix(in srgb,var(--on-hero) 22%,transparent);z-index:0;po
 .pc-route,.pc-route .rt-dot,.plan-note,.pp-list,.pp-list li[aria-selected="true"],.privacy,.proto,
 .push-hint,.qchip,.rt-time,.seg button[aria-pressed="true"],
 .si-aris p,.split-note,.stack .more,.status.past,.steps-dots i,.stop-chip,.stop-chip button,
-.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.in-steps,.in-card){
+.story-thumb,.summary,.swap-btn,.sys,.trip .rt-dot,.typing .dots,dialog,.demo-note,.doc-short,.verified,.adm-only,.adm-never,.thx,.pay-card,.pay-line,.in-steps,.in-card){
 --ink:var(--navy);--ink-2:#2E3760;--ink-3:#4A5378;--line:var(--box-line);--line-2:var(--box-line-2);--brand-ink:var(--box-brand-ink);--cobalt-ink:var(--box-cobalt-ink);color:var(--ink);color-scheme:light}
 :where(:root[data-theme="dark"]) .topbar{border-bottom-color:rgba(242,230,214,.25)}
 @media (prefers-reduced-motion: no-preference){
@@ -1823,14 +1877,17 @@ mk({dir:"out", campus:"bidholi", hub:"airport", time:inMin(900), cab:"sedan", ho
 messages:[S("Meher J. started the pool.",400), S("Sana V. joined the pool.",380), S("Pooja D. joined the pool.",300), S("Tanvi R. joined the pool.",200), S("Pool is full. Time to book the cab together!",200,true), M("u5","Booking a Dzire for all four of us now.",190)]}),
 mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(1300), cab:"auto", host:"u6", members:["u6"], fare:400, bags:"light"}),
 mk({dir:"in", campus:"bidholi", hub:"isbt", time:inMin(1700), cab:"sedan", host:"u7", members:["u7","u12"], fare:500, arrival:"Arrives on a Delhi bus"}),
-mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], left:["u6"], fare:600}),
+mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(-130), cab:"sedan", host:"u8", members:["u8","u10","u13","me"], left:["u6"], fare:600,
+messages:[S("Nikhil A. started the pool.",400), S("Arjun B. joined the pool.",380), S("Rohan G. joined the pool.",300), S("You joined the pool.",260), M("u8","I’ll book a Dzire at the main gate.",190), M("u8","I paid ₹640 for the cab: ₹160 each. My UPI ID: nikhil@example",48), M("u13","I’ve paid my share: ₹160\u00a0✅",31)]}),
 mk({dir:"in", campus:"kandholi", hub:"airport", time:inMin(-320), cab:"sedan", host:"u9", members:["u9","u11","u14","u2"], fare:1500, women:true}),
 mk({dir:"out", campus:"bidholi", hub:"rail", time:inMin(-1500), cab:"auto", host:"u10", members:["u10","u3","u6"], fare:400}),
 mk({dir:"out", campus:"kandholi", hub:"isbt", time:inMin(-2900), cab:"suv", host:"u11", members:["u11","u2","u5","u7","u12","u14"], fare:900}),
 mk({from:spot("Prem Nagar"), to:spot("Clock Tower"), time:inMin(330), cab:"auto", host:"u14", members:["u14"], fare:180, bags:"light", note:"Shopping run to Paltan Bazaar, back by evening."}),
 mk({from:spot("Bidholi"), to:spot("Rishikesh"), time:inMin(1500), cab:"suv", host:"u8", members:["u8","u4","u6"], fare:2200, bags:"light", note:"Weekend trip. Leaving from the main gate."}),
 mk({dir:"out", campus:"bidholi", hub:"isbt", time:inMin(35), cab:"sedan", host:"u2", members:["u2","u3","u7"], fare:600, note:"Meeting at the main gate, by the ATM.",
-messages:[S("Riya S. started the pool.",170), S("Dev P. joined the pool.",150), S("Tanvi R. joined the pool.",95), M("u2","I’ll book a Dzire once we’re all there.",40), M("u2","I’m at the pickup point 📍",4), M("u3","Running 5 min late ⏳",3), M("u7","I’m at the pickup point 📍",1)]})
+messages:[S("Riya S. started the pool.",170), S("Dev P. joined the pool.",150), S("Tanvi R. joined the pool.",95), M("u2","I’ll book a Dzire once we’re all there.",40), M("u2","I’m at the pickup point 📍",4), M("u3","Running 5 min late ⏳",3), M("u7","I’m at the pickup point 📍",1)]}),
+mk({dir:"in", campus:"bidholi", hub:"rail", time:inMin(-215), cab:"sedan", host:"me", members:["me","u3","u14"], fare:550,
+messages:[S("You started the pool.",600), S("Dev P. joined the pool.",520), S("Aditi P. joined the pool.",430), M("u3","Reached, thanks all 🙌",140)]})
 ];
 const state = {
 womenMode:false,
@@ -2286,7 +2343,7 @@ if (e.target.closest("[data-home-search]")){ setTimeout(() => { const to = $("#f
 const q = e.target.closest("[data-qroute]"); if (q){ const k = q.dataset.qroute.split(">"); state.find.from = k[0] === "any" ? null : placeFromKey(k[0]); state.find.to = k[1] === "any" ? null : placeFromKey(k[1]); state.find.date = ""; syncPickers(); go("find"); }
 });
 function ticketHTML(p){
-const e = ends(p), f = free(p), now = underway(p), near = leavesIn(p), asked = askedMe(p), off = offline(), day = rideDay(p);
+const e = ends(p), f = free(p), now = underway(p), near = leavesIn(p), asked = askedMe(p), off = offline(), day = rideDay(p), pay = now && !off ? payState(p) : {}, owe = pay.by && pay.me && pay.me.owes;
 const kick = now ? "Planned for "+ago(p.time).replace("just ", "") : near && (off || !day) ? "Leaves "+near : "Your next ride";
 const tag = off ? "Saved on this "+device() : day && day.cab ? "Cab’s here" : now ? "Now" : day ? "Leaves "+near : f === 0 ? "Full" : f+(f === 1 ? " seat" : " seats")+" left";
 const act = (name, words, cls) => '<button class="btn btn-sm '+cls+'" type="button" data-act="'+name+'" data-id="'+p.id+'">'+words+'</button>';
@@ -2297,8 +2354,8 @@ if (off) body = savedTicket(p)+'<div class="nr-acts">'+(day && day.me.is !== "he
 else if (day) body = (day.cab && day.me.is !== "here" ? '<span class="nr-moved">'+esc(firstName(day.cab))+' says the cab is here.</span>' : '')+crewHTML(day)+
 '<div class="nr-acts">'+(day.me.is !== "here" ? here()+act("imLate", "Running late", "nr-ghost") : day.cab ? '' : act("cabHere", ic("car",17)+"Cab’s here", "nr-light wide"))+
 chat("Chat", day.me.is === "here" && day.cab ? "nr-light" : "nr-ghost")+act("contacts", "Contacts", "nr-ghost")+'</div>';
-else body = '<div class="nr-foot"><span class="stack">'+p.members.slice(0,4).map(m => avatar(m,"sm")).join("")+'</span>'+
-'<span class="nr-btns">'+(now || near && p.members.length > 1 ? act("contacts", "Contacts", "nr-ghost") : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+chat(ic("chat",15)+(asked ? "Answer" : "Open chat"), "nr-light")+'</span></div>';
+else body = (owe ? '<span class="nr-moved">'+esc(firstName(pay.by))+' paid for the cab.'+(pay.me.left ? " Your share is "+rupees(pay.me.left)+"." : "")+'</span>' : '')+'<div class="nr-foot"><span class="stack">'+p.members.slice(0,4).map(m => avatar(m,"sm")).join("")+'</span>'+
+'<span class="nr-btns">'+(owe ? chat("Open chat", "nr-ghost")+act("split", "Pay", "nr-light") : (now || near && p.members.length > 1 ? act("contacts", "Contacts", "nr-ghost") : '<a class="btn btn-sm nr-ghost" href="#rides">Details</a>')+chat(ic("chat",15)+(asked ? "Answer" : "Open chat"), "nr-light"))+'</span></div>';
 return '<div class="next-ride"><div class="nr-top"><span class="nr-kick">'+kick+'</span><span class="nr-tag'+(off ? " calm" : "")+'">'+tag+'</span></div>'+
 '<b class="nr-when">'+fmtDay(p.time)+', '+fmt12(p.time)+'</b>'+
 (asked ? '<span class="nr-moved" data-moved="'+p.id+'">'+esc(firstName(p.host))+' moved it from '+movedTime(p.okAt.me, p.time)+'. Does that still work?</span>' : '')+
@@ -3474,8 +3531,16 @@ const d = rideDay(p); if (!d || d.me.is !== "here" || d.cab) return;
 const next = d.crew.find(c => c.is !== "here");
 replyLater(p, next ? next.id : p.members.find(m => m !== "me"), next ? SAYS.here : SAYS.cab, 3000, () => simulateDay(p));
 }
+let demoPays = 0;
+function simulatePaid(p){
+const no = ++demoPays, next = () => demoLater(() => {
+const s = payState(p), r = no === demoPays && s.by === "me" && s.rows.find(x => x.owes); if (r) replyLater(p, r.id, PAY.share(r.left), 0, next);
+}, 3000);
+next();
+}
 function autoReply(p, text){
-const others = p.members.filter(m => m!=="me"); if (!others.length) return;
+const others = p.members.filter(m => m!=="me"), pay = saysPaid(text); if (!others.length) return;
+if (pay){ if (pay.is === "paid") simulatePaid(p); else if (pay.is === "share" && payState(p).by) replyLater(p, payState(p).by, "Got it, thanks! 🙌", 900); return; }
 if (rideDay(p) && /^(here|cab)$/.test((saysWhere(text) || {}).is)){ simulateDay(p); return; }
 const from = others[Math.floor(Math.random()*others.length)];
 const t = text.toLowerCase(); let reply;
@@ -3573,7 +3638,7 @@ return '<article class="ride"><div class="ride-top">'+whenHTML(p)+status+'</div>
 movedCard(p)+'<div class="ride-actions'+(canMove(p) ? " hosting" : "")+'"><button class="btn '+(askedMe(p) ? "btn-soft" : "btn-primary")+'" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
 act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+moveButton(p, ic("clock",16)+"Change time", "btn-soft")+
 (past || askedMe(p) ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
-banner+thanksStrip(p)+returnLine(p)+'</article>';
+banner+(chatOpen(p) ? payLine(p) : "")+thanksStrip(p)+returnLine(p)+'</article>';
 }
 function whoBooks(p){ return (p.host === "me" ? "You’re the host, so you book" : esc(firstName(p.host))+" is the host and books")+", unless your group agrees otherwise."; }
 function rideRows(rides, older){
@@ -3696,19 +3761,20 @@ function yesToast(p){ toast("Good. "+firstName(p.host)+" sees that it works for 
 const RIDE_DAY = 60*MIN;
 const SAYS = {here:"I’m at the pickup point 📍", cab:"Cab’s here 🚕", late:n => "Running "+n+" min late ⏳"};
 function saysWhere(text){
+if ((saysPaid(text) || {}).is === "paid") return {is:"done"};
 const t = /\?/.test(text) ? "" : String(text).toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 if (/^(?:im |i am )?(?:here|at (?:the )?pick ?up(?: point)?)$/.test(t)) return {is:"here"};
 if (/^(?:the |our )?cab(?:s| is| has)? (?:here|arrived)$/.test(t)) return {is:"cab"};
 const late = /^(?:sorry )?(?:im |i am |ill be |i will be )?(?=running|\d)(?:running )?(?:(\d{1,3}) ?(?:mins?|minutes?) )?late$/.exec(t);
 return late ? {is:"late", min:+late[1] || 0} : t === "reached thanks all" ? {is:"done"} : null;
 }
+function outNow(p){ return stillOut(p).filter(o => o.state !== "failed" || goesLater(o)).map(o => ({type:"msg", from:"me", at:o.at, text:o.text, wait:o.state === "sent" ? "" : o.state === "failed" ? "later" : "now"})); }
 function rideDay(p){
 const now = Date.now(), start = +p.time, others = p.members.filter(m => m !== "me" && !isGone(m));
 if (!me || p.cancelled || !isMember(p) || !others.length || now < start - RIDE_DAY || now >= start + RIDE_DAY || askedMe(p)) return null;
 const said = {}; let cab = null, done = false, last = start;
-const mine = CHAT.out.filter(o => o.pool === p.id && (o.state !== "failed" || goesLater(o))).map(o => ({type:"msg", from:"me", at:o.at, text:o.text, wait:o.state === "sent" ? "" : o.state === "failed" ? "later" : "now"}));
 const move = p.moves[p.moves.length - 1], since = Math.max(start - 2*RIDE_DAY, move && Math.abs(start - move.was) > 30*MIN ? +move.at : 0);
-p.messages.concat(mine).forEach(m => {
+p.messages.concat(outNow(p)).forEach(m => {
 const s = m.type === "msg" && m.at > since && p.members.indexOf(m.from) >= 0 && saysWhere(m.text); if (!s) return;
 if (s.is === "done"){ done = done || m.at > start; return; }
 if (s.is === "cab" && !cab) cab = m;
@@ -3831,8 +3897,8 @@ moveButton(p, ic("clock",16)+"Change the time", "btn-ghost btn-block")+
 }
 const DAY_REPLIES = [SAYS.here, SAYS.cab, SAYS.late(5)], QUICK_REPLIES = ["I’ll book the cab 🙋", ...DAY_REPLIES, "Booked the cab ✅", "Reached, thanks all 🙌"];
 function quickReplies(p){
-const list = rideDay(p) ? DAY_REPLIES.concat(QUICK_REPLIES.filter(q => DAY_REPLIES.indexOf(q) < 0)) : QUICK_REPLIES;
-return list.map(q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>').join("");
+const day = rideDay(p) ? DAY_REPLIES : [], after = isDeparted(p) && !day.length, chip = q => '<button class="chip" type="button" data-quick="'+esc(q)+'">'+esc(q)+'</button>';
+return day.map(chip).join("")+(canPay(p) && !payState(p).who.length ? payTap(p, "ask", "I paid for the cab 💸", "chip") : "")+QUICK_REPLIES.filter((q, i, all) => after ? i === all.length - 1 : day.indexOf(q) < 0).map(chip).join("");
 }
 const MESSAGE_BOX = '<div class="quick" id="quickRow" role="group" aria-label="Quick replies"></div>'+
 '<form class="composer" id="composer"><label class="sr" for="chatInput">Message your pool</label><input class="inp" id="chatInput" autocomplete="off" maxlength="300" enterkeyhint="send" placeholder="Message your pool…"><button class="send-btn" type="submit" aria-label="Send">'+ic("send",19)+'</button></form>';
@@ -3841,7 +3907,7 @@ const p = currentBoardPool(), host = $("#boardTabBody"); if (!me || !p || !host 
 const opened = paint(host, '<div id="crewBar"></div><div class="chat-wrap"><div class="chat-body" id="chatLog" role="log" aria-label="Messages" tabindex="0" data-pool="'+p.id+'"></div>'+
 '<button class="new-pill" type="button" id="chatNew" hidden>New messages ↓</button></div><div id="chatFoot"></div>');
 const log = $("#chatLog"), atEnd = opened || CHAT.toEnd || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-paint($("#crewBar"), crewBar(p));
+paint($("#crewBar"), payLine(p) || crewBar(p));
 if (paint($("#chatFoot"), chatOpen(p) ? MESSAGE_BOX : '<p class="hint chat-over">'+(p.cancelled ? "This pool was cancelled" : "This ride left more than "+timing("chatGraceHours")+" hours ago")+', so its chat is closed. You can still read it.</p>') && chatOpen(p)) $("#chatInput").value = CHAT.drafts[p.id] || "";
 if ($("#quickRow")) paint($("#quickRow"), quickReplies(p));
 const added = paintList(log, chatItems(p)), mine = added.some(n => n.classList.contains("out"));
@@ -3890,7 +3956,10 @@ const ref = newRef(); CHAT.refs.add(ref);
 CHAT.out.push({key:"out"+(++CHAT.no), ref:ref, pool:p.id, text:text, at:new Date(), after:p.messages.reduce((n, m) => Math.max(n, m.id || 0), 0), state:"sending", say:say});
 keepUnsent(); showOut(); liveSendAll();
 }
-function showOut(){ if (state.view === "board") renderChat(); else if (state.view === "explore") renderExplore(); }
+function showOut(){
+const p = state.view === "board" && boardTab() === "split" && currentBoardPool();
+if (p) renderSplit(p); else if (state.view === "board") renderChat(); else if (state.view === "explore") renderExplore();
+}
 document.addEventListener("click", e => {
 const bt = e.target.closest("[data-btab]"); if (bt){ state.boardTab = bt.dataset.btab; renderBoardView(); return; }
 const bl = e.target.closest("[data-board]"); if (bl){ state.boardPool = bl.dataset.board; state.boardTab = "chat"; }
@@ -3931,12 +4000,14 @@ if (Math.round(+S.total || 0) !== p.plan.total) return true;
 return p.members.some(m => Math.round(+S.amounts[m]) !== p.plan.amounts[m]);
 }
 function renderSplit(p){
-const host = $("#boardTabBody"), who = m => esc(m==="me"?"You":nm(m));
-paint(host, '<div class="split"><h2>Fare plan</h2><p class="hint">Your group decides who pays what. Travel Saathi never handles money; pay each other by UPI after the ride.</p><div id="spNote"></div>'+
+const host = $("#boardTabBody"), who = m => esc(m==="me"?"You":nm(m)), paid = payState(p);
+if (paid.who.length){ paint(host, payView(p, paid)); fillCodes(host); return; }
+paint(host, '<div class="split"><h2>Fare plan</h2><div id="spPay"></div><p class="hint">Your group decides who pays what. '+(isDeparted(p) ? "" : "After the ride, whoever paid for the cab adds their UPI ID here. ")+'Travel Saathi never handles money.</p><div id="spNote"></div>'+
 '<div class="field sp-total"><label class="flabel" for="spTotal">Total fare</label><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="spTotal"></div></div>'+
 p.members.map(m => '<div class="split-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+who(m)+'</b>'+(m===p.host?'<small class="sp-host">Host</small>':'')+'<small class="agreed-tag" data-agreed="'+m+'" hidden>'+ic("check",13)+'Agreed</small></div></div><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" data-amt="'+m+'" aria-label="Amount for '+(m==="me"?"you":who(m))+'"></div></div>').join("")+
 '<div class="split-status" id="spStatus" role="status"></div>'+
 '<div class="cta-row"><button class="btn btn-ghost btn-sm" type="button" id="spEqual">Fill in equal shares</button><button class="btn btn-primary btn-sm" type="button" id="spPost"></button></div></div>');
+paint($("#spPay"), payAsk(p));
 const S = planDraft(p), put = (inp, v) => { v = v == null ? "" : String(v); if (inp.value !== v && inp !== document.activeElement) inp.value = v; };
 put($("#spTotal"), S.total); $$("[data-amt]", host).forEach(inp => put(inp, S.amounts[inp.dataset.amt]));
 paintPlan(p);
@@ -3995,26 +4066,200 @@ await liveRefresh(); done(); toast(res.error ? liveErr(res.error) : "You agreed 
 }
 p.plan.accepted.push("me"); delete CHAT.plans[p.id]; renderSplit(p); toast("You agreed to the fare plan.");
 }
+async function setPlan(p, total, amounts){
+let now = p;
+if (LIVE.on){
+const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
+const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent}); if (res.error) return liveErr(res.error);
+now = findPool(p.id);
+}
+if (now) now.plan = {total:total, amounts:amounts, by:"me", accepted:["me"], version:null};
+delete CHAT.plans[p.id]; return "";
+}
 async function planPropose(p, b){
 if (!planSum(p).ok){ paintPlan(p); toast(planSum(p).text); return; }
 const S = planDraft(p), total = Math.round(+S.total), amounts = {};
 p.members.forEach(m => { amounts[m] = Math.round(+S.amounts[m]); });
 const line = "Fare plan: "+p.members.map(m => (m==="me"?"me":firstName(m))+" "+rupees(amounts[m])).join(", ")+". Total "+rupees(total)+". Okay with everyone?";
-if (LIVE.on){
-const sent = {}; p.members.forEach(m => { sent[m === "me" ? LIVE.uid : m] = amounts[m]; });
 b.disabled = true; b.textContent = "Sending…";
-const res = await LIVE.sb.rpc("propose_fare_plan", {p_pool:p.id, p_total:total, p_amounts:sent});
+const no = await setPlan(p, total, amounts);
 b.disabled = false; b.painted = null;
-if (res.error){ if (b.isConnected) paintPlan(p); toast(liveErr(res.error)); return; }
-const now = findPool(p.id); if (now) now.plan = {total:total, amounts:amounts, by:"me", accepted:["me"], version:null};
-} else {
-p.plan = {total:total, amounts:amounts, by:"me", accepted:["me"]};
-setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);
-}
-delete CHAT.plans[p.id];
+if (no){ if (b.isConnected) paintPlan(p); toast(no); return; }
+if (!LIVE.on) setTimeout(() => { if (p.plan){ p.plan.accepted = p.members.slice(); if (state.view === "board" && state.boardPool === p.id && state.boardTab === "split") renderSplit(p); } }, 2600);
 if (state.boardPool === p.id){ state.boardTab = "chat"; renderBoardView(); }
 sendMsg(p, line);
 }
+const PAY = {
+paid:(total, each, upi) => "I paid "+rupees(total)+" for the cab"+(each == null ? ". Your share is in the fare plan" : ": "+rupees(each)+" each")+". My UPI ID: "+upi,
+notMe:"Correction: I didn’t pay for the cab.",
+share:n => "I’ve paid my share"+(n == null ? "" : ": "+rupees(n))+"\u00a0✅",
+notYet:"Correction: I haven’t paid my share yet."
+};
+const FARE_MAX = 100000, PAID_LINE = /^I paid ₹([\d,]+) for the cab(?:: ₹([\d,]+) each|\. Your share is in the fare plan)\. My UPI ID: ([a-z0-9._-]+@[a-z][a-z0-9]+)$/, SHARE_LINE = /^I’ve paid my share(?:: ₹([\d,]+))?\s✅$/;
+function saysPaid(text){
+const t = String(text).trim(), paid = PAID_LINE.exec(t), share = SHARE_LINE.exec(t), n = x => x ? +x.replace(/,/g, "") : null;
+return paid ? {is:"paid", total:n(paid[1]), each:n(paid[2]), upi:paid[3]} : share ? {is:"share", n:n(share[1])} : t === PAY.notMe ? {is:"notMe"} : t === PAY.notYet ? {is:"notYet"} : null;
+}
+function payState(p){
+const said = {}, since = {}, gave = {};
+if (isMember(p) && poolStatus(p) === "departed") p.messages.concat(outNow(p)).forEach(m => {
+const id = m.from, s = m.type === "msg" && m.at > p.time - 10*MIN && p.members.indexOf(id) >= 0 && saysPaid(m.text); if (!s) return;
+if (s.is === "paid"){ if (s.total > FARE_MAX || s.each*(p.members.length - 1) > s.total) return; said[id] = Object.assign(s, {wait:m.wait || ""}); since[id] = since[id] || +m.at; }
+else if (s.is === "notMe") delete said[id];
+else if (s.is === "notYet") gave[id] = [];
+else (gave[id] = gave[id] || []).push({n:s.n, at:+m.at, wait:m.wait || ""});
+});
+const who = p.members.filter(m => said[m]), by = who.length === 1 ? who[0] : null, s = by && said[by]; if (!by) return {who:who, by:null, rows:[]};
+const plan = s.each == null && planNow(p) && p.plan.total === s.total ? p.plan.amounts : null;
+const rows = p.members.filter(m => m !== by && !isGone(m)).map(m => {
+const mine = (gave[m] || []).filter(x => x.at >= since[by]), last = mine[mine.length - 1], share = s.each != null ? s.each : plan ? plan[m] : null, paid = mine.reduce((n, x) => n + (x.n || 0), 0);
+const left = share != null && !(last && last.n == null) ? share - paid : last ? 0 : null;
+return {id:m, share:share, paid:paid, left:left, owes:left == null || left > 0, said:!!last, wait:last ? last.wait : ""};
+});
+return Object.assign({who:who, by:by, rows:rows, me:rows.find(r => r.id === "me") || null}, s);
+}
+function planNow(p){ return /^(agreed|proposed)$/.test(planState(p)) && p.members.reduce((n, m) => n + p.plan.amounts[m], 0) === p.plan.total ? p.plan : null; }
+function canPay(p){ return isMember(p) && poolStatus(p) === "departed" && chatOpen(p) && p.members.some(m => m !== "me" && !isGone(m)); }
+const upiShown = upi => esc(upi).replace("@", "<wbr>@");
+const payTap = (p, what, words, cls) => '<button class="'+cls+'" type="button" data-pay="'+what+'" data-id="'+p.id+'">'+words+'</button>';
+function twoSay(s){
+const mine = s.who.indexOf("me") >= 0, names = (mine ? ["You"] : []).concat(s.who.filter(m => m !== "me").map(firstName));
+return esc(listed(names))+(names.length === 2 ? " both" : " all")+" say "+(mine ? "you" : "they")+" paid for the cab";
+}
+function payLine(p){
+const s = payState(p); if (!s.who.length) return "";
+const still = s.rows.filter(r => r.owes), names = still.map(r => firstName(r.id)); let title, small = "Fare plan", go = "See";
+if (!s.by) title = twoSay(s);
+else if (s.by === "me"){
+title = !still.length ? "Everyone says they’ve paid" : "No word yet from "+(names.length > 2 ? names.length+" of "+s.rows.length : esc(listed(names)));
+small = "You paid "+rupees(s.total)+" for the cab";
+} else if (s.me.owes){ title = esc(firstName(s.by))+" paid for the cab"; small = s.me.left ? "Your share is "+rupees(s.me.left) : "Pay your share"; go = "Pay"; }
+else return "";
+return '<div class="pay-line"><span><b>'+title+'</b><small>'+small+'</small></span><button class="btn btn-sm '+(go === "Pay" ? "btn-primary" : "btn-ghost")+'" type="button" data-act="split" data-id="'+p.id+'">'+go+'</button></div>';
+}
+function payAsk(p){
+return !canPay(p) ? "" : '<section class="pay-card"><h3>Did you pay for the cab?</h3><p>Add the fare and your UPI ID. Everyone then sees their share and how to pay you.</p><div class="pay-acts">'+payTap(p, "ask", "I paid for the cab", "btn btn-primary")+'</div></section>';
+}
+function payView(p, s){
+const open = chatOpen(p), name = s.by && esc(firstName(s.by)), r = s.me, card = (html, cls) => '<section class="pay-card'+(cls || "")+'">'+html+'</section>', acts = html => html ? '<div class="pay-acts">'+html+'</div>' : "";
+const wait = w => w === "now" ? "Sending…" : "It goes out by itself once you’re online.";
+let top, undo = "";
+if (!s.by){
+const mine = s.who.indexOf("me") >= 0;
+top = card('<h3>'+twoSay(s)+'</h3><p>'+(mine ? "Only one of you can collect the money. If it wasn’t you, take it back." : "Don’t pay anyone until they’ve sorted it out. You can ask in the chat.")+'</p>'+
+acts((mine && open ? payTap(p, "notMe", "I didn’t pay", "btn btn-primary") : "")+'<button class="btn btn-ghost" type="button" data-btab="chat">Open chat</button>'));
+} else if (s.by === "me"){
+const still = s.rows.some(x => x.owes);
+top = card('<h3>You paid '+rupees(s.total)+' for the cab</h3><p>'+(s.wait ? wait(s.wait) : still ? 'Your co-riders see their share here, with your UPI ID <b>'+upiShown(s.upi)+'</b>' : "Everyone says they’ve paid. Your UPI app shows what has arrived.")+'</p>'+
+(still ? acts(payTap(p, "code", "Show my QR code", "btn btn-primary")+(open ? payTap(p, "ask", "Change", "btn btn-ghost") : "")) : ""), still ? "" : " ok");
+if (open) undo = (still ? "" : payTap(p, "ask", "Change the fare", "link-btn"))+payTap(p, "notMe", "I didn’t pay for the cab", "link-btn");
+} else if (r.owes){
+const n = r.left, where = TOUCH.matches ? "Copy the ID, paste it in your UPI app and send "+(n ? rupees(n) : "your share")+"." : "Scan the code with your UPI app"+(n ? ": the amount is already in it." : ".");
+top = card('<div class="pay-top"><button class="pay-code" type="button" data-pay="code" data-id="'+p.id+'" data-upi="'+esc(payLink(p, s, n))+'" aria-label="QR code to pay '+name+'. Show it bigger"></button>'+
+'<div><h3>You pay '+name+', who paid for the cab</h3><b class="pay-sum">'+(n ? rupees(n) : "Your share")+'</b></div><p class="pay-id">UPI ID <b data-upi-id>'+upiShown(s.upi)+'</b></p></div>'+
+(n == null ? '<p>The fare plan has changed since. Ask '+name+' in the chat how much it is.</p>' : r.paid ? '<p>Your share is now '+rupees(r.share)+', and you’ve paid '+rupees(r.paid)+'.</p>' : '')+
+acts(payTap(p, "copy", "Copy UPI ID", "btn btn-primary")+(open ? payTap(p, "done", "I’ve paid", "btn btn-ghost") : ""))+
+'<p>'+where+' Before you pay, check that the app shows '+name+'’s name.'+(open ? "" : " This ride’s chat is closed, so "+name+" sees it only in their UPI app.")+'</p>');
+} else {
+top = card(!r.share && !r.paid && r.share != null ? '<h3>You don’t pay anything</h3><p>'+name+' paid for the cab.</p>' : '<h3>You’ve paid '+name+(r.paid ? " "+rupees(r.paid) : "")+'</h3><p>'+(r.wait ? wait(r.wait) : name+" reads it in the chat."+(r.left < 0 ? " It’s "+rupees(-r.left)+" more than your share: ask "+name+" to send that back." : ""))+'</p>', " ok");
+if (open && r.said) undo = payTap(p, "notYet", "I haven’t paid yet", "link-btn");
+}
+const words = x => x.wait ? (x.wait === "now" ? "Sending…" : "Not sent yet") : x.share === 0 && !x.said ? "Nothing to pay" : !x.said ? (x.id === "me" ? "Not paid yet" : "No word yet") : (x.id === "me" ? "You’ve paid" : "Says they’ve paid")+(x.left ? " "+rupees(x.paid)+", "+rupees(Math.abs(x.left))+(x.left > 0 ? " to go" : " too much") : "");
+return '<div class="split"><h2>Fare plan</h2>'+top+
+(!s.by ? "" : '<h3 class="pay-h">Who has paid</h3><ul class="pay-list">'+s.rows.map(x => '<li'+(x.owes || x.wait ? '' : ' class="ok"')+'>'+avatar(x.id, "sm")+'<span><b>'+(x.id === "me" ? "You" : esc(nm(x.id)))+'</b><small>'+(x.owes || x.wait ? "" : ic("check",13))+words(x)+'</small></span>'+(x.share == null ? "" : '<b>'+rupees(x.share)+'</b>')+'</li>').join("")+'</ul>')+
+'<p class="hint">'+(s.by && s.by !== "me" ? name+" paid "+rupees(s.total)+" in all. " : "")+'This is what your group says in the chat. Travel Saathi never handles money and can’t see payments.</p>'+(undo ? '<p class="pay-undo">'+undo+'</p>' : '')+'</div>';
+}
+function payLink(p, s, n){
+return "upi://pay?pa="+s.upi+"&pn="+encodeURIComponent(s.by === "me" ? me.name : nm(s.by))+(n ? "&am="+n+".00" : "")+"&cu=INR&tn="+encodeURIComponent("Cab share "+p.time.getDate()+" "+MONTHS[p.time.getMonth()]);
+}
+function fillCodes(el){
+$$("[data-upi]", el).forEach(box => {
+if (box.firstChild) return;
+const put = lib => safely(() => {
+const q = lib(0, "M"); q.addData(box.dataset.upi); q.make(); const n = q.getModuleCount(); let d = "";
+for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)){ let w = 1; while (x + w < n && q.isDark(y, x + w)) w++; d += "M"+x+" "+y+"h"+w+"v1h-"+w+"z"; x += w; }
+box.innerHTML = '<svg viewBox="-4 -4 '+(n + 8)+' '+(n + 8)+'" shape-rendering="crispEdges" aria-hidden="true"><path d="'+d+'"/></svg>'; box.hidden = false;
+});
+if (window.qrcode){ put(window.qrcode); return; }
+const gone = () => { if (!box.firstChild) box.hidden = true; };
+loadQr().then(put, gone); setTimeout(gone, 8000);
+});
+}
+function openCode(p){
+const s = payState(p), mine = s.by === "me", to = s.by ? (mine ? s.rows : [s.me]).filter(r => r.owes) : [], name = mine ? "you" : esc(firstName(s.by)); if (!to.length) return;
+const code = r => '<div class="pay-big" role="img" aria-label="QR code to pay '+name+(r.left ? " "+rupees(r.left) : "")+'" data-upi="'+esc(payLink(p, s, r.left))+'"></div><p class="pay-for">'+(r.left ? '<b>'+rupees(r.left)+'</b>' : '')+'<span>'+upiShown(s.upi)+'</span></p>';
+const tip = mine ? "Your co-riders scan it with their UPI app."+(to[0].left ? " The amount is already in it." : "") : !TOUCH.matches ? "Scan it with the UPI app on your phone." : "Scan it with another phone"+(to[0].left <= 2000 ? ", or take a screenshot and open that in your UPI app’s scanner." : ".");
+openDialog(mine ? "Your QR code" : "Scan to pay "+name, (new Set(to.map(r => r.left)).size > 1 ? '<div class="chips pay-whose" role="group" aria-label="Whose share">'+to.map((r, i) => '<button class="chip" type="button" aria-pressed="'+!i+'">'+esc(firstName(r.id))+'</button>').join("")+'</div>' : '')+
+'<div id="payCode">'+code(to[0])+'</div><p class="hint pay-tip">'+tip+'</p><div class="dlg-foot"><button class="btn btn-primary" type="button" data-close>Done</button></div>', b => {
+fillCodes(b);
+$$(".pay-whose .chip", b).forEach((c, i, all) => c.addEventListener("click", () => { all.forEach(x => x.setAttribute("aria-pressed", String(x === c))); $("#payCode", b).innerHTML = code(to[i]); fillCodes(b); }));
+});
+}
+const UPI_ID = /^[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]+$/;
+function upiWrong(x){
+return UPI_ID.test(x) ? "" : !x ? "Add your UPI ID, so that they can pay you." : /^[+\d\s-]{10,}$/.test(x) ? "That’s a phone number. A UPI ID has an @ in it, like name@okaxis." :
+/@.*\./.test(x) ? "That looks like an email address. A UPI ID has no dot after the @, like name@okaxis." : "A UPI ID looks like name@okaxis. Copy it from your UPI app.";
+}
+function upiKept(){ return LIVE.on && LIVE.uid && pushPrefGet("ts-upi-"+LIVE.uid) || ""; }
+function sharesOf(p, total, typed, weight){
+const out = Object.assign({}, typed), left = p.members.filter(m => typed[m] == null), rest = total - p.members.reduce((n, m) => n + (typed[m] || 0), 0); if (rest < 0 || !left.length && rest) return null;
+const sum = left.reduce((n, m) => n + weight(m), 0), part = m => sum ? weight(m)/sum : 1/left.length, me_ = left.indexOf("me") >= 0; let over = rest;
+left.filter(m => m !== "me").forEach((m, i, all) => { out[m] = !me_ && i === all.length - 1 ? over : Math.min(over, Math.round(rest*part(m))); over -= out[m]; });
+if (me_) out.me = over;
+return out;
+}
+function sameForAll(p, shares){ const n = p.members.filter(m => m !== "me").map(m => shares[m]); return n.every(x => x === n[0]) ? n[0] : null; }
+function openPaid(p){
+const s = payState(p), old = s.by === "me" ? s : null, plan = planNow(p), typed = {}, parts = plan ? p.members.map(m => plan.amounts[m]) : [];
+const way = plan && !(old && old.each != null) && Math.max(...parts) - Math.min(...parts) > 1 ? plan.amounts : null, weight = m => way ? way[m] : 1; let rows = !!way;
+const start = old ? old.total : plan ? plan.total : "", who = m => m === "me" ? "You" : esc(nm(m));
+const ticket = openDialog("I paid for the cab", '<form id="payForm" novalidate><div class="field"><label class="flabel" for="payTotal">What did it cost?</label><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="payTotal" value="'+start+'"></div>'+
+(start || !p.fare ? "" : '<p class="hint">'+(p.host === "me" ? "Your" : "The host’s")+' estimate was '+rupees(p.fare)+'.</p>')+'</div><div class="pay-each" id="payEach" role="status"></div><div id="payRows"></div>'+
+'<div class="field"><label class="flabel" for="payUpi">Your UPI ID</label><input class="inp" id="payUpi" inputmode="email" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" enterkeyhint="done" placeholder="name@okaxis" value="'+esc(old ? old.upi : upiKept())+'"><p class="hint" id="payTip"></p></div>'+
+'<p class="error" role="alert" hidden></p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Tell the group</button></div></form>',
+b => {
+const fare = $("#payTotal", b), id = $("#payUpi", b), total = () => Math.round(+fare.value || 0), shares = () => sharesOf(p, total(), typed, weight);
+const draw = () => {
+const n = total(), out = n > 0 ? shares() : null;
+if (rows && !$("#payRows", b).firstChild) $("#payRows", b).innerHTML = p.members.map(m => '<div class="split-row"><div class="who">'+avatar(m,"sm")+'<div><b>'+who(m)+'</b></div></div><div class="money"><span>₹</span><input class="inp" type="number" inputmode="numeric" min="0" step="1" data-share="'+m+'" aria-label="Share of '+(m === "me" ? "you" : who(m))+'"></div></div>').join("");
+paint($("#payEach", b), !n ? "" : rows ? (out ? "Change an amount, and the others share the rest." : '<span class="no">That doesn’t add up to '+rupees(n)+'.</span>') : '<b>'+rupees(sameForAll(p, out))+' each</b>, for the '+p.members.length+' of you. <button class="link-btn" type="button" id="payUneven">Not the same for everyone?</button>');
+$$("[data-share]", b).forEach(x => { if (typed[x.dataset.share] == null && x !== document.activeElement) x.value = out ? out[x.dataset.share] : ""; });
+paint($("#payTip", b), /^\+?\d{10,12}@/.test(id.value.trim()) ? "Your phone number is in it, so your co-riders see that, too." : "You find it in your UPI app, under your profile. Copy it from there, so that every letter is right. Only your co-riders see it, in this pool’s chat.");
+};
+const form = $("#payForm", b);
+form.addEventListener("input", e => { const m = e.target.dataset.share; if (m){ if (e.target.value === "") delete typed[m]; else typed[m] = Math.max(0, Math.round(+e.target.value)); } draw(); });
+form.addEventListener("focusout", () => setTimeout(() => { if (form.isConnected) draw(); }));
+form.addEventListener("click", e => { if (e.target.id === "payUneven"){ rows = true; draw(); const x = $('[data-share]:not([data-share="me"])', b); x.focus(); x.select(); } });
+form.addEventListener("submit", async e => {
+e.preventDefault(); const n = total(), upi = id.value.trim().toLowerCase(), out = n > 0 && shares(), no = upiWrong(upi); $(".error[role]:not(.field-error)", form).hidden = true;
+if (n < 10 || n > FARE_MAX){ fieldError(fare, n < 10 ? "Enter what the cab cost." : "That’s too much for one cab."); return; }
+if (!out){ boxError(ticket, "The shares don’t add up to "+rupees(n)+"."); return; }
+if (no){ fieldError(id, no); return; }
+const each = sameForAll(p, out);
+if (each == null && !(plan && plan.total === n && p.members.every(m => plan.amounts[m] === out[m]))){
+const done = working($('button[type="submit"]', form), "Sending…"), why = await setPlan(p, n, out); done();
+if (why){ boxError(ticket, why); return; }
+}
+const now = findPool(p.id); if (!dialogIs(ticket) || !now) return;
+if (LIVE.on) pushPrefSet("ts-upi-"+LIVE.uid, upi);
+closeDialog(); state.boardPool = p.id; state.boardTab = "split"; go("board"); sendMsg(now, PAY.paid(n, each, upi), "Your co-riders see what to pay.");
+});
+draw();
+});
+}
+function takeBack(p, text){
+openDialog("Take it back?", '<p style="margin:0">Your co-riders then read this in the chat: “'+esc(text)+'”</p><div class="dlg-foot"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" id="payBack">Take it back</button></div>',
+b => $("#payBack", b).addEventListener("click", () => { closeDialog(); const now = findPool(p.id); if (now) sendMsg(now, text, "Your co-riders know."); }));
+}
+let paidAt = 0;
+document.addEventListener("click", e => {
+const b = e.target.closest("[data-pay]"), p = b && findPool(b.dataset.id), what = b && b.dataset.pay; if (!p || !isMember(p) || Date.now() - paidAt < 1200) return;
+if (what === "ask") openPaid(p);
+else if (what === "code") openCode(p);
+else if (what === "copy") copyWords(b, payState(p).upi, $("[data-upi-id]", b.closest(".pay-card")));
+else if (what === "done"){ const s = payState(p); if (s.me && s.me.owes){ paidAt = Date.now(); sendMsg(p, PAY.share(s.me.left), firstName(s.by)+" knows that you’ve paid."); } }
+else takeBack(p, PAY[what]);
+});
 const THANKS_KINDS = [["on_time", "On time"], ["friendly", "Friendly"], ["fair", "Fair with the fare"], ["safe", "Felt safe"]];
 const THANKS_WORDS = {on_time:"being on time", friendly:"being friendly", fair:"being fair with the fare", safe:"making the ride feel safe"};
 const DEMO_THANKS = {u1:12, u2:9, u3:4, u4:2, u5:7, u6:1, u7:5, u8:6, u9:3, u11:8, u12:2, u13:3, u14:1};
@@ -4537,10 +4782,10 @@ if (!me) { requireSignIn(openWomenCheck, SAY_WOMEN); return; }
 if (canWomen()) return;
 toast("Women-only pools are for women students. Set your gender to Woman in Profile.", {label:"Profile", fn:()=>go("profile")});
 }
-const DOC_DATE = "25 December 2026", PRIVACY_DATE = "25 December 2026";
+const DOC_DATE = "26 December 2026", PRIVACY_DATE = "26 December 2026";
 const NEW_IN = {
-privacy:"in Profile you can download your data and delete your account, and we say what stays for a while after that. It’s also listed what we note about the devices you’re signed in on. Also new since 24 December 2026: whoever starts a pool sees how many students set an alert for such a trip, never who. While you have a ride coming up, your browser keeps it, with its chat and the numbers co-riders share with you, so that you have them without signal, and your co-riders’ browsers do the same. Co-riders who turned phone notifications on see new messages on their phone, also while it’s locked. When a host moves a pool, the earlier time stays with it.",
-terms:"you can delete your account yourself, in Profile, and a suspension also counts for a new account. Also new since 24 December 2026: the number of the women’s helpline is 181."};
+privacy:"after a ride, whoever paid for the cab can tell their group, with their UPI ID. That’s a message in the pool’s chat: only the co-riders see it, and it’s deleted with the chat. Your own browser remembers your UPI ID until you sign out. We still never see a payment. Also new since 24 December 2026: in Profile you can download your data and delete your account, and we say what stays for a while after that. It’s also listed what we note about the devices you’re signed in on. Whoever starts a pool sees how many students set an alert for such a trip, never who. While you have a ride coming up, your browser keeps it, with its chat and the numbers co-riders share with you, so that you have them without signal, and your co-riders’ browsers do the same. Co-riders who turned phone notifications on see new messages on their phone, also while it’s locked. When a host moves a pool, the earlier time stays with it.",
+terms:"whoever says that they paid for the cab gives the real fare and their own UPI ID. Also new since 24 December 2026: you can delete your account yourself, in Profile, a suspension also counts for a new account, and the number of the women’s helpline is 181."};
 const OFFICER = '<p>Email us at <a href="mailto:slamshorts33@gmail.com">slamshorts33@gmail.com</a>. For ideas and bug reports, you can also use the <a href="https://docs.google.com/forms/d/e/1FAIpQLScIXTt7yc54XhZuvXb10nsQozr3Iw3Jg9WQB0ljkUid7njePA/viewform" target="_blank" rel="noopener">suggestions form</a>.</p>';
 const inShort = text => '<div class="doc-short"><b>In short.</b> '+text+'</div>';
 function docHTML(kind, asPage){
@@ -4559,7 +4804,9 @@ inShort('We ask only for what sharing a cab needs. Your number shows only to co-
 '<tr><td>Pools: pickup and drop-off places, date, time, cab type, luggage, train or flight number, notes</td><td>To match you with students making the same trip. Everyone who opens Travel Saathi sees the places, day, time, cab, luggage, fare and free seats of pools that are still to come, except women-only pools. The exact address, train or flight number, notes and host’s name are shown only to signed-in UPES students, and women-only pools only to women students. Once a pool has left or is cancelled, only the people in it can still see it. Still, pick a public meeting point, not your room.</td></tr>'+
 '<tr><td>Who left a pool before the ride</td><td>So the people still in it can report or block someone who joined, read the chat and left. Deleted together with the pool.</td></tr>'+
 '<tr><td>When a host moves a pool to another time: the earlier time, and which riders said yes to the new one</td><td>So everyone in the pool knows what changed, and who is still coming.</td></tr>'+
-'<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride. From an hour before, the app shows your co-riders whether you’re at the pickup or running late: only from what you tap or write there, never from your location. Co-riders who turned phone notifications on see a new message on their phone, also while it’s locked.</td></tr><tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Other students can’t see it.</td></tr>'+
+'<tr><td>Pool chat messages and fare plans</td><td>So your group can coordinate the ride. From an hour before, the app shows your co-riders whether you’re at the pickup or running late: only from what you tap or write there, never from your location. Co-riders who turned phone notifications on see a new message on their phone, also while it’s locked.</td></tr>'+
+'<tr><td>If you paid for the cab and tell your group: the fare and your UPI ID. If you owe a share: that you’ve paid it, when you say so</td><td>So your co-riders see their share and how to pay you, and you see whose is still to come. These are messages in your pool’s chat: only the people in the pool see them, and they’re deleted with the chat. The QR code is made on your device, not by us.</td></tr>'+
+'<tr><td>Your ride history</td><td>A short record of each trip you took (date, pickup and drop-off places, cab, how many rode, the fare if one was set), so you can see your stats and Saathi Wrapped. No chat and no co-riders’ names. Other students can’t see it.</td></tr>'+
 '<tr><td>Thanks after a ride</td><td>When you thank a co-rider: who thanked whom, for which ride, and what went well if you picked it. The person you thank sees your name. Other signed-in students see only how many times someone has been thanked.</td></tr>'+
 '<tr><td>Reports and blocks</td><td>To keep people safe and act on misuse.</td></tr>'+
 '<tr><td>Emergency contact (optional)</td><td>So you can call them with one tap from the Safety centre. Other students can’t see it.</td></tr>'+
@@ -4568,11 +4815,11 @@ inShort('We ask only for what sharing a cab needs. Your number shows only to co-
 '<tr><td>For each device you’re signed in on: since when, the browser’s name and its internet address</td><td>To keep you signed in there. Deleted when you sign out.</td></tr>'+
 '<tr><td>Suggestions you send through the form</td><td>Collected with Google Forms and kept in our Google account, so we can improve Travel Saathi.</td></tr>'+
 '</tbody></table></div>'+
-'<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Payment details. Riders pay each other directly; we never handle money.</li><li>Your phone contacts or ID numbers.</li></ul>'+
+'<h2>What we don’t collect</h2><ul><li>Your live location. We never track rides.</li><li>Bank or card details, and payments. Co-riders pay each other in their own UPI apps. We never handle money and can’t see whether it arrived.</li><li>Your phone contacts or ID numbers.</li></ul>'+
 '<h2>Who can see what</h2><ul><li><b>Signed-in students</b> see the pools you host that are still to come, with your name and how many times co-riders have thanked you. They can’t look up other students, and someone you block, or who blocks you, doesn’t see your pools at all.</li><li><b>Whoever starts a pool</b> sees how many students set an alert for such a trip: only the number, never who. An alert with an address that isn’t one of our common places isn’t counted, so that nobody can work out where you live.</li><li><b>Co-riders on your pool</b> see your name, your pool chat messages, whether a new time works for you, and your phone number only if you both opt in. A co-rider you thank sees your name.</li><li><b>The site owner</b> gets a notice of every report, can write to the student who sent it, and sees each student’s name, campus, UPES email and when they joined, and which pools each student hosted or joined, and on which dates a student changed their gender, only to keep students safe and act on misuse. The admin page doesn’t show pool chats, phone numbers or emergency contacts. When a student who shared a pool, or was reported, deletes their account, the site owner can still see that name and UPES email for '+timing("cleanupDays")+' days, or for as long as a report about them is kept.</li><li><b>No one else.</b> We don’t sell data, share it with advertisers or show ads.</li></ul>'+
-'<h2>What stays in your browser</h2><p>Travel Saathi sets no cookies. Your browser keeps your sign-in, your choice of colours, which messages you’ve read, what the app has already asked or told you, when your next ride leaves, which cancelled pools you’ve hidden, and a copy of the app’s page, so that it opens without signal.</p>'+
+'<h2>What stays in your browser</h2><p>Travel Saathi sets no cookies. Your browser keeps your sign-in, your choice of colours, which messages you’ve read, what the app has already asked or told you, when your next ride leaves, which cancelled pools you’ve hidden, the UPI ID you gave last, so that you needn’t type it again, and a copy of the app’s page, so that it opens without signal.</p>'+
 '<p><b>While you have a ride coming up,</b> it also keeps what you need when there’s no signal: the ride and its chat, the numbers your co-riders share with you, your own profile, with your emergency contact and whom you’ve blocked, and the pools that leave next. That copy is deleted the next time you open the app after the ride. Messages you write without signal wait there until they can go out, for a day at most.</p>'+
-'<p>Signing out removes the sign-in, the ride, waiting messages and the hidden pools. Deleting your account also removes which messages you’ve read and what the app has asked or told you. Until you close the tab, your browser also keeps the email address you’re signing in with, a pool or a message you’re still writing, and which chat you had open, so that nothing is lost when your phone closes the page meanwhile.</p>'+
+'<p>Signing out removes the sign-in, the ride, waiting messages, your UPI ID and the hidden pools. Deleting your account also removes which messages you’ve read and what the app has asked or told you. Until you close the tab, your browser also keeps the email address you’re signing in with, a pool or a message you’re still writing, and which chat you had open, so that nothing is lost when your phone closes the page meanwhile.</p>'+
 '<h2>How long we keep it</h2><ul><li>Pools, pool chats, fare plans and notifications: deleted '+timing("cleanupDays")+' days after the trip.</li><li>Your ride history and thanks: deleted 400 days after each trip.</li><li>Alerts: deleted when they expire.</li><li>Reports, and the dates of gender changes: kept for up to '+Math.round(timing("reportKeepDays")/365)+' year, then deleted, unless needed for an ongoing safety issue.</li><li>Sign-ups that never finish a profile: deleted after '+timing("unfinishedSignupDays")+' days.</li><li>Your account: deleted at once when you do it in Profile, and within 30 days when you ask by email. '+link("delete", "What stays for a while after that, and why")+(asPage ? "" : ", is on the page “Delete your account”")+'.</li></ul>'+
 '<h2>Your rights</h2><p>In Profile you can correct your details, download what we keep about you, and '+link("delete", "delete your account")+'. If you can’t sign in, email us and we do it for you. You can withdraw your consent at any time by deleting your account; without one you can’t use Travel Saathi. If something is wrong or unclear, email us and we’ll get back to you. If you’re not satisfied, you can complain to the Data Protection Board of India.</p>'+
 '<h2>Contact us</h2>'+OFFICER+'<h2>Under 18s</h2><p>Travel Saathi isn’t for anyone under 18. If we learn an account belongs to someone under 18, we delete it.</p>'+
@@ -4583,7 +4830,7 @@ inShort('Travel Saathi helps you find co-riders; the ride itself is between all 
 '<p>By creating an account you agree to these terms. Please read them; they’re short.</p>'+
 '<h2>1. What Travel Saathi is</h2><p>A free board where students find other students to share a cab with. We don’t provide rides, drivers or vehicles, we don’t book cabs, and we don’t handle money. Travel Saathi isn’t affiliated with UPES.</p>'+
 '<h2>2. Who can use it</h2><ul><li>You must be 18 or older.</li><li>You must be a current UPES student with an active @stu.upes.ac.in email.</li><li>One account per person, with your real name and accurate details.</li></ul>'+
-'<h2>3. Pools and payments</h2><ul><li>Hosts post honest details: route, time, cab type and seats.</li><li>Fares shown are estimates. Your group agrees who pays what and settles directly, for example by UPI. Travel Saathi isn’t part of that payment and can’t settle disputes about it.</li><li>If you can’t make it, leave the pool as early as you can so others can plan.</li></ul>'+
+'<h2>3. Pools and payments</h2><ul><li>Hosts post honest details: route, time, cab type and seats.</li><li>Fares shown are estimates. Your group agrees who pays what and settles directly, for example by UPI. Travel Saathi isn’t part of that payment and can’t settle disputes about it.</li><li>Say that you paid for the cab only if you did, with the real fare and your own UPI ID. What the app shows about who has paid is what your group says in the chat. Before you pay someone, check the name that your UPI app shows.</li><li>If you can’t make it, leave the pool as early as you can so others can plan.</li></ul>'+
 '<h2>4. Women-only pools</h2><p>Women-only pools are only for women students, and only they see them. Joining one when you’re not a woman, or helping someone else get in, leads to a permanent ban. Report anyone you think shouldn’t be in a women-only pool from the Safety centre.</p>'+
 '<h2>5. How to behave</h2><ul><li>No harassment, threats, discrimination or unwanted contact.</li><li>No fake profiles or pretending to be someone else.</li><li>No commercial use: drivers, travel agents and businesses can’t advertise or recruit here.</li><li>Don’t share co-riders’ phone numbers or messages outside the pool.</li></ul>'+
 '<h2>6. Safety</h2><p>We don’t monitor rides. We check that a UPES email address belongs to the person signing up. Their age, gender and name are what they tell us, and nothing here guarantees how anyone behaves. Check the cab’s details before you get in, share your trip with someone you trust, and in an emergency call 112 or the women’s helpline 181.</p>'+
@@ -5157,7 +5404,7 @@ setItem(k, v){ if (this.shut) return; try { localStorage.setItem(k, v); } catch(
 removeItem(k){ delete this.mem[k]; try { localStorage.removeItem(k); } catch(e){} },
 leaving(){ pushPrefSet("ts-leaving", "1"); },
 finish(){ this.shut = true; this.mem = {}; ["ts-leaving", "ts-saved", "ts-waiting"].forEach(k => pushPrefSet(k, null));
-try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
+try { Object.keys(localStorage).filter(k => /^(sb-.+-auth-token|ts-upi-)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch(e){} },
 open(){ this.shut = false; }
 };
 function makeClient(auth){

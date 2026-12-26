@@ -11,6 +11,7 @@ Live at **https://travelsaathi.site**
 - Whoever starts a pool sees how many students are waiting for that trip: a number, never who.
 - The host can move a pool to another time. Everyone in it is told at once, and says yes or leaves.
 - On the day of the ride, Home and the chat show who's at the pickup and who's running late, from what people tap there. One tap on "I'm here" tells the others.
+- After the ride, whoever paid for the cab adds the fare and their UPI ID. The others see their share with a QR code, and say when they've paid. The money goes straight from student to student; the site never touches it.
 - It works without signal, too: the next ride, its chat and the co-riders' numbers stay on the phone, and what you write goes out later by itself.
 - The mascot ARIS, and Saathi Wrapped: each student's year in shared rides.
 - One link puts it on the Home Screen of every phone, without an app store: [travelsaathi.site/install](https://travelsaathi.site/install).

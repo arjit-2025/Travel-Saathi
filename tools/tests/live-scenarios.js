@@ -1471,6 +1471,45 @@
     async run(T, R, h, net){ R.itsTurnCame = await h.until(() => net.due === 1); R.butNotHere = !$("#dlg").open && T.state.view === "install" && !localStorage.getItem("ts-phone-ask-" + ME.id); R.wayBack = text("#inMore") === "Not now? Go back" && $("#inMore a").getAttribute("href") === "#explore"; }
   };
 
+  /* ---------- pay your share (v65) ---------- */
+  /* A ride that left 40 minutes ago, with Aman and me. */
+  let c7; const rideDone = (net, chat, more) => { signedIn(net); c7 = talk(net, chat, Object.assign({departs_at:iso(-.67)}, more)); net.on("messages.insert", c7.got); };
+  const upiKept = () => localStorage.getItem("ts-upi-" + ME.id), payForm = (fare, upi) => { if (fare) typeInto("#payTotal", fare); if (upi) typeInto("#payUpi", upi); $('#payForm button[type="submit"]').click(); };
+  const openPay = async (T, h) => { await h.until(() => !booting() && T.LIVE.mode === "live"); T.state.boardPool = id(1); T.state.boardTab = "split"; T.go("board"); await h.wait(80); };
+  /* Whoever paid tells the group with one message. This browser remembers the ID until they sign out. Without a connection it waits, and goes out once. */
+  L.payPaidLive = {
+    before(net){ rideDone(net); },
+    async run(T, R, h, net){
+      await openPay(T, h); const card = () => text(".pay-card"), sent = () => c7.chat.filter(m => m.user_id === ME.id).map(m => m.body).join("|"), ask = () => $('#boardTabBody [data-pay="ask"]').click(); R.asks = /^Did you pay for the cab\?/.test(card()); ask(); await h.wait(40); R.nothingYet = $("#payUpi").value === "" && upiKept() === null; payForm("640", "riya@okaxis");
+      R.oneMessage = await h.until(() => /^You paid ₹640 for the cab ?Your co-riders see their share here, with your UPI ID riya@okaxis/.test(card())) && sent() === "I paid ₹640 for the cab: ₹320 each. My UPI ID: riya@okaxis" && net.count("messages.insert") === 1 && !net.count("propose_fare_plan"); R.remembersTheId = upiKept() === "riya@okaxis"; R.whoHas = /Aman K\. ?No word yet ?₹320/.test(text(".pay-list"));
+      c7.from(AMAN, "I’ve paid my share: ₹320\u00a0✅"); await T.liveRefresh(); await h.wait(60); R.hearsOfIt = /Says they’ve paid/.test(text(".pay-list")) && /Everyone says they’ve paid/.test(card());
+      // the connection is lost: the page says so, the message waits and goes out by itself, once
+      net.on("messages.insert", LOST); $('#boardTabBody [data-pay="ask"]').click(); await h.wait(40); payForm("700"); R.waits = await h.until(() => /^You paid ₹700 for the cab ?It goes out by itself once you’re online\./.test(card())) && !/700/.test(sent()); net.on("messages.insert", c7.got); await T.liveRefresh();
+      R.goesOut = await h.until(() => /₹700/.test(sent()) && !T.CHAT.busy && /with your UPI ID riya@okaxis/.test(card())) && sent().split("₹700").length === 2 && /₹30 to go/.test(text(".pay-list"));
+      visitors(net, [row(2, 9)]); net.on("signOut", {}); await T.liveSignOut(); R.signOutForgets = upiKept() === null && !/riya@okaxis/.test(document.body.innerHTML + JSON.stringify(Object.assign({}, localStorage, sessionStorage)));
+    }
+  };
+  /* Shares that differ go into the fare plan first. When that fails the box says so and stays, and nobody is told anything. */
+  L.payUnevenLive = {
+    before(net){ rideDone(net); localStorage.setItem("ts-upi-" + ME.id, "riya@okaxis"); },
+    async run(T, R, h, net){
+      await openPay(T, h); const share = v => typeInto('[data-share="' + AMAN + '"]', v), said = () => { const e = all("#payForm .error").find(x => !x.hidden); return e ? e.textContent : ""; }, three = "cccccccc-0000-4000-8000-000000000003"; $('#boardTabBody [data-pay="ask"]').click(); await h.wait(40); R.idIsThere = $("#payUpi").value === "riya@okaxis";
+      const third = {members_count:3, riders:withMe(1, 1).riders.concat({user_id:three, joined_at:iso(-7), who:{name:"Dev P."}})}; T.closeDialog(); Object.assign(c7.more, third); await T.liveRefresh(); await h.wait(60); $('#boardTabBody [data-pay="ask"]').click(); await h.wait(40); typeInto("#payTotal", "600"); $("#payUneven").click(); share("100"); R.shares = all("[data-share]").map(e => e.value).join() === "100,250,250";
+      net.on("propose_fare_plan", fault("P0001", "A fare plan can be changed until 7 days after the ride.")); payForm(); R.saysWhy = await h.until(() => /A fare plan can be changed until 7 days after the ride\./.test(said())) && $("#dlg").open && !net.count("messages.insert"); R.canTryAgain = !$('#payForm button[type="submit"]').disabled && $("#payTotal").value === "600" && all("[data-share]").map(e => e.value).join() === "100,250,250";
+      net.on("propose_fare_plan", q => { c7.more.fare_plans = {total:q.detail.p_total, amounts:q.detail.p_amounts, proposed_by:ME.id, accepted:[ME.id], version:1}; return null; }); payForm(); R.planThenMessage = await h.until(() => net.count("messages.insert") === 1 && !$("#dlg").open) && net.asked.map(q => q.what).lastIndexOf("propose_fare_plan") < net.asked.map(q => q.what).indexOf("messages.insert");
+      const p = c7.more.fare_plans; R.rightShares = p.total === 600 && p.amounts[AMAN] === 100 && p.amounts[ME.id] === 250 && p.amounts[three] === 250; R.saysWhere = c7.chat[c7.chat.length - 1].body === "I paid ₹600 for the cab. Your share is in the fare plan. My UPI ID: riya@okaxis"; await T.liveRefresh(); await h.wait(60); R.list = /Aman K\. ?No word yet ?₹100/.test(text(".pay-list")) && /Dev P\. ?No word yet ?₹250/.test(text(".pay-list"));
+    }
+  };
+  /* From the other side: Aman paid. His message leads to the amount, and "I've paid" is a message like any other. */
+  L.payShareLive = {
+    before(net){ rideDone(net, [{id:1, user_id:AMAN, body:"I paid ₹640 for the cab: ₹320 each. My UPI ID: aman.k@ybl", created_at:iso(-.1)}]); },
+    async run(T, R, h, net){
+      R.onTheTicket = await h.until(() => /Aman paid for the cab\. Your share is ₹320\./.test(text("#homeSide"))); $('#homeSide [data-act="split"]').click(); await h.wait(80); R.toPay = /You pay Aman, who paid for the cab ?₹320 ?UPI ID aman\.k@ybl/.test(text(".pay-card")) && /^upi:\/\/pay\?pa=aman\.k@ybl&pn=Aman%20K\.&am=320\.00&cu=INR&/.test($(".pay-code").dataset.upi);
+      $('#boardTabBody [data-pay="done"]').click(); R.saidOnce = await h.until(() => /^You’ve paid Aman ₹320/.test(text(".pay-card"))) && c7.chat.filter(m => m.user_id === ME.id).map(m => m.body).join() === "I’ve paid my share: ₹320\u00a0✅"; await T.liveRefresh(); await h.wait(60); R.notTwice = /^You’ve paid Aman ₹320/.test(text(".pay-card")) && !/too much/.test(text(".pay-list")) && net.count("messages.insert") === 1; R.noIdOfMine = upiKept() === null;
+      T.go("explore"); await h.wait(60); R.ticketAsBefore = !/paid for the cab/.test(text("#homeSide")) && !!$("#homeSide .next-ride");
+    }
+  };
+
   /* ---------- the start of the check ---------- */
   const mine = L[new URLSearchParams(location.search).get("s")];
   localStorage.clear(); sessionStorage.clear();

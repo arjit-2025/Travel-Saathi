@@ -1,0 +1,61 @@
+/* ---------- Pay your share (242-pay-share) ---------- */
+/* the card on top of the Fare plan tab */
+.pay-card{margin:0 0 18px;padding:14px;border:2px solid var(--edge);border-radius:16px;background:var(--brand-tint)}
+.pay-card.ok{background:var(--green-tint)}
+.pay-card h3{margin:0;font-size:1.05rem;font-weight:650;line-height:1.3}
+.pay-card p{margin:6px 0 0;color:var(--ink-2);font-size:.92rem;line-height:1.4}
+.pay-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.pay-top h3{font-size:.95rem;font-weight:500}
+.pay-sum{display:block;margin:2px 0;font-size:1.75rem;font-weight:800;font-stretch:88%;letter-spacing:-.02em;line-height:1.15}
+/* the ID has a line of its own: people compare it letter by letter */
+.pay-card .pay-id{grid-column:1 / -1;margin:0;color:var(--ink-2);font-size:.95rem}
+.pay-card p b{color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+.pay-id b{user-select:all}
+.pay-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pay-acts .btn{padding:0 8px}
+.pay-acts .btn:only-child{grid-column:1 / -1}
+.pay-acts + p{margin-top:12px}
+/* the code: always dark squares on white, with white around them, or a camera doesn't find it */
+.pay-code{box-sizing:border-box;width:112px;height:112px;padding:0;border:2px solid var(--edge);border-radius:12px;background:#FFFFFF;overflow:hidden;cursor:zoom-in}
+.pay-code[hidden]{display:none}
+.pay-code svg,.pay-big svg{display:block;width:100%;height:100%;fill:#0A1033}
+.pay-code[hidden] ~ *{grid-column:1 / -1}
+.pay-big{box-sizing:border-box;width:min(300px,100%);aspect-ratio:1;margin:0 auto;border:2px solid var(--edge);border-radius:18px;background:#FFFFFF;overflow:hidden}
+.pay-big[hidden]{display:none}
+.pay-for{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 12px;margin:12px 0 0}
+.pay-for b{font-size:1.6rem;font-weight:800;font-stretch:88%;letter-spacing:-.02em}
+.pay-for span{overflow-wrap:anywhere;color:var(--ink-2)}
+.pay-tip{margin:10px 0 0;text-align:center;text-wrap:balance}
+.pay-whose{justify-content:center;margin:0 0 14px}
+.pay-whose .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--on-cobalt);border-color:var(--edge)}
+/* who has paid */
+.pay-h{margin:0 0 2px;font-size:.92rem;font-weight:600;color:var(--ink-2)}
+.pay-list{list-style:none;margin:0 0 12px;padding:0}
+.pay-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.pay-list li > b{font-weight:650}
+.pay-list span b{display:block;font-weight:550;line-height:1.25;overflow-wrap:anywhere}
+.pay-list small{display:block;color:var(--ink-3);font-size:.82rem;line-height:1.35}
+.pay-list .ok small{color:var(--green-ink);font-weight:600}
+.pay-list small .ic{display:inline-block;margin-right:3px;vertical-align:-2px}
+.pay-undo{display:flex;flex-wrap:wrap;gap:12px 24px;margin:14px 0 0;font-size:.92rem}
+/* the line above the messages, and the same on a ride in My rides */
+.pay-line{display:flex;align-items:center;gap:12px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--brand-tint)}
+.pay-line > span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.pay-line b{font-size:.94rem;font-weight:650;overflow-wrap:anywhere}
+.pay-line small{font-size:.84rem;color:var(--ink-2)}
+.pay-line .btn{flex:none}
+.ride .pay-line{margin:4px 0 14px;padding:10px 14px;border:2px solid var(--edge);border-radius:14px}
+/* "I paid for the cab" */
+.pay-each{margin:0 0 14px;font-size:.95rem;line-height:1.45}
+.pay-each:empty{display:none}
+.pay-each .no{color:var(--red-ink);font-weight:600}
+#payRows:not(:empty){margin:0 0 16px;border-top:1px solid var(--line)}
+#payRows .split-row{padding:7px 0}
+#payForm .field .hint{margin:6px 0 0}
+@media (min-width:761px){
+  .split .pay-card,.pay-list,.pay-h{max-width:560px}
+  .pay-code{width:176px;height:176px;grid-row:1 / 3}   /* on a laptop it's what the phone scans */
+  .pay-top{gap:4px 20px}
+  .pay-top div{align-self:end}
+  .pay-card .pay-code:not([hidden]) ~ .pay-id{grid-column:2;align-self:start}
+}

@@ -58,7 +58,7 @@ function rideCard(p){
     movedCard(p)+'<div class="ride-actions'+(canMove(p) ? " hosting" : "")+'"><button class="btn '+(askedMe(p) ? "btn-soft" : "btn-primary")+'" type="button" data-act="board" data-id="'+p.id+'">'+ic("chat",16)+'Open chat'+(p.unread ? ' ('+p.unread+' new)' : '')+'</button>'+
       act("split", "calc", "Fare plan")+(chatOpen(p) ? act("contacts", "phone", "Contacts") : '')+moveButton(p, ic("clock",16)+"Change time", "btn-soft")+
       (past || askedMe(p) ? '' : '<button class="btn btn-danger" type="button" data-act="leave" data-id="'+p.id+'">'+(hosting ? "Cancel" : "Leave")+'</button>')+'</div>'+
-    banner+thanksStrip(p)+returnLine(p)+'</article>';
+    banner+(chatOpen(p) ? payLine(p) : "")+thanksStrip(p)+returnLine(p)+'</article>';
 }
 /* One rule, so that nobody waits for somebody else (v57): the host, unless the group agrees otherwise. */
 function whoBooks(p){ return (p.host === "me" ? "You’re the host, so you book" : esc(firstName(p.host))+" is the host and books")+", unless your group agrees otherwise."; }
